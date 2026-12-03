@@ -43,7 +43,7 @@ class LlmsTxt
     public static function maybe_serve(): void
     {
         $uri = (string) ($_SERVER['REQUEST_URI'] ?? '');
-        $home_path = (string) (wp_parse_url(home_url('/'), PHP_URL_PATH) ?: '/');
+        $home_path = self::home_path();
         $rule = $GLOBALS['wp']->matched_rule ?? null;
         // A missing class or method counts as applied: better no index than one past maintenance.
         $maintenance = !class_exists('\Bricks\Maintenance') || !method_exists('\Bricks\Maintenance', 'is_applied')
@@ -62,6 +62,12 @@ class LlmsTxt
         }
         echo self::render();
         exit;
+    }
+
+    /** From the stored option, not home_url(): Polylang turns home_url() called from theme files into the language home (/de/). */
+    public static function home_path(): string
+    {
+        return (string) (wp_parse_url((string) get_option('home'), PHP_URL_PATH) ?: '/');
     }
 
     public static function render(): string

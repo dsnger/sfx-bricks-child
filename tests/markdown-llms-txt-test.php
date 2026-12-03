@@ -37,6 +37,8 @@ function get_permalink($p) { return 'https://ex.test/p' . $p->ID . '/'; }
 function add_query_arg($key, $value, $url) { return $url . (strpos($url, '?') === false ? '?' : '&') . $key . '=' . $value; }
 function get_posts($args) { global $S; $S['calls'][] = $args; return array_slice($S['posts'][$args['post_type']] ?? [], 0, $args['numberposts']); }
 function wp_parse_url($u, $c = -1) { return parse_url($u, $c); }
+// Polylang returns the language home for home_url() called from theme files (conrizon, 2026-12-03).
+function home_url($path = '') { return 'https://ex.test/de' . $path; }
 function __($s, $d = 'default') { global $S; return $S['translation'] ?? $s; }
 
 require_once __DIR__ . '/support/html-api.php';
@@ -80,6 +82,14 @@ assert_same(true, LlmsTxt::matches('/llms.txt', '/', 404, null, false, 'HEAD', f
 assert_same(false, LlmsTxt::matches('/llms.txt', '/', 200, '^llms\.txt$', false, 'POST', false, false), 'matches: POST');
 assert_same(false, LlmsTxt::matches('/llms.txt', '/', 200, '^llms\.txt$', false, 'GET', true, false), 'matches: feed');
 assert_same(false, LlmsTxt::matches('/llms.txt', '/', 200, '^llms\.txt$', false, 'GET', false, true), 'matches: robots');
+
+// 1b. The site path comes from the home option, not from a language-filtered home_url().
+reset_state();
+$S['options']['home'] = 'https://ex.test';
+assert_same('/', LlmsTxt::home_path(), 'home_path: root despite Polylang /de/');
+assert_same(true, LlmsTxt::matches('/llms.txt', LlmsTxt::home_path(), 404, null, false, 'GET', false, false), 'matches: root with Polylang');
+$S['options']['home'] = 'https://ex.test/sub/';
+assert_same('/sub/', LlmsTxt::home_path(), 'home_path: subdir');
 
 // 2. headers.
 assert_same(

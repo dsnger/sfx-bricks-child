@@ -27,7 +27,7 @@ namespace {
     $newest = 'https://site.test/a-post/';
     $submenu = [];
 
-    function get_option($n, $d = false) { global $test_options; return array_key_exists($n, $test_options) ? $test_options[$n] : $d; }
+    function get_option($n, $d = false) { global $test_options; return array_key_exists($n, $test_options) ? $test_options[$n] : ($n === 'home' ? 'https://site.test' : $d); }
     function add_action($h, $cb, $p = 10, $a = 1) { return true; }
     function register_setting($g, $n, $a = []) { return true; }
     function add_submenu_page(...$a) { global $submenu; $submenu = $a; }
@@ -41,7 +41,9 @@ namespace {
         return $o;
     }
     function add_query_arg($k, $v, $url) { return $url . '?' . $k . '=' . $v; }
-    function home_url($p = '') { return 'https://site.test' . $p; }
+    // Polylang returns the language home for home_url() called from theme files; the llms.txt link must not use it.
+    function home_url($p = '') { return 'https://site.test/de' . $p; }
+    function untrailingslashit($s) { return rtrim($s, '/\\'); }
     function apply_filters($h, $v, ...$a) { return $v; }
     function is_wp_error($t) { return $t instanceof WP_Error; }
     function wp_remote_retrieve_response_code($r) { return is_array($r) ? ($r['response']['code'] ?? '') : ''; }
