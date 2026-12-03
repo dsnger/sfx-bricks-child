@@ -2,14 +2,14 @@
 # This file is distributed under the same license as the Smilefx Bricks Child Theme theme.
 msgid ""
 msgstr ""
-"Project-Id-Version: Smilefx Bricks Child Theme 0.40.0\n"
+"Project-Id-Version: Smilefx Bricks Child Theme 0.41.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/sfx-bricks-child\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-26T19:14:58+00:00\n"
+"POT-Creation-Date: 2026-12-03T10:46:12+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: sfxtheme\n"
@@ -3036,51 +3036,59 @@ msgid "Load the token-based prose baseline (frontend and editor)"
 msgstr ""
 
 #: inc/EditorProse/AdminPage.php:109
-msgid "Gap below the title"
+msgid "Content width"
 msgstr ""
 
 #: inc/EditorProse/AdminPage.php:112
-msgid "Optional. A CSS value, e.g. 2rem or var(--space-m)."
+msgid "Optional. Width of the text column in the editor, for the title and all blocks, e.g. 72ch. Empty: the full editor width."
 msgstr ""
 
-#: inc/EditorProse/AdminPage.php:118
-msgid "Starter for your own prose class"
+#: inc/EditorProse/AdminPage.php:116
+msgid "Gap below the title"
 msgstr ""
 
 #: inc/EditorProse/AdminPage.php:119
+msgid "Optional. A CSS value, e.g. 2rem or var(--space-m)."
+msgstr ""
+
+#: inc/EditorProse/AdminPage.php:125
+msgid "Starter for your own prose class"
+msgstr ""
+
+#: inc/EditorProse/AdminPage.php:126
 msgid "The baseline as plain class CSS. Copy it into the custom CSS of a new Bricks global class and adjust it there; you then do not need the baseline checkbox."
 msgstr ""
 
-#: inc/EditorProse/AdminPage.php:121
+#: inc/EditorProse/AdminPage.php:128
 #: inc/SiteCheck/AdminPage.php:213
 msgid "Copied"
 msgstr ""
 
-#: inc/EditorProse/AdminPage.php:121
+#: inc/EditorProse/AdminPage.php:128
 msgid "Copy to clipboard"
 msgstr ""
 
-#: inc/EditorProse/AdminPage.php:153
+#: inc/EditorProse/AdminPage.php:160
 msgid "How it works"
 msgstr ""
 
-#: inc/EditorProse/AdminPage.php:155
+#: inc/EditorProse/AdminPage.php:162
 msgid "Everything in the prose class — typography, lists, links, figures, tables — is mirrored into the editor. Design it in Bricks, in the class, not on the element."
 msgstr ""
 
-#: inc/EditorProse/AdminPage.php:156
+#: inc/EditorProse/AdminPage.php:163
 msgid "Spacing between blocks comes from the Bricks theme style (contextual spacing)."
 msgstr ""
 
-#: inc/EditorProse/AdminPage.php:157
+#: inc/EditorProse/AdminPage.php:164
 msgid "Not mirrored: rules that depend on elements outside the content, structural selectors where the editor adds its own nodes (e.g. :last-child), settings on the wrapper element itself, wrapper attributes, a class reused on other element types while class chaining is off, relative url() paths. Breakpoints follow the editor width; use the device preview."
 msgstr ""
 
-#: inc/EditorProse/AdminPage.php:158
+#: inc/EditorProse/AdminPage.php:165
 msgid "Where a prose rule competes with a WordPress block style, a Bricks theme-style link colour or a component class, the editor can resolve it differently. Make such prose rules one class more specific. Details: theme README, \"Editor Prose: authoring notes\"."
 msgstr ""
 
-#: inc/EditorProse/AdminPage.php:159
+#: inc/EditorProse/AdminPage.php:166
 msgid "Anyone who can edit Bricks global classes can put CSS into the editor of every post shown here. Only give that permission to people trusted with all drafts."
 msgstr ""
 

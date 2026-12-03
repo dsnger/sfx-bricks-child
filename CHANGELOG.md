@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-03
+
 ### Added
 
 - Editor Prose: new setting "Content width" (e.g. `72ch`) gives the title and all blocks in the editor one centred text column. Empty means the full editor width.
