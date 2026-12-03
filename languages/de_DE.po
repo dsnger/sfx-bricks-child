@@ -7782,6 +7782,12 @@ msgstr "Alles in der Prose-Klasse – Typografie, Listen, Links, Abbildungen, Ta
 msgid "Gap below the title"
 msgstr "Abstand unter dem Titel"
 
+msgid "Content width"
+msgstr "Inhaltsbreite"
+
+msgid "Optional. Width of the text column in the editor, for the title and all blocks, e.g. 72ch. Empty: the full editor width."
+msgstr "Optional. Breite der Textspalte im Editor, für Titel und alle Blöcke, z. B. 72ch. Leer: die volle Editorbreite."
+
 msgid "How it works"
 msgstr "So funktioniert es"
 

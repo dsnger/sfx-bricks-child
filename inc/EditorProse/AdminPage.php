@@ -106,6 +106,13 @@ class AdminPage
                                     </td>
                                 </tr>
                                 <tr>
+                                    <th scope="row"><label for="sfx_ep_content_width"><?php esc_html_e('Content width', 'sfxtheme'); ?></label></th>
+                                    <td>
+                                        <input type="text" id="sfx_ep_content_width" name="<?php echo esc_attr($name); ?>[content_width]" value="<?php echo esc_attr($o['content_width']); ?>" placeholder="72ch" />
+                                        <p class="description"><?php esc_html_e('Optional. Width of the text column in the editor, for the title and all blocks, e.g. 72ch. Empty: the full editor width.', 'sfxtheme'); ?></p>
+                                    </td>
+                                </tr>
+                                <tr>
                                     <th scope="row"><label for="sfx_ep_title_gap"><?php esc_html_e('Gap below the title', 'sfxtheme'); ?></label></th>
                                     <td>
                                         <input type="text" id="sfx_ep_title_gap" name="<?php echo esc_attr($name); ?>[title_gap]" value="<?php echo esc_attr($o['title_gap']); ?>" placeholder="var(--space-m)" />

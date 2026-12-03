@@ -31,7 +31,7 @@ $d = Settings::defaults();
 
 // 1. Defaults and name.
 assert_same('sfx_editor_prose_options', Settings::OPTION_NAME, '1: option name');
-assert_same(['classes' => [], 'element' => 'text', 'all_post_types' => true, 'post_types' => [], 'baseline' => false, 'title_gap' => ''], $d, '1: defaults');
+assert_same(['classes' => [], 'element' => 'text', 'all_post_types' => true, 'post_types' => [], 'baseline' => false, 'title_gap' => '', 'content_width' => ''], $d, '1: defaults');
 
 // 2. Non-array input -> defaults.
 assert_same($d, Settings::sanitize('garbage'), '2: string option');
@@ -64,6 +64,11 @@ foreach (['2rem', '0', 'clamp(1rem, 2vw, 2rem)', 'var(--gap, 1rem)', ' 1.5em '] 
 foreach (['1rem;color:red', '1rem}', 'a{', '<b>', 'x>y', 'a\\b', '1rem/*x*/', 'url(x)', 'URL(x)', str_repeat('1', 101), 5] as $bad) {
     assert_same('', Settings::sanitize(['title_gap' => $bad])['title_gap'], '7: rejects ' . var_export($bad, true));
 }
+
+// 7b. content_width: same CSS-value rules as title_gap.
+assert_same('72ch', Settings::sanitize(['content_width' => ' 72ch '])['content_width'], '7b: accepts 72ch');
+assert_same('min(72ch, 100%)', Settings::sanitize(['content_width' => 'min(72ch, 100%)'])['content_width'], '7b: accepts min()');
+assert_same('', Settings::sanitize(['content_width' => '72ch}body{x'])['content_width'], '7b: rejects breakout');
 
 // 8. get() sanitizes on read.
 $test_options[Settings::OPTION_NAME] = ['classes' => 'a b', 'element' => 'nope', 'title_gap' => '1rem;'];
