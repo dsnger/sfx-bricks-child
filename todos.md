@@ -81,6 +81,12 @@ references an entry here must still be able to find it.
       its own design pass.
 
 ## Someday
+- [ ] **Idea: read-only theme status over MCP** (Daniel, 2026-12-03, parked: too much
+      effort for unclear value). Expose a few read-only WordPress abilities (core
+      Abilities API, no Bricks dependency) so an AI client can survey many sites: active
+      modules, settings overview, Sicherheits-Check result, 404 log. No write tools; Custom
+      Scripts, Security Header, password protection and the Danger Zone stay out. If taken
+      up: risk and security both `high` (new outside read path to admin data), via intake.
 - [ ] No static analyser installed (PHPStan/Psalm). `AGENTS.md` § Commands
       lists the `typecheck` row as TODO and points here.
 - [ ] **Most admin JavaScript is still untested** (follow-up to the Node test leg,
