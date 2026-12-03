@@ -43,7 +43,7 @@ class AdminPage
         $valid = $asked && is_string($nonce) && wp_verify_nonce(sanitize_text_field(wp_unslash($nonce)), 'sfx_markdown_check');
         $run = $on && $parser && $valid;
         $newest = LlmsTxt::newest_listed_url();
-        $llms_url = home_url('/llms.txt');
+        $llms_url = untrailingslashit((string) get_option('home')) . '/llms.txt'; // Not home_url(): see LlmsTxt::home_path().
         ?>
         <div class="wrap sfx-markdown" style="padding: 0; font-size: 14px;">
             <div class="sfx-flex">

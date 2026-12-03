@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Markdown for AI agents: `/llms.txt` answered 404 on Polylang sites with a language prefix for the default language (e.g. `/de/`). The theme took the site path from `home_url()`, which Polylang turns into the language home for theme code, so it waited for `/de/llms.txt`. The settings page now also links and checks `/llms.txt` at the site root instead of `/de/llms.txt`.
+
 ## [0.41.0] - 2026-12-03
 
 ### Added

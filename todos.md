@@ -9,6 +9,17 @@ references an entry here must still be able to find it.
 ## Now
 
 ## Next
+- [ ] **llms.txt follow-ups (cycle llmspll7k2, 2026-12-03)** — collected, never iterated:
+      the settings page's llms.txt URL now comes from the `home` option without
+      `set_url_scheme()`, so an HTTP home option on an HTTPS admin checks HTTP and, with
+      redirects off in `LoopbackCheck`, reports a redirect instead of checking HTTPS (Codex MINOR).
+      Same pattern, not changed: `PasswordProtected\Controller::request_path_is()` takes the
+      site path from `home_url('/')`, which Polylang turns into `/de/` from theme code; that only
+      keeps the gate active (fail-closed) and is reached only when `$wp` did not decide.
+- [ ] **llms.txt wishes from the conrizon use (2026-12-03), not decided**: pick or exclude
+      single pages instead of whole post types; a free intro text and own sections (e.g.
+      "Fakten", "Rechtliches") for a curated llms.txt; per-language lists with Polylang
+      (sections per language, or `/de/llms.txt` and `/en/llms.txt`).
 - [ ] **Markdown module follow-ups (final review triage, 2026-11-21)** — backlog, none leaks
       content: Accept parameters other than `q` are dropped (`text/html;level=1`);
       `Vary: *` becomes `*, Accept`; a memory/time limit during conversion (a PHP fatal error, which
