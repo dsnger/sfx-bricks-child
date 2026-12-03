@@ -38,7 +38,7 @@ function assert_same($expected, $actual, string $message): void
 
 function opts(array $o = []): array
 {
-    return array_merge(['classes' => [], 'element' => 'text', 'all_post_types' => true, 'post_types' => [], 'baseline' => false, 'title_gap' => ''], $o);
+    return array_merge(['classes' => [], 'element' => 'text', 'all_post_types' => true, 'post_types' => [], 'baseline' => false, 'title_gap' => '', 'content_width' => ''], $o);
 }
 
 const TITLE_1EM = ".editor-styles-wrapper .editor-post-title { margin-block-end: 1em; }\n";
@@ -47,7 +47,14 @@ const TITLE_1EM = ".editor-styles-wrapper .editor-post-title { margin-block-end:
 $p = Payload::build(opts(['classes' => ['prose'], 'title_gap' => '1em']), 'post');
 assert_same(['brxe-text', 'prose'], $p['classes'], '1: classes without Bricks');
 assert_same($RESET . TITLE_1EM, $p['css'], '1: reset + title rule only');
-assert_same("html :where(.wp-block) { margin-top: revert-layer; margin-bottom: revert-layer; }\n", Payload::BLOCK_MARGIN_RESET, '1: reset string pinned');
+// Both classic.css rules repeated verbatim, so every block level (root, list items, blocks in quote/group, the
+// title) loses the 840px column and the auto side margins; data-align and layout rules are more specific and stay.
+assert_same(
+    "html :where(.wp-block) { max-width: revert-layer; margin-top: revert-layer; margin-bottom: revert-layer; }\n"
+    . ".editor-styles-wrapper :where(:not(.is-layout-flex, .is-layout-grid)) > .wp-block { margin-left: revert-layer; margin-right: revert-layer; }\n",
+    Payload::BLOCK_MARGIN_RESET,
+    '1: reset string pinned'
+);
 // Editor-only frames: both alignment wrappers (not the block itself) and both Bricks component block namespaces;
 // horizontal box values only, so vertical spacing between blocks is untouched.
 [$frame_selectors, $frame_body] = explode('{', Payload::EDITOR_FRAME_RESET, 2);
@@ -69,7 +76,7 @@ assert_same(['prose'], Payload::missing_classes(['prose']), '1: all missing with
 $child = sprintf(
     'function apply_filters($h, $v) { return $v; } require %s; require %s; '
     . '\Bricks\Database::$global_data["globalClasses"] = [["id" => "abc", "name" => "prose"]]; '
-    . 'echo json_encode(["payload" => \SFX\EditorProse\Payload::build(["classes" => ["prose"], "element" => "text", "all_post_types" => true, "post_types" => [], "baseline" => false, "title_gap" => "1em"], "post"), "called" => \Bricks\Assets::$called]);',
+    . 'echo json_encode(["payload" => \SFX\EditorProse\Payload::build(["classes" => ["prose"], "element" => "text", "all_post_types" => true, "post_types" => [], "baseline" => false, "title_gap" => "1em", "content_width" => ""], "post"), "called" => \Bricks\Assets::$called]);',
     var_export(__DIR__ . '/../inc/EditorProse/Payload.php', true),
     var_export(__DIR__ . '/support/editor-prose-bricks-stubs-partial.php', true)
 );
@@ -83,7 +90,7 @@ $child_log = temp_log();
 $child_debug = sprintf(
     'define("WP_DEBUG", true); ini_set("error_log", %s); function apply_filters($h, $v) { return $v; } require %s; require %s; '
     . '\Bricks\Database::$global_data["globalClasses"] = [["id" => "abc", "name" => "prose"]]; '
-    . '\SFX\EditorProse\Payload::build(["classes" => ["prose"], "element" => "text", "all_post_types" => true, "post_types" => [], "baseline" => false, "title_gap" => ""], "post");',
+    . '\SFX\EditorProse\Payload::build(["classes" => ["prose"], "element" => "text", "all_post_types" => true, "post_types" => [], "baseline" => false, "title_gap" => "", "content_width" => ""], "post");',
     var_export($child_log, true),
     var_export(__DIR__ . '/../inc/EditorProse/Payload.php', true),
     var_export(__DIR__ . '/support/editor-prose-bricks-stubs-partial.php', true)
@@ -96,7 +103,7 @@ $child_log2 = temp_log();
 $child_off = sprintf(
     'define("WP_DEBUG", false); ini_set("error_log", %s); function apply_filters($h, $v) { return $v; } require %s; require %s; '
     . '\Bricks\Database::$global_data["globalClasses"] = [["id" => "abc", "name" => "prose"]]; \Bricks\Assets::$throw = true; '
-    . '\SFX\EditorProse\Payload::build(["classes" => ["prose"], "element" => "text", "all_post_types" => true, "post_types" => [], "baseline" => false, "title_gap" => ""], "post");',
+    . '\SFX\EditorProse\Payload::build(["classes" => ["prose"], "element" => "text", "all_post_types" => true, "post_types" => [], "baseline" => false, "title_gap" => "", "content_width" => ""], "post");',
     var_export($child_log2, true),
     var_export(__DIR__ . '/../inc/EditorProse/Payload.php', true),
     var_export(__DIR__ . '/support/editor-prose-bricks-stubs.php', true)
@@ -113,6 +120,15 @@ require_once __DIR__ . '/support/editor-prose-bricks-stubs.php';
 ];
 
 assert_same('', Payload::title_rule(''), '3: empty gap -> no rule');
+assert_same('', Payload::width_rule(''), '3: empty width -> no rule');
+// One column on the common wrapper, so title and blocks start at the same edge (measured in the editor 2026-12-03).
+assert_same(
+    ".editor-styles-wrapper { max-width: 72ch; margin-left: auto; margin-right: auto; }\n",
+    Payload::width_rule('72ch'),
+    '3: width rule'
+);
+$p = Payload::build(opts(['content_width' => '72ch', 'title_gap' => '1em']), 'post');
+assert_same($RESET . Payload::width_rule('72ch') . TITLE_1EM, $p['css'], '3: width rule after the reset, before the title rule');
 
 // 4. Compiled, scoped, one call for all classes in settings order, element from settings.
 \Bricks\Assets::$seen = [];

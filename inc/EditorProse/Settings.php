@@ -33,6 +33,7 @@ class Settings
             'post_types' => [],
             'baseline' => false,
             'title_gap' => '',
+            'content_width' => '',
         ];
     }
 
@@ -57,6 +58,7 @@ class Settings
             'post_types' => self::sanitize_post_types($raw['post_types'] ?? []),
             'baseline' => array_key_exists('baseline', $raw) ? self::to_bool($raw['baseline']) : $d['baseline'],
             'title_gap' => self::sanitize_title_gap($raw['title_gap'] ?? ''),
+            'content_width' => self::sanitize_title_gap($raw['content_width'] ?? ''),
         ];
     }
 
@@ -122,6 +124,7 @@ class Settings
         return $out;
     }
 
+    /** One CSS value (title_gap, content_width): no declaration or rule breakout, no url(). */
     private static function sanitize_title_gap($v): string
     {
         if (!is_string($v)) {

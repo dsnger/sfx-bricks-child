@@ -21,12 +21,15 @@ class Payload
         'current_generating_element',
     ];
 
-    /** WordPress' classic editor stylesheet gives every block 28px top/bottom margins the frontend never has
-     *  (`html :where(.wp-block)`, edit-post/classic.css). This repeats that exact selector — same specificity,
-     *  later in the canvas — so only that rule is reverted to the layered cascade (Bricks' defaults); every
-     *  more specific rule (block-library styles such as `.wp-block-image`, contextual spacing, prose classes,
-     *  the title rule) still wins. It is injected into the canvas document only, never the admin page. */
-    public const BLOCK_MARGIN_RESET = "html :where(.wp-block) { margin-top: revert-layer; margin-bottom: revert-layer; }\n";
+    /** WordPress' classic editor stylesheet (edit-post/classic.css) gives every block, at every nesting level and
+     *  the post title too, a frame the frontend never has: 840px max-width and 28px top/bottom margins
+     *  (`html :where(.wp-block)`), centred by auto side margins on any block outside a flex/grid layout. Both
+     *  rules are repeated with their exact selectors — same specificity, later in the canvas — so only they are
+     *  reverted to the layered cascade (Bricks' defaults); every more specific rule (data-align widths, layout
+     *  rules such as is-layout-constrained, block-library styles such as `.wp-block-image`, contextual spacing,
+     *  prose classes, the title rule) still wins. Injected into the canvas document only, never the admin page. */
+    public const BLOCK_MARGIN_RESET = "html :where(.wp-block) { max-width: revert-layer; margin-top: revert-layer; margin-bottom: revert-layer; }\n"
+        . ".editor-styles-wrapper :where(:not(.is-layout-flex, .is-layout-grid)) > .wp-block { margin-left: revert-layer; margin-right: revert-layer; }\n";
 
     /** Editor-only frames the frontend never has: the classic-theme alignment wrapper around a wide/full block
      *  and the wrapper around a Bricks component block. An aligned component is left alone: live, Bricks wraps it
@@ -66,6 +69,7 @@ class Payload
 
         $css .= self::BLOCK_MARGIN_RESET;
         $css .= self::EDITOR_FRAME_RESET;
+        $css .= self::width_rule($o['content_width']);
         $css .= self::title_rule($o['title_gap']);
         $css = (string) apply_filters('sfx_editor_prose_css', $css, $post_type);
 
@@ -127,6 +131,13 @@ class Payload
         if (defined('WP_DEBUG') && WP_DEBUG) {
             error_log('[sfx-editor-prose] ' . $message);
         }
+    }
+
+    /** Optional reading column on the wrapper around both title and blocks, so they share one edge whatever their
+     *  font sizes (a `ch` width on each would differ: the root carries the prose font size, the title wrapper not). */
+    public static function width_rule(string $width): string
+    {
+        return $width === '' ? '' : ".editor-styles-wrapper { max-width: {$width}; margin-left: auto; margin-right: auto; }\n";
     }
 
     public static function title_rule(string $gap): string

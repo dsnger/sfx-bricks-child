@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Editor Prose: new setting "Content width" (e.g. `72ch`) gives the title and all blocks in the editor one centred text column. Empty means the full editor width.
+
+### Fixed
+
+- Editor Prose: in the block editor, nested blocks (list items, blocks inside quote, group, details or columns) and the post title no longer keep WordPress' 840px centred column, so everything starts at the same left edge as on the frontend. Wide/full blocks and flex, grid and constrained layouts keep their widths. Note: on a site that relied on the 840px column, the editor text now spans the full editor width until "Content width" is set.
+
 ## [0.40.0] - 2026-11-26
 
 ### Changed
