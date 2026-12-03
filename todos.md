@@ -16,10 +16,9 @@ references an entry here must still be able to find it.
       Same pattern, not changed: `PasswordProtected\Controller::request_path_is()` takes the
       site path from `home_url('/')`, which Polylang turns into `/de/` from theme code; that only
       keeps the gate active (fail-closed) and is reached only when `$wp` did not decide.
-- [ ] **llms.txt wishes from the conrizon use (2026-12-03), not decided**: pick or exclude
-      single pages instead of whole post types; a free intro text and own sections (e.g.
-      "Fakten", "Rechtliches") for a curated llms.txt; per-language lists with Polylang
-      (sections per language, or `/de/llms.txt` and `/en/llms.txt`).
+- [ ] **llms.txt curation, per-language files, definition lists** — story
+      [2026-12-03](docs/superpowers/stories/2026-12-03-llms-txt-curation-languages-definition-story.md)
+      (conrizon wishes, decided by Daniel 2026-12-03); next: brainstorming → spec → Gate A.
 - [ ] **Markdown module follow-ups (final review triage, 2026-11-21)** — backlog, none leaks
       content: Accept parameters other than `q` are dropped (`text/html;level=1`);
       `Vary: *` becomes `*, Accept`; a memory/time limit during conversion (a PHP fatal error, which
