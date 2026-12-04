@@ -51,14 +51,14 @@ namespace {
     function wp_remote_get($url, $args = []) { global $requests, $queue; $requests[] = $url; return array_shift($queue); }
     $tr = []; // Translations, to show a translated string is escaped.
     function __($t, $d = null) { return $GLOBALS['tr'][$t] ?? $t; }
-    function esc_html__($t, $d = null) { return htmlspecialchars(__($t)); }
-    function esc_html_e($t, $d = null) { echo htmlspecialchars(__($t)); }
+    function esc_html__($t, $d = null) { return htmlspecialchars(__($t), ENT_QUOTES); }
+    function esc_html_e($t, $d = null) { echo htmlspecialchars(__($t), ENT_QUOTES); }
     function admin_url($p = '') { return 'https://site.test/wp-admin/' . $p; }
     function wp_nonce_field($action = -1, $name = '_wpnonce', $referer = true, $display = true) { echo '<input type="hidden" name="' . $name . '" value="nonce-for:' . $action . '" />'; }
     function wp_verify_nonce($nonce, $action = -1) { return $nonce === 'good' && $action === 'sfx_markdown_check' ? 1 : false; }
     function wp_unslash($v) { return $v; }
     function sanitize_text_field($v) { return trim((string) $v); }
-    function esc_html($t) { return htmlspecialchars((string) $t); }
+    function esc_html($t) { return htmlspecialchars((string) $t, ENT_QUOTES); } // WordPress escapes quotes; PHP 8.0's default flags do not
     function esc_attr($t) { return htmlspecialchars((string) $t, ENT_QUOTES); }
     function esc_url($t) { return htmlspecialchars((string) $t, ENT_QUOTES); }
     function settings_fields($g) { echo '<!--fields:' . $g . '-->'; }
