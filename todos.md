@@ -19,7 +19,13 @@ references an entry here must still be able to find it.
 - [ ] **llms.txt curation, language sections, definition lists** — story
       [2026-12-03](docs/superpowers/stories/2026-12-03-llms-txt-curation-languages-definition-story.md)
       (conrizon wishes, decided by Daniel 2026-12-03, narrowed 2026-12-04: one file with
-      language sections, exclude pages, intro text); next: brainstorming → spec → Gate A.
+      language sections, exclude pages, intro text); spec
+      [2026-12-04](docs/superpowers/specs/2026-12-04-llms-txt-curation-languages-definition-design.md),
+      Gate A closed (cycle llcur4a7k2); building on `feat/llms-txt-curation`.
+- [ ] **llms.txt spec source note (Gate A cycle llcur4a7k2 pass 2, MINOR, accepted)** — the spec's
+      WordPress source note cites an unversioned Context7 reference; the plan's "Sources and
+      impact boundary" names the versioned wordpress-develop 6.7 sources instead. Close once the
+      plan carries them.
 - [ ] **Markdown module follow-ups (final review triage, 2026-11-21)** — backlog, none leaks
       content: Accept parameters other than `q` are dropped (`text/html;level=1`);
       `Vary: *` becomes `*, Accept`; a memory/time limit during conversion (a PHP fatal error, which
