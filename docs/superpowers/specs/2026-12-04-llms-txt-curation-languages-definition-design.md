@@ -38,7 +38,7 @@ own sections.
    `max_input_vars` truncation and no stale-tab overwrite of other exclusions), and post meta
    is not part of the theme's settings export. The settings page lists the excluded posts
    with edit links for the overview.
-2. *Checklist on the settings page* (rejected after Gate A pass 1): only the first 500 posts
+2. *Checklist on the settings page* (rejected after an uncounted review of an earlier draft): only the first 500 posts
    per section could be shown, one form carrying every exclusion can be truncated by PHP's
    `max_input_vars` (default 1000) and a stale tab re-includes pages another save excluded.
 3. *Textarea of addresses*: typo-prone and breaks when a slug changes.
@@ -74,7 +74,8 @@ separate paragraphs.
   stay (story open question 2 → decided: only the entry goes, as AC-1 says).
 - Settings page: section "Left out of llms.txt" lists excluded posts of the offered types (any
   status but trash and auto-draft, newest first, up to 500, then a "more" line), each title
-  linked to its edit screen; none → "No page is left out. Use the checkbox on a page's edit
+  linked to its edit screen; with Polylang active the query passes `'lang' => ''`, so the
+  admin language filter never hides an exclusion in another language; none → "No page is left out. Use the checkbox on a page's edit
   screen."
 - Concurrency: each post's flag is written alone; two administrators editing different posts
   never undo each other. Two editors of the same post: last save wins, as for any post field.
@@ -84,9 +85,9 @@ separate paragraphs.
 - New option `sfx_markdown_llms_intro` (string, default `''`), registered in the existing
   option group `sfx_markdown_options` with its own sanitize callback, saved by the existing
   settings form through `options.php` (`manage_options` + `settings_fields` nonce).
-- Sanitize: non-string → `''`; invalid UTF-8 scrubbed with `wp_check_invalid_utf8($s, true)`
-  (invalid sequences stripped or replaced with U+FFFD depending on the WordPress version, never
-  the whole text dropped); CR/CRLF → LF; control characters other than LF and TAB removed;
+- Sanitize: non-string → `''`; text that is not valid UTF-8 (`preg_match('//u', $s) !== 1`,
+  independent of `blog_charset` and of the WordPress version) is rejected: the previous intro
+  is kept and a settings error says so; otherwise CR/CRLF → LF; control characters other than LF and TAB removed;
   trimmed. No tag stripping: the intro is Markdown written by an administrator
   (`manage_options`), kept verbatim so links and lists work; the file is served as
   `text/plain`.
@@ -122,26 +123,31 @@ separate paragraphs.
 
 ### 4. Definition lists (AC-6)
 
-In `Converter`, a `DL` opened in a container (root, quote, list item) pushes a `dl` frame.
-Inside it:
+In `Converter`, a `DL` pushes a `dl` frame in every context except `pre` (where nothing
+changes). Inside it:
 - `DT` and `DD` push one-line frames (`dt`, `dd`) that behave like a heading line: inline text,
   links and images kept; blocks inside become spaces.
 - A `DIV` directly in the `dl` (HTML's pair wrapper) is transparent: no frame, no boundary.
 - Whitespace text is ignored; any other text or element directly in the `dl` (or in its
   wrapper `div`) is doubt → `convert()` returns null and the HTML is served, as for a stray
   element in a `ul` or `table` today. Dropped elements (script, template …) stay dropped.
-- Pairing: consecutive `dt` terms join with `, `; the `dd` values after them join with `; `;
-  a `dt` after a value starts the next line. Line: `- <terms>: <values>`; terms only →
-  `- <terms>`; values only → `- <values>`; an empty `dt`/`dd` is skipped. `Escape::block_start`
-  applies to the content after `- `.
+- Pairing works on structure, not on text: a group starts with the first `dt` after a `dd`
+  (or the first element of the `dl`); every `dt` and `dd` counts for the group boundary even
+  when its text is empty. Terms join with `, `, values join with `, `. Serialized group:
+  `<terms>: <values>`; terms only → `<terms>`; values only → `<values>`; a group with neither
+  writes nothing. So `<dt>Phone</dt><dd></dd><dt>Email</dt><dd>x</dd>` gives `Phone` and
+  `Email: x`, never `Phone, Email: x`. A hidden or otherwise dropped `dt`/`dd` counts as absent,
+  as the visitor does not see it.
+- In a container (root, quote, list item) each group is one list line `- <group>`;
+  `Escape::block_start` applies to the content after `- `.
 - No `**` or other emphasis (owner decision 2026-11-21). The finished `dl` is a bullet list
   block through the `list` case, so a `dl` right after a bullet list gets the other bullet
   character like any adjacent list. An empty `dl` writes nothing.
 - **One-line contexts.** Where a `dl` sits in a frame that holds one line (a table cell, a
-  link label, a heading, or a `dt`/`dd` of an outer `dl`), no list fits. There the `dl` is
-  unwrapped as today, but the end of each `DT` writes `:` before the following space, so the
-  line reads `Size: 10 Color: red` instead of `Size 10 Color red`. Inside `pre` nothing
-  changes.
+  link label, a heading, or a `dt`/`dd` of an outer `dl`), no list fits. There the same groups
+  are written inline, joined with `; `, with a space on each side of the whole run:
+  `Color, Colour: Red, Blue; Size: 10`. Opening it counts as a block boundary in that line, as
+  any block does today (a link around it becomes its own paragraph).
 - `DT`/`DD` outside any `dl` stay unwrapped blocks as today.
 
 ### 5. Safeguards (AC-5, narrowed)
@@ -156,8 +162,11 @@ new output parts go only into `render()`.
   meta-key list beside `SCHEMA_META_KEYS`, deleted the same way).
 - Export: `sfx_markdown_options` stays exported unchanged. **Not exported:**
   `sfx_markdown_llms_intro` — it describes this one site, and the generic importer flattens
-  multi-line strings with `sanitize_text_field`; and the exclusion meta — post data, site-local
-  IDs, and the theme exports no post meta.
+  multi-line strings with `sanitize_text_field`; and the exclusion meta — the importer/exporter
+  exports post meta only for its own non-public post types (`collect_post_type_data()`), which
+  are disjoint from `Settings::offered_post_types()`, so no post that can carry the flag is
+  exported. The flag is a site-local editorial choice and must stay out if that allowlist ever
+  grows; recorded here as the export decision.
 
 ### 7. Settings page text (AC-8)
 
@@ -173,15 +182,17 @@ New strings use `sfxtheme`. Wording (English source):
 ## Decisions (made in the autonomous run, 2026-12-04)
 
 - D1 Exclusion is a per-post, admin-only checkbox (post meta), with an overview on the settings
-  page (Approaches; Gate A pass 1 findings on the checklist).
+  page (Approaches; findings of the uncounted review on the checklist).
 - D2 An excluded post keeps its Markdown version and head link (story open question 2).
 - D3 Polylang only; WPML unchanged (story open question 1): WPML support in this theme is
   untested and would need its own API calls.
 - D4 Grouping whenever Polylang reports at least one language (AC-4 as narrowed, no threshold).
 - D5 The intro is Markdown taken verbatim from the administrator; one intro for all languages;
-  its own option, not exported.
-- D6 `dl` joins: terms `, `, values `; `; flattening inside `dt`/`dd`; in one-line contexts a
-  `:` after each term; anything unexpected directly in a `dl` serves the HTML.
+  its own option, not exported; invalid UTF-8 is rejected, keeping the previous intro.
+- D6 `dl`: groups by structure (empty `dt`/`dd` still mark boundaries, hidden ones are
+  absent); terms and values join with `, `; one list line per group in containers, groups
+  joined with `; ` in one-line contexts; flattening inside `dt`/`dd`; anything unexpected
+  directly in a `dl` serves the HTML.
 - D7 Translated posts without a language are not listed in grouped mode.
 - D8 All translations of the posts index page are left out on a Polylang site.
 
@@ -205,12 +216,18 @@ New strings use `sfxtheme`. Wording (English source):
   `pll_languages_list($args)` with `fields` (`slug`, `name`),
   `pll_is_translated_post_type($post_type)`; the `lang` query var filters posts by language and
   an empty `lang` turns the language filter off (changelog 2.2.4); `page_for_posts` is filtered
-  by the request language (Polylang 3.9.2 `src/static-pages.php`, cited by Gate A pass 1).
+  by the request language (Polylang 3.9.2 `src/static-pages.php`, cited by the uncounted
+  review); in admin, Polylang's `parse_query` adds the admin language filter when `lang` is
+  absent, even for `get_posts()` (3.9.2 `src/query.php`, cited by Gate A pass 1).
   `pll_get_post_translations($post_id)` returns language slug → post ID. The post-query use of
   `lang` is confirmed in the live check, not by the docs alone.
-- WordPress: Context7 `/websites/developer_wordpress_reference_functions` —
-  `wp_check_invalid_utf8($text, $strip)`: `$strip = true` scrubs instead of returning `''`
-  (current reference; older versions strip). `WP_HTML_Processor` as already used by
+- WordPress, floor 6.7 (the module's front-end floor), checked up to the local site's version:
+  Context7 `/websites/developer_wordpress_reference_functions` (current reference, no version
+  pin in that collection; the versioned `/wordpress/wordpress-develop` had no match) —
+  `add_meta_box()` (signature unchanged since 4.4), `save_post` with nonce and `edit_post`
+  checks, `get_posts()` `meta_query`. These APIs are unchanged across 6.7–6.9. The earlier
+  `wp_check_invalid_utf8()` plan was dropped because its behaviour differs between 6.8 and 6.9
+  (Context7 reference plus WordPress' 6.9 UTF-8 dev note); PCRE's `u` check replaces it. `WP_HTML_Processor` as already used by
   `Converter` (WP 6.7+). `options.php` saves every option registered in the group.
 - Code: `inc/Markdown/{LlmsTxt,Settings,AdminPage,Converter,Controller}.php`, new
   `inc/Markdown/ExcludeField.php`, `inc/DataPurge.php`; pattern from
