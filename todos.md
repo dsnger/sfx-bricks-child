@@ -16,12 +16,12 @@ references an entry here must still be able to find it.
       Same pattern, not changed: `PasswordProtected\Controller::request_path_is()` takes the
       site path from `home_url('/')`, which Polylang turns into `/de/` from theme code; that only
       keeps the gate active (fail-closed) and is reached only when `$wp` did not decide.
-- [ ] **llms.txt curation, language sections, definition lists** — story
+- [x] **llms.txt curation, language sections, definition lists** — story
       [2026-12-03](docs/superpowers/stories/2026-12-03-llms-txt-curation-languages-definition-story.md)
       (conrizon wishes, decided by Daniel 2026-12-03, narrowed 2026-12-04: one file with
       language sections, exclude pages, intro text); spec
       [2026-12-04](docs/superpowers/specs/2026-12-04-llms-txt-curation-languages-definition-design.md),
-      Gate A closed (cycle llcur4a7k2); building on `feat/llms-txt-curation`.
+      Gate A closed (cycle llcur4a7k2); merged in PR #114, released in v0.42.0.
 - [ ] **llms.txt spec source note (Gate A cycle llcur4a7k2 pass 2, MINOR, accepted)** — the spec's
       WordPress source note cites an unversioned Context7 reference. The plan's "Sources and
       impact boundary" records what was actually read: the local site's WordPress 7.1.5 source
