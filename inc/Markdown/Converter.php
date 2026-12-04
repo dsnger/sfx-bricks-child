@@ -494,6 +494,14 @@ class Converter
             $this->push('li', $depth);
             return true;
         }
+        if ($top->kind === 'dl') {
+            if ($tag === 'DT' || $tag === 'DD') {
+                $this->push(strtolower($tag), $depth);
+            } elseif ($tag !== 'DIV' || $depth !== $top->depth + 1) {
+                return false; // only the pair wrapper div is transparent
+            }
+            return true;
+        }
         if ($top->kind === 'table') {
             if ($tag === 'TR') {
                 $this->push('row', $depth)->cells = [];
@@ -526,6 +534,15 @@ class Converter
             return true;
         }
         $container = isset(self::CONTAINERS[$top->kind]);
+        if ($tag === 'DL') {
+            $this->boundary();
+            $dl = $this->push('dl', $depth);
+            $dl->groups = [];
+            $dl->terms = [];
+            $dl->values = [];
+            $dl->in_values = false;
+            return true;
+        }
         switch ($tag) {
             case 'BR':
                 if ($container) {
@@ -602,7 +619,7 @@ class Converter
     private function text(string $s): bool
     {
         $top = $this->top();
-        if ($top->kind === 'list' || $top->kind === 'table' || $top->kind === 'row') {
+        if ($top->kind === 'list' || $top->kind === 'table' || $top->kind === 'row' || $top->kind === 'dl') {
             return self::collapse($s) === '' || self::collapse($s) === ' ';
         }
         if ($top->kind === 'pre') {
@@ -649,6 +666,9 @@ class Converter
         if (isset(self::CONTAINERS[$top->kind])) {
             self::flush($top);
             return;
+        }
+        if ($top->kind === 'dl') {
+            return; // the closing pair wrapper div
         }
         if ($top->kind === 'pre') {
             if ($top->buf !== '' && !str_ends_with($top->buf, "\n")) {
@@ -713,6 +733,33 @@ class Converter
                 }
                 $parent->items[] = implode("\n", $lines);
                 return;
+            case 'dt':
+            case 'dd':
+                // Grouped by structure: an empty dt or dd still ends or starts a group.
+                if ($f->kind === 'dt' && $parent->in_values) {
+                    self::dl_group($parent);
+                }
+                $parent->in_values = $f->kind === 'dd';
+                $body = trim($f->buf, ' ');
+                if ($body !== '') {
+                    $parent->{$f->kind === 'dt' ? 'terms' : 'values'}[] = $body;
+                }
+                return;
+            case 'dl':
+                self::dl_group($f);
+                if (!isset(self::CONTAINERS[$parent->kind])) {
+                    // A line cannot hold a list: the groups run inline.
+                    if ($f->groups !== []) {
+                        self::space($parent);
+                        $parent->buf .= implode('; ', $f->groups) . ' ';
+                        $parent->text = true;
+                    }
+                    return;
+                }
+                $f->items = array_map(static fn(string $g): string => '- ' . Escape::block_start($g), $f->groups);
+                $f->ordered = false;
+                $f->start = 1;
+                // A bullet list block like any other: fall through.
             case 'list':
                 if ($f->items !== []) {
                     // A list right after one of its kind would continue it: the other delimiter starts a new one.
@@ -802,6 +849,19 @@ class Converter
                 $parent->blocks[] = ['p', Escape::block_start($line)];
             }
         }
+    }
+
+    /** Ends a dl's current group: "terms: values", or whichever of them it has. */
+    private static function dl_group(\stdClass $dl): void
+    {
+        $terms = implode(', ', $dl->terms);
+        $values = implode(', ', $dl->values);
+        $group = $terms !== '' && $values !== '' ? $terms . ': ' . $values : $terms . $values;
+        if ($group !== '') {
+            $dl->groups[] = $group;
+        }
+        $dl->terms = [];
+        $dl->values = [];
     }
 
     /** Writes an inline child into its parent; spaces at its edges move outside it. */
