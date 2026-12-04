@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Markdown for AI agents: `/llms.txt` can start with your own intro text (Global Theme Settings → Markdown; Markdown such as links and lists is allowed). A page or post can be left out of `/llms.txt` with the new "Leave out of llms.txt" checkbox on its edit screen (administrators only); its Markdown version stays available, and the settings page lists every page left out. On a Polylang site, `/llms.txt` now lists each language in its own section.
+- Markdown for AI agents: a definition list (`<dl>`) in a page now comes out as `- term: value` lines, so an AI agent sees which value belongs to which term. Several terms or values join with commas.
+
 ## [0.41.1] - 2026-12-03
 
 ### Fixed

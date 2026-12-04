@@ -129,7 +129,7 @@ test_reset();
 DataPurge::run();
 
 // The schema keys go on every run (Case 9); this case is about the media keys.
-$media_meta_deleted = static fn(): array => array_values(array_diff($GLOBALS['test_meta_deleted'], DataPurge::SCHEMA_META_KEYS));
+$media_meta_deleted = static fn(): array => array_values(array_diff($GLOBALS['test_meta_deleted'], DataPurge::SCHEMA_META_KEYS, DataPurge::MARKDOWN_META_KEYS));
 
 assert_same([], $media_meta_deleted(), 'Case 4a: by default the attachment meta survives the purge');
 assert_same(
@@ -378,7 +378,7 @@ $GLOBALS['test_options'] = ['sfx_contact_infos_schema' => ['enabled' => true], '
 DataPurge::run();
 $deleted = $GLOBALS['test_meta_deleted'];
 sort($deleted);
-$want = DataPurge::SCHEMA_META_KEYS;
+$want = array_merge(DataPurge::SCHEMA_META_KEYS, DataPurge::MARKDOWN_META_KEYS);
 sort($want);
 assert_same(['sfx_animation_options'], array_keys($GLOBALS['test_options']), 'default_purge_removes_schema_option_and_meta: option gone, foreign stays');
 assert_same($want, $deleted, 'default_purge_removes_schema_option_and_meta: schema meta deleted without the media flag');
@@ -386,6 +386,19 @@ assert_true(
     array_intersect($deleted, ['_sfx_media_copyright', '_sfx_media_ai', '_sfx_media_iptc_prefilled', '_phone', '_contact_type']) === [],
     'default_purge_keeps_contact_meta_and_media_credits: media credits and contact meta are not touched'
 );
+
+// ------------- Case 10: Markdown llms.txt intro and exclusion flag go on every purge
+
+$names = DataPurge::option_names();
+$at = array_search('sfx_markdown_options', $names, true);
+assert_same('sfx_markdown_llms_intro', $names[$at + 1] ?? null, 'Case 10a: the intro option follows sfx_markdown_options');
+assert_same(['_sfx_markdown_llms_exclude'], DataPurge::MARKDOWN_META_KEYS, 'Case 10b: the exclusion meta key');
+
+test_reset();
+$GLOBALS['test_options'] = ['sfx_markdown_llms_intro' => 'Hi', 'sfx_animation_options' => 'plugin'];
+DataPurge::run();
+assert_same(['sfx_animation_options'], array_keys($GLOBALS['test_options']), 'Case 10c: intro option deleted, foreign stays');
+assert_true(in_array('_sfx_markdown_llms_exclude', $GLOBALS['test_meta_deleted'], true), 'Case 10d: exclusion meta deleted without the media flag');
 
 // ------------------------------------------------------------- epilogue
 

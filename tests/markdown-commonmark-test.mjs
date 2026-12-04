@@ -138,4 +138,7 @@ means('post_meta', '<p>2026 0 Kommentare</p>');
 means('counter_end', '<p>1000+</p>');
 means('tabs_paired', '<h2>S</h2>\n<h3>T1</h3>\n<p>C1</p>\n<h3>T2</h3>\n<p>C2</p>');
 
+// Definition lists (AC-6): one bullet list, one item per group, the term never a heading.
+means('dl_groups', '<ul>\n<li>Phone</li>\n<li>Email: x</li>\n<li># Size: 10</li>\n</ul>');
+
 console.log(`markdown-commonmark-test: ${checks} checks passed`);

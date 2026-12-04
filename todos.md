@@ -16,10 +16,18 @@ references an entry here must still be able to find it.
       Same pattern, not changed: `PasswordProtected\Controller::request_path_is()` takes the
       site path from `home_url('/')`, which Polylang turns into `/de/` from theme code; that only
       keeps the gate active (fail-closed) and is reached only when `$wp` did not decide.
-- [ ] **llms.txt wishes from the conrizon use (2026-12-03), not decided**: pick or exclude
-      single pages instead of whole post types; a free intro text and own sections (e.g.
-      "Fakten", "Rechtliches") for a curated llms.txt; per-language lists with Polylang
-      (sections per language, or `/de/llms.txt` and `/en/llms.txt`).
+- [ ] **llms.txt curation, language sections, definition lists** — story
+      [2026-12-03](docs/superpowers/stories/2026-12-03-llms-txt-curation-languages-definition-story.md)
+      (conrizon wishes, decided by Daniel 2026-12-03, narrowed 2026-12-04: one file with
+      language sections, exclude pages, intro text); spec
+      [2026-12-04](docs/superpowers/specs/2026-12-04-llms-txt-curation-languages-definition-design.md),
+      Gate A closed (cycle llcur4a7k2); building on `feat/llms-txt-curation`.
+- [ ] **llms.txt spec source note (Gate A cycle llcur4a7k2 pass 2, MINOR, accepted)** — the spec's
+      WordPress source note cites an unversioned Context7 reference. The plan's "Sources and
+      impact boundary" records what was actually read: the local site's WordPress 7.1.5 source
+      for the post-meta and meta-query functions, with 6.7 compatibility INFERRED from their
+      @since tags; no 6.7 copy was read. Open until someone reads the 6.7 sources or decides the
+      inference is enough.
 - [ ] **Markdown module follow-ups (final review triage, 2026-11-21)** — backlog, none leaks
       content: Accept parameters other than `q` are dropped (`text/html;level=1`);
       `Vary: *` becomes `*, Accept`; a memory/time limit during conversion (a PHP fatal error, which

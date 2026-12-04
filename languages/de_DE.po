@@ -10794,3 +10794,55 @@ msgstr "Bleibt im Hauptverzeichnis der Website eine Datei llms.txt liegen, entfe
 #: inc/Markdown
 msgid "Markdown"
 msgstr "Markdown"
+
+#: inc/Markdown
+msgid "The intro text was not saved: it is not valid UTF-8. The previous text was kept."
+msgstr "Der Einleitungstext wurde nicht gespeichert: Er ist kein gültiges UTF-8. Der bisherige Text bleibt erhalten."
+
+#: inc/Markdown
+msgid "llms.txt"
+msgstr "llms.txt"
+
+#: inc/Markdown
+msgid "Leave out of llms.txt"
+msgstr "Nicht in llms.txt aufnehmen"
+
+#: inc/Markdown
+msgid "The Markdown version of this page stays available."
+msgstr "Die Markdown-Version dieser Seite bleibt abrufbar."
+
+#: inc/Markdown
+msgid "Intro text"
+msgstr "Einleitungstext"
+
+#: inc/Markdown
+msgid "Appears in llms.txt above the lists. Markdown is allowed, e.g. links and lists; close every code block you open. Leave empty for no intro."
+msgstr "Steht in der llms.txt über den Listen. Markdown ist erlaubt, z. B. Links und Listen; schließen Sie jeden Codeblock, den Sie öffnen. Leer lassen, wenn keine Einleitung erscheinen soll."
+
+#: inc/Markdown
+msgid "Left out of llms.txt"
+msgstr "Nicht in llms.txt aufgenommen"
+
+#: inc/Markdown
+msgid "Leave a page out with the checkbox on its edit screen. Its Markdown version stays available."
+msgstr "Eine Seite lassen Sie mit dem Kästchen auf ihrer Bearbeitungsseite weg. Ihre Markdown-Version bleibt abrufbar."
+
+#: inc/Markdown
+msgid "No page is left out. Use the checkbox on a page's edit screen."
+msgstr "Keine Seite ist weggelassen. Nutzen Sie dazu das Kästchen auf der Bearbeitungsseite einer Seite."
+
+#: inc/Markdown
+msgid "(no title)"
+msgstr "(ohne Titel)"
+
+#: inc/Markdown
+msgid "More pages are left out than are listed here."
+msgstr "Es sind mehr Seiten weggelassen, als hier aufgeführt sind."
+
+#: inc/Markdown
+msgid "llms.txt lists each language in its own section."
+msgstr "Die llms.txt führt jede Sprache in einem eigenen Abschnitt auf."
+
+#: inc/GeneralThemeOptions/AdminPage.php
+msgid "It also removes the llms.txt intro text and the \"Leave out of llms.txt\" marks on your pages."
+msgstr "Außerdem werden der Einleitungstext der llms.txt und die Markierungen „Nicht in llms.txt aufnehmen“ deiner Seiten entfernt."

@@ -621,3 +621,12 @@ visitor sees the end value, and tab titles listed apart from their panes.
   `tests/markdown-converter-test.php`, `tests/markdown-commonmark-test.mjs` and
   `tests/support/markdown-convert-cases.php` are updated in this change.
 - **Reviews already run:** none for this change.
+
+### 2026-12-04 — llms.txt curation, language sections, definition lists
+
+A follow-up design, not an amendment of this one:
+[2026-12-04 design](2026-12-04-llms-txt-curation-languages-definition-design.md) (story
+2026-12-03, narrowed by Daniel on 2026-12-04). It adds to `/llms.txt` an intro text, a per-page
+"leave out" checkbox and one section per Polylang language, and writes `<dl>` as
+`- term: value` lines; the rules of § `/llms.txt` and § Conversion above stay as they are
+except where that design adds to them.

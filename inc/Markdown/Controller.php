@@ -10,6 +10,7 @@ class Controller
     {
         Settings::register();
         AdminPage::register(); // Unconditional: the page also shows the WP < 6.7 notice.
+        ExcludeField::register();
 
         if (!Request::parser_available()) {
             return; // D10: inert front end below WP 6.7.

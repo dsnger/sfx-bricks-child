@@ -297,4 +297,27 @@ assert_same("a\n\nb\n", md('<p>a</p><div class="brxe-tabs"><div class="tab-menu"
 // Gate B cycle mdrm6k3w9t: with no pair, a menu holding visible content (here a counter) must not be spliced away.
 assert_same("a\n\n12\n\nb\n", md('<p>a</p><div class="brxe-tabs"><div class="tab-menu brxe-counter" data-bricks-counter-options="{&quot;countFrom&quot;:0,&quot;countTo&quot;:12}"><span class="count">0</span></div><div class="tab-content"></div></div><p>b</p>'), '11: tabs with no pair keep a menu\'s visible content');
 
+// 12. Definition lists (AC-6): "- term: value" lines, grouped by structure.
+assert_same("- Merkmal: Wert\n", md('<dl><dt>Merkmal</dt><dd>Wert</dd></dl>'), '12: one pair');
+assert_same("- A: 1\n- B: 2\n", md('<dl><div><dt>A</dt><dd>1</dd></div><div><dt>B</dt><dd>2</dd></div></dl>'), '12: div wrapper per pair');
+assert_same("- A, B: 1, 2\n", md('<dl><dt>A</dt><dt>B</dt><dd>1</dd><dd>2</dd></dl>'), '12: several terms and values in one group');
+assert_same("- Phone\n- Email: x\n", md('<dl><dt>Phone</dt><dd></dd><dt>Email</dt><dd>x</dd></dl>'), '12: an empty dd still ends its group');
+assert_same("- A\n", md('<dl><dt>A</dt></dl>'), '12: dt only');
+assert_same("- 1\n", md('<dl><dd>1</dd></dl>'), '12: dd only');
+assert_same("t\n", md('<p>t</p><dl></dl>'), '12: empty dl writes nothing');
+assert_same("- T: bold\n", md('<dl><dt>T</dt><dd><strong>bold</strong></dd></dl>'), '12: no emphasis markers');
+assert_same("- T: [t](<https://ex.test/x>)\n", md('<dl><dt>T</dt><dd><a href="/x">t</a></dd></dl>'), '12: link in dd kept');
+assert_same("- \\# x: v\n", md('<dl><dt># x</dt><dd>v</dd></dl>'), '12: block start escaped after the bullet');
+assert_same(null, md('<dl><p>x</p><dt>a</dt><dd>b</dd></dl>'), '12: stray p in dl');
+assert_same(null, md('<dl>text<dt>a</dt><dd>b</dd></dl>'), '12: stray text in dl');
+assert_same(null, md('<dl><div><p>x</p><dt>a</dt></div></dl>'), '12: stray p in the wrapper div');
+assert_same(null, md('<dl><div>text<dt>a</dt></div></dl>'), '12: stray text in the wrapper div');
+assert_same(null, md('<dl><div><div><dt>a</dt></div></div></dl>'), '12: a div inside the wrapper div');
+assert_same("- a: b\n", md('<dl><dt>a</dt><script>x</script><dd>b</dd></dl>'), '12: script in dl dropped');
+assert_same("| Color, Colour: Red, Blue; Size: 10 |\n| --- |\n", md('<table><tr><td><dl><dt>Color</dt><dt>Colour</dt><dd>Red</dd><dd>Blue</dd><dt>Size</dt><dd>10</dd></dl></td></tr></table>'), '12: dl in a table cell is inline');
+assert_same("- A: x B: 1\n", md('<dl><dt>A</dt><dd>x<dl><dt>B</dt><dd>1</dd></dl></dd></dl>'), '12: nested dl in a dd is inline');
+assert_same("a\n\n[pre k: v](<https://ex.test/x>)\n", md('<p>a</p><a href="/x">pre<dl><dt>k</dt><dd>v</dd></dl></a>'), '12: dl inside a link makes it its own paragraph');
+assert_same("- x\n\n* a: b\n", md('<ul><li>x</li></ul><dl><dt>a</dt><dd>b</dd></dl>'), '12: dl after a bullet list uses the other bullet');
+assert_same("- Phone, Email: x\n", md('<dl><dt>Phone</dt><dd hidden>-</dd><dt>Email</dt><dd>x</dd></dl>'), '12: a hidden dd counts as absent');
+
 echo "PASS: markdown-converter ({$checks} checks)\n";
