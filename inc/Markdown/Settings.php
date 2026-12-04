@@ -22,6 +22,11 @@ class Settings
             'sanitize_callback' => [self::class, 'sanitize'],
             'default' => self::defaults(),
         ]);
+        register_setting(self::OPTION_GROUP, self::INTRO_OPTION, [
+            'type' => 'string',
+            'sanitize_callback' => [self::class, 'sanitize_intro'],
+            'default' => '',
+        ]);
     }
 
     public static function defaults(): array

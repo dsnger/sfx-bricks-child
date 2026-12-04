@@ -172,6 +172,7 @@ class DataPurge
 
         // Markdown
         'sfx_markdown_options',
+        'sfx_markdown_llms_intro',
 
         // Contact Infos structured data. Literal: DataPurge does not load the module.
         'sfx_contact_infos_schema',
@@ -262,6 +263,16 @@ class DataPurge
         '_sfx_contact_schema_hours',
         '_sfx_contact_schema_org',
         '_sfx_contact_schema_excluded',
+    ];
+
+    /**
+     * Markdown for AI agents: the per-post "Leave out of llms.txt" flag.
+     * Deleted on every purge, like SCHEMA_META_KEYS: a setting, not content.
+     *
+     * @var list<string>
+     */
+    public const MARKDOWN_META_KEYS = [
+        '_sfx_markdown_llms_exclude',
     ];
 
     /**
@@ -402,7 +413,7 @@ class DataPurge
         }
 
         // Not counted in `meta_keys`: the screen reports that number as Media Credits meta.
-        foreach (self::SCHEMA_META_KEYS as $meta_key) {
+        foreach (array_merge(self::SCHEMA_META_KEYS, self::MARKDOWN_META_KEYS) as $meta_key) {
             delete_post_meta_by_key($meta_key);
         }
 

@@ -10,7 +10,8 @@ function get_option($name, $default = false)
     return array_key_exists($name, $test_options) ? $test_options[$name] : $default;
 }
 function add_action($hook, $callback, $priority = 10, $args = 1) { return true; }
-function register_setting($group, $name, $args = []) { return true; }
+$test_registered = [];
+function register_setting($group, $name, $args = []) { $GLOBALS['test_registered'][$name] = [$group, $args]; return true; }
 $test_errors = [];
 function add_settings_error($setting, $code, $message, $type = 'error') { global $test_errors; $test_errors[] = [$setting, $code, $message]; }
 function __($s, $d = 'default') { return $s; }
@@ -87,5 +88,13 @@ $test_options['sfx_markdown_llms_intro'] = "bad\xC0";
 assert_same('', Settings::intro(), '7: stored invalid UTF-8 reads as empty');
 $test_options['sfx_markdown_llms_intro'] = ['junk'];
 assert_same('', Settings::intro(), '7: stored non-string reads as empty');
+
+// 8. The intro is registered in the existing group, so the settings form saves it through options.php.
+Settings::register_settings();
+assert_same(
+    ['sfx_markdown_options', ['type' => 'string', 'sanitize_callback' => [Settings::class, 'sanitize_intro'], 'default' => '']],
+    $test_registered['sfx_markdown_llms_intro'] ?? null,
+    '8: intro option registered in the group with its sanitize callback'
+);
 
 echo "markdown-settings-test: PASS\n";

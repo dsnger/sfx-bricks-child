@@ -64,11 +64,17 @@ namespace {
     function settings_fields($g) { echo '<!--fields:' . $g . '-->'; }
     function submit_button() { echo '<button>save</button>'; }
     function checked($c) { echo $c ? ' checked' : ''; }
+    function esc_textarea($t) { return htmlspecialchars((string) $t, ENT_QUOTES); }
+    $excluded = [];
+    function get_posts($args) { return $GLOBALS['excluded']; }
+    function get_edit_post_link($p) { return 'https://site.test/wp-admin/post.php?post=' . $p->ID . '&action=edit'; }
+    function get_the_title($p) { return $p->post_title; }
 
     // Stand-ins for the collaborators; the real ones have their own tests.
     require_once __DIR__ . '/../inc/Markdown/Settings.php';
     require_once __DIR__ . '/../inc/Markdown/LoopbackCheck.php';
     require_once __DIR__ . '/../inc/Markdown/AdminPage.php';
+    require_once __DIR__ . '/../inc/Markdown/ExcludeField.php';
 
     final class WP_HTML_Processor
     {
@@ -81,6 +87,7 @@ namespace SFX\Markdown {
     class LlmsTxt
     {
         public static function newest_listed_url(): ?string { return $GLOBALS['newest']; }
+        public static function index_ids(): array { return []; }
     }
     class Request
     {
@@ -205,5 +212,53 @@ namespace SFX\Markdown {
     $GLOBALS['queue'] = [res(404), res(200, ['Content-Type' => 'text/html'])];
     $html = render();
     has($html, 'does not convert', '5: no_convert message');
+
+    // 6. Intro text: a textarea in the settings form, its stored value escaped.
+    $_GET = [];
+    $GLOBALS['test_options']['sfx_markdown_llms_intro'] = "Hi </textarea><b>x</b>\n- [a](https://a.test)";
+    $html = render();
+    has($html, 'name="sfx_markdown_llms_intro"', '6: intro textarea');
+    has($html, 'Hi &lt;/textarea&gt;&lt;b&gt;x&lt;/b&gt;', '6: intro escaped with esc_textarea');
+    hasnt($html, '</textarea><b>', '6: intro not raw');
+    has($html, 'Intro text', '6: intro label');
+    has($html, 'Appears in llms.txt above the lists. Markdown is allowed, e.g. links and lists; close every code block you open. Leave empty for no intro.', '6: intro description');
+    assert_true(strpos($html, 'name="sfx_markdown_llms_intro"') < strpos($html, '</form>'), '6: intro inside the settings form');
+
+    // 7. Left out of llms.txt: none.
+    $html = render();
+    has($html, 'Left out of llms.txt', '7: section title');
+    has($html, 'No page is left out. Use the checkbox on a page&#039;s edit screen.', '7: none text');
+    has($html, 'Leave a page out with the checkbox on its edit screen. Its Markdown version stays available.', '7: note');
+    assert_true(strpos($html, 'Left out of llms.txt') > strpos($html, '</form>'), '7: section below the form');
+
+    // 8. Listed exclusions, linked and escaped; untitled; no "more" line up to 500.
+    $post = static fn(int $id, string $title): object => (object) ['ID' => $id, 'post_title' => $title];
+    $GLOBALS['excluded'] = [$post(3, 'Imprint <i>'), $post(4, '')];
+    $GLOBALS['tr'] = ['(no title)' => '(no <title>)'];
+    $html = render();
+    has($html, '<a href="https://site.test/wp-admin/post.php?post=3&amp;action=edit">Imprint &lt;i&gt;</a>', '8: title linked to its edit screen, escaped');
+    has($html, '(no &lt;title&gt;)', '8: untitled post, translated and escaped');
+    hasnt($html, 'No page is left out', '8: no none text');
+    hasnt($html, 'More pages are left out', '8: no more line');
+    $GLOBALS['tr'] = [];
+
+    // 9. 501 found: 500 shown and a "more" line.
+    $GLOBALS['excluded'] = array_map(static fn(int $i): object => $post($i, "P{$i}"), range(1, 501));
+    $html = render();
+    has($html, '>P500</a>', '9: 500th shown');
+    hasnt($html, '>P501</a>', '9: 501st not shown');
+    has($html, 'More pages are left out than are listed here.', '9: more line');
+    $GLOBALS['excluded'] = [];
+
+    // 10. Polylang note only when Polylang reports languages.
+    $html = render();
+    hasnt($html, 'llms.txt lists each language in its own section.', '10: no Polylang note without Polylang');
+    $GLOBALS['langs'] = [];
+    eval('function pll_languages_list($a = []) { return $GLOBALS["langs"]; }'); // global namespace, declared only from here on
+    $html = render();
+    hasnt($html, 'llms.txt lists each language in its own section.', '10: no Polylang note without languages');
+    $GLOBALS['langs'] = ['de', 'en'];
+    $html = render();
+    has($html, 'llms.txt lists each language in its own section.', '10: Polylang note');
     echo "markdown-admin-page-test: OK\n";
 }

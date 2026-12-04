@@ -44,6 +44,7 @@ class AdminPage
         $run = $on && $parser && $valid;
         $newest = LlmsTxt::newest_listed_url();
         $llms_url = untrailingslashit((string) get_option('home')) . '/llms.txt'; // Not home_url(): see LlmsTxt::home_path().
+        $excluded = ExcludeField::excluded_posts();
         ?>
         <div class="wrap sfx-markdown" style="padding: 0; font-size: 14px;">
             <div class="sfx-flex">
@@ -74,9 +75,31 @@ class AdminPage
                                         <p class="description"><?php esc_html_e('Only published pages are served. A page with a password is served only to visitors who have entered it, and is never listed in llms.txt.', 'sfxtheme'); ?></p>
                                     </td>
                                 </tr>
+                                <tr>
+                                    <th scope="row"><label for="sfx-markdown-llms-intro"><?php esc_html_e('Intro text', 'sfxtheme'); ?></label></th>
+                                    <td>
+                                        <textarea id="sfx-markdown-llms-intro" name="<?php echo esc_attr(Settings::INTRO_OPTION); ?>" rows="6" class="large-text"><?php echo esc_textarea(Settings::intro()); ?></textarea>
+                                        <p class="description"><?php esc_html_e('Appears in llms.txt above the lists. Markdown is allowed, e.g. links and lists; close every code block you open. Leave empty for no intro.', 'sfxtheme'); ?></p>
+                                    </td>
+                                </tr>
                             </table>
                             <?php submit_button(); ?>
                         </form>
+
+                        <h2 class="sfx-section-title"><?php esc_html_e('Left out of llms.txt', 'sfxtheme'); ?></h2>
+                        <p class="description"><?php esc_html_e('Leave a page out with the checkbox on its edit screen. Its Markdown version stays available.', 'sfxtheme'); ?></p>
+                        <?php if ($excluded === []) : ?>
+                            <p><?php esc_html_e('No page is left out. Use the checkbox on a page\'s edit screen.', 'sfxtheme'); ?></p>
+                        <?php else : ?>
+                            <ul class="sfx-tips-list">
+                                <?php foreach (array_slice($excluded, 0, 500) as $p) : $title = get_the_title($p); ?>
+                                    <li><a href="<?php echo esc_url((string) get_edit_post_link($p)); ?>"><?php echo esc_html($title !== '' ? $title : __('(no title)', 'sfxtheme')); ?></a></li>
+                                <?php endforeach; ?>
+                            </ul>
+                            <?php if (count($excluded) > 500) : ?>
+                                <p><?php esc_html_e('More pages are left out than are listed here.', 'sfxtheme'); ?></p>
+                            <?php endif; ?>
+                        <?php endif; ?>
 
                         <h2 class="sfx-section-title"><?php esc_html_e('Addresses for this site', 'sfxtheme'); ?></h2>
                         <ul class="sfx-tips-list">
@@ -86,6 +109,9 @@ class AdminPage
                             <li><?php esc_html_e('Markdown of any page, by request header:', 'sfxtheme'); ?> <code>Accept: text/markdown</code></li>
                             <li><?php esc_html_e('Index of all pages:', 'sfxtheme'); ?> <code><?php echo esc_url($llms_url); ?></code></li>
                         </ul>
+                        <?php if (function_exists('pll_languages_list') && pll_languages_list() !== []) : ?>
+                            <p class="description"><?php esc_html_e('llms.txt lists each language in its own section.', 'sfxtheme'); ?></p>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <div class="sfx-col" style="width: 50%;">
