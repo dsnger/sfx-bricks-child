@@ -88,9 +88,9 @@ class LlmsTxt
             if ($section['lang'] === null) {
                 $out .= "\n## {$label}\n\n";
             } else {
-                if ($section['lang'] !== $lang) {
-                    $lang = $section['lang'];
-                    $out .= "\n## " . Escape::heading_tail(Escape::label($lang)) . "\n";
+                if ($section['slug'] !== $lang) {
+                    $lang = $section['slug']; // the slug, not the name: two languages may share a name
+                    $out .= "\n## " . Escape::heading_tail(Escape::label((string) $section['lang'])) . "\n";
                 }
                 $out .= "\n### {$label}\n\n";
             }
@@ -127,9 +127,9 @@ class LlmsTxt
 
     /**
      * Listed sections in output order, empty ones left out: with Polylang one per language (its name in
-     * `lang`) and translated type, then the untranslated types with `lang` null (spec § 3).
+     * `lang`, its slug in `slug`) and translated type, then the untranslated types with both null (spec § 3).
      *
-     * @return list<array{lang: ?string, type: string, posts: \WP_Post[]}> up to LIMIT + 1 posts each
+     * @return list<array{lang: ?string, slug: ?string, type: string, posts: \WP_Post[]}> up to LIMIT + 1 posts each
      */
     public static function sections(bool $apply_exclusion = true): array
     {
@@ -142,12 +142,12 @@ class LlmsTxt
             $names = pll_languages_list(['fields' => 'name']);
             foreach (pll_languages_list(['fields' => 'slug']) as $i => $slug) {
                 foreach ($translated as $type) {
-                    $out[] = ['lang' => (string) ($names[$i] ?? $slug), 'type' => $type, 'posts' => self::query($type, (string) $slug, $exclude, $apply_exclusion)];
+                    $out[] = ['lang' => (string) ($names[$i] ?? $slug), 'slug' => (string) $slug, 'type' => $type, 'posts' => self::query($type, (string) $slug, $exclude, $apply_exclusion)];
                 }
             }
         }
         foreach (array_diff($types, $translated) as $type) {
-            $out[] = ['lang' => null, 'type' => $type, 'posts' => self::query($type, $polylang ? '' : null, $exclude, $apply_exclusion)];
+            $out[] = ['lang' => null, 'slug' => null, 'type' => $type, 'posts' => self::query($type, $polylang ? '' : null, $exclude, $apply_exclusion)];
         }
 
         return array_values(array_filter($out, static fn(array $s): bool => $s['posts'] !== []));

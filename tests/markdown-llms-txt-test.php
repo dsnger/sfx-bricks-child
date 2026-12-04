@@ -237,7 +237,7 @@ assert_same(0, strpos(LlmsTxt::render(), "# A \\*B\\* \\& Co\n\nLine 1\n"), 'int
 reset_state();
 $S['posts']['page'] = [new WP_Post(1, 'About', '2026-01-01 00:00:00', 'page')];
 $sections = LlmsTxt::sections();
-assert_same([['lang' => null, 'type' => 'page', 'posts' => $S['posts']['page']]], $sections, 'sections without Polylang');
+assert_same([['lang' => null, 'slug' => null, 'type' => 'page', 'posts' => $S['posts']['page']]], $sections, 'sections without Polylang');
 assert_same([false, false], array_map(static fn($a) => array_key_exists('lang', $a), $S['calls']), 'no lang key without Polylang');
 assert_same([7], LlmsTxt::index_ids(), 'index ids without Polylang');
 
@@ -283,6 +283,18 @@ polylang_state();
 $S['pll_langs'] = [['slug' => 'de', 'name' => 'Deutsch']];
 $S['options']['sfx_markdown_options'] = ['post_types' => ['page']];
 assert_same(true, strpos(LlmsTxt::render(), "\n## Deutsch\n\n### Pages\n\n- [Über](") !== false, 'one language still grouped');
+
+// Gate B pass 1: two languages may share a name; each still gets its own section.
+polylang_state();
+$S['pll_langs'] = [['slug' => 'en', 'name' => 'English'], ['slug' => 'gb', 'name' => 'English']];
+$S['options']['sfx_markdown_options'] = ['post_types' => ['page']];
+$S['post_lang'] = [1 => 'gb', 2 => 'en'];
+assert_same(
+    "# A \\*B\\* \\& Co\n\n> Tag – line\n\n## English\n\n### Pages\n\n- [About](<https://ex.test/p2/?markdown=1>)\n"
+    . "\n## English\n\n### Pages\n\n- [Über](<https://ex.test/p1/?markdown=1>)\n",
+    LlmsTxt::render(),
+    'same-named languages keep separate sections'
+);
 
 polylang_state();
 $S['pll_langs'] = [];

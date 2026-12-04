@@ -69,6 +69,7 @@ namespace {
     function get_posts($args) { return $GLOBALS['excluded']; }
     function get_edit_post_link($p) { return 'https://site.test/wp-admin/post.php?post=' . $p->ID . '&action=edit'; }
     function get_the_title($p) { return $p->post_title; }
+    function get_settings_errors($setting = '', $sanitize = false) { return $GLOBALS['settings_errors'][$setting] ?? []; }
 
     // Stand-ins for the collaborators; the real ones have their own tests.
     require_once __DIR__ . '/../inc/Markdown/Settings.php';
@@ -110,6 +111,16 @@ namespace SFX\Markdown {
     function res(int $code, array $h = []): array { return ['response' => ['code' => $code], 'headers' => array_change_key_case($h)]; }
 
     assert_true(AdminPage::$menu_slug === 'sfx-markdown', '0: menu slug');
+
+    // Gate B pass 1: a rejected intro's settings error is shown on this page, escaped.
+    $GLOBALS['test_options'] = ['sfx_markdown_options' => ['post_types' => ['page']]];
+    $_GET = [];
+    $GLOBALS['settings_errors'] = ['sfx_markdown_llms_intro' => [['setting' => 'sfx_markdown_llms_intro', 'code' => 'invalid_utf8', 'message' => 'Not <saved>', 'type' => 'error']]];
+    $html = render();
+    has($html, '<div class="notice notice-error inline"><p>Not &lt;saved&gt;</p></div>', '0: intro error shown and escaped');
+    $GLOBALS['settings_errors'] = [];
+    hasnt(render(), 'notice-error', '0: no error notice without an error');
+    \SFX\AccessControl::$died = 0; // the two renders above are not part of 0c's count
     AdminPage::add_submenu_page();
     assert_true(($GLOBALS['submenu'][0] ?? '') === 'sfx-theme-settings' && ($GLOBALS['submenu'][4] ?? '') === 'sfx-markdown' && ($GLOBALS['submenu'][3] ?? '') === 'manage_options', '0: submenu registered under theme settings');
 

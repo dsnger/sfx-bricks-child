@@ -23,9 +23,11 @@ references an entry here must still be able to find it.
       [2026-12-04](docs/superpowers/specs/2026-12-04-llms-txt-curation-languages-definition-design.md),
       Gate A closed (cycle llcur4a7k2); building on `feat/llms-txt-curation`.
 - [ ] **llms.txt spec source note (Gate A cycle llcur4a7k2 pass 2, MINOR, accepted)** — the spec's
-      WordPress source note cites an unversioned Context7 reference; the plan's "Sources and
-      impact boundary" names the versioned wordpress-develop 6.7 sources instead. Close once the
-      plan carries them.
+      WordPress source note cites an unversioned Context7 reference. The plan's "Sources and
+      impact boundary" records what was actually read: the local site's WordPress 7.1.5 source
+      for the post-meta and meta-query functions, with 6.7 compatibility INFERRED from their
+      @since tags; no 6.7 copy was read. Open until someone reads the 6.7 sources or decides the
+      inference is enough.
 - [ ] **Markdown module follow-ups (final review triage, 2026-11-21)** — backlog, none leaks
       content: Accept parameters other than `q` are dropped (`text/html;level=1`);
       `Vary: *` becomes `*, Accept`; a memory/time limit during conversion (a PHP fatal error, which

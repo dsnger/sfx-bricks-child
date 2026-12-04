@@ -59,6 +59,10 @@ class AdminPage
                             <div class="notice notice-info inline"><p><?php esc_html_e('The module is switched off in the general theme options. The checks run once it is on.', 'sfxtheme'); ?></p></div>
                         <?php endif; ?>
 
+                        <?php // options.php redirects back here; WordPress prints settings errors itself only under the Settings menu.
+                        foreach (get_settings_errors(Settings::INTRO_OPTION) as $error) : ?>
+                            <div class="notice notice-error inline"><p><?php echo esc_html((string) $error['message']); ?></p></div>
+                        <?php endforeach; ?>
                         <form method="post" action="options.php">
                             <?php settings_fields(Settings::OPTION_GROUP); ?>
                             <?php // Always send a field, so an empty selection saves [] instead of null (which sanitizes to the defaults). ?>
