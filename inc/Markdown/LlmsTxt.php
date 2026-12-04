@@ -77,9 +77,24 @@ class LlmsTxt
         if ($tagline !== '') {
             $out .= "\n> " . Escape::label($tagline) . "\n";
         }
+        $intro = Settings::intro();
+        if ($intro !== '') {
+            $out .= "\n" . $intro . "\n"; // Verbatim Markdown from an administrator (spec § 2).
+        }
         $labels = Settings::offered_post_types();
-        foreach (self::listed() as $type => $posts) {
-            $out .= "\n## " . Escape::heading_tail(Escape::label($labels[$type] ?? $type)) . "\n\n";
+        $lang = null;
+        foreach (self::sections() as $section) {
+            $label = Escape::heading_tail(Escape::label($labels[$section['type']] ?? $section['type']));
+            if ($section['lang'] === null) {
+                $out .= "\n## {$label}\n\n";
+            } else {
+                if ($section['lang'] !== $lang) {
+                    $lang = $section['lang'];
+                    $out .= "\n## " . Escape::heading_tail(Escape::label($lang)) . "\n";
+                }
+                $out .= "\n### {$label}\n\n";
+            }
+            $posts = $section['posts'];
             foreach (array_slice($posts, 0, self::LIMIT) as $post) {
                 $title = self::decode((string) get_the_title($post));
                 if (preg_match('/[^\s\p{Z}]/u', $title) === 0) {
@@ -99,8 +114,8 @@ class LlmsTxt
     public static function newest_listed_url(): ?string
     {
         $newest = null;
-        foreach (self::listed() as $posts) {
-            foreach (array_slice($posts, 0, self::LIMIT) as $post) {
+        foreach (self::sections() as $section) {
+            foreach (array_slice($section['posts'], 0, self::LIMIT) as $post) {
                 if ($newest === null || $post->post_date > $newest->post_date) {
                     $newest = $post;
                 }
@@ -110,30 +125,71 @@ class LlmsTxt
         return $newest === null ? null : (string) get_permalink($newest);
     }
 
-    /** @return array<string,\WP_Post[]> included type => up to LIMIT + 1 posts; empty types left out */
-    private static function listed(): array
+    /**
+     * Listed sections in output order, empty ones left out: with Polylang one per language (its name in
+     * `lang`) and translated type, then the untranslated types with `lang` null (spec § 3).
+     *
+     * @return list<array{lang: ?string, type: string, posts: \WP_Post[]}> up to LIMIT + 1 posts each
+     */
+    public static function sections(bool $apply_exclusion = true): array
     {
-        $index = (int) get_option('page_for_posts');
+        $types = Settings::get()['post_types'];
+        $polylang = function_exists('pll_languages_list') && function_exists('pll_is_translated_post_type') && pll_languages_list() !== [];
+        $translated = $polylang ? array_values(array_filter($types, static fn(string $t): bool => (bool) pll_is_translated_post_type($t))) : [];
+        $exclude = self::index_ids();
         $out = [];
-        foreach (Settings::get()['post_types'] as $type) {
-            $args = [
-                'post_type' => $type,
-                'post_status' => 'publish',
-                'has_password' => false,
-                'numberposts' => self::LIMIT + 1,
-                'orderby' => $type === 'page' ? ['menu_order' => 'ASC', 'title' => 'ASC'] : 'date',
-                'order' => 'DESC',
-            ];
-            if ($type === 'page' && $index > 0) {
-                $args['post__not_in'] = [$index];
-            }
-            $posts = get_posts($args);
-            if ($posts !== []) {
-                $out[$type] = $posts;
+        if ($polylang) {
+            $names = pll_languages_list(['fields' => 'name']);
+            foreach (pll_languages_list(['fields' => 'slug']) as $i => $slug) {
+                foreach ($translated as $type) {
+                    $out[] = ['lang' => (string) ($names[$i] ?? $slug), 'type' => $type, 'posts' => self::query($type, (string) $slug, $exclude, $apply_exclusion)];
+                }
             }
         }
+        foreach (array_diff($types, $translated) as $type) {
+            $out[] = ['lang' => null, 'type' => $type, 'posts' => self::query($type, $polylang ? '' : null, $exclude, $apply_exclusion)];
+        }
 
-        return $out;
+        return array_values(array_filter($out, static fn(array $s): bool => $s['posts'] !== []));
+    }
+
+    /** @return int[] the posts index and, with Polylang, every translation of it (D8) */
+    public static function index_ids(): array
+    {
+        $index = (int) get_option('page_for_posts');
+        if ($index <= 0) {
+            return [];
+        }
+        $ids = [$index];
+        if (function_exists('pll_get_post_translations')) {
+            $ids = array_merge($ids, array_map('intval', array_values((array) pll_get_post_translations($index))));
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /** @param int[] $exclude */
+    private static function query(string $type, ?string $lang, array $exclude, bool $apply_exclusion): array
+    {
+        $args = [
+            'post_type' => $type,
+            'post_status' => 'publish',
+            'has_password' => false,
+            'numberposts' => self::LIMIT + 1,
+            'orderby' => $type === 'page' ? ['menu_order' => 'ASC', 'title' => 'ASC'] : 'date',
+            'order' => 'DESC',
+        ];
+        if ($exclude !== []) {
+            $args['post__not_in'] = $exclude;
+        }
+        if ($apply_exclusion) {
+            $args['meta_query'] = [['key' => ExcludeField::META, 'compare' => 'NOT EXISTS']];
+        }
+        if ($lang !== null) {
+            $args['lang'] = $lang;
+        }
+
+        return get_posts($args);
     }
 
     private static function address($post): string

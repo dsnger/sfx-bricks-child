@@ -25,7 +25,7 @@ function get_option($name, $default = false) { global $S; return array_key_exist
 function get_post_types($args = [], $output = 'names')
 {
     $out = [];
-    foreach (['page' => 'Pages', 'post' => 'Posts'] as $n => $l) {
+    foreach (['page' => 'Pages', 'post' => 'Posts', 'job' => 'Jobs'] as $n => $l) {
         $l = $GLOBALS['labels'][$n] ?? $l;
         $out[$n] = (object) ['name' => $n, 'label' => $l, 'labels' => (object) ['name' => $l]];
     }
@@ -35,7 +35,19 @@ function get_bloginfo($k) { global $S; return $S[$k]; }
 function get_the_title($p) { return $p->post_title; }
 function get_permalink($p) { return 'https://ex.test/p' . $p->ID . '/'; }
 function add_query_arg($key, $value, $url) { return $url . (strpos($url, '?') === false ? '?' : '&') . $key . '=' . $value; }
-function get_posts($args) { global $S; $S['calls'][] = $args; return array_slice($S['posts'][$args['post_type']] ?? [], 0, $args['numberposts']); }
+// Filters like WP_Query would: by the stub language map ('lang' => '' means all) and by the stub meta map on NOT EXISTS.
+function get_posts($args)
+{
+    global $S;
+    $S['calls'][] = $args;
+    $posts = array_filter($S['posts'][$args['post_type']] ?? [], static function ($p) use ($S, $args): bool {
+        if (($args['lang'] ?? '') !== '' && ($S['post_lang'][$p->ID] ?? null) !== $args['lang']) {
+            return false;
+        }
+        return !(($args['meta_query'][0]['compare'] ?? '') === 'NOT EXISTS' && isset($S['meta'][$p->ID][$args['meta_query'][0]['key']]));
+    });
+    return array_slice(array_values($posts), 0, $args['numberposts']);
+}
 function wp_parse_url($u, $c = -1) { return parse_url($u, $c); }
 // Polylang returns the language home for home_url() called from theme files (conrizon, 2026-12-03).
 function home_url($path = '') { return 'https://ex.test/de' . $path; }
@@ -44,6 +56,7 @@ function __($s, $d = 'default') { global $S; return $S['translation'] ?? $s; }
 require_once __DIR__ . '/support/html-api.php';
 require_once __DIR__ . '/../inc/Markdown/Settings.php';
 require_once __DIR__ . '/../inc/Markdown/Escape.php';
+require_once __DIR__ . '/../inc/Markdown/ExcludeField.php';
 require_once __DIR__ . '/../inc/Markdown/LlmsTxt.php';
 
 use SFX\Markdown\LlmsTxt;
@@ -184,5 +197,98 @@ $lines = explode("\n", LlmsTxt::render());
 $items = array_filter($lines, static fn($l) => str_starts_with($l, '- ['));
 assert_same(500, count($items), '500 lines');
 assert_same(true, in_array('More entries exist than are listed here.', $lines, true), 'more line');
+
+// 4. Exclusion (spec § 1): every query filters the flag; the limit counts listed posts only.
+$no_flag = [['key' => '_sfx_markdown_llms_exclude', 'compare' => 'NOT EXISTS']];
+reset_state();
+$S['posts']['page'] = [new WP_Post(1, 'About', '2026-01-01 00:00:00', 'page'), new WP_Post(2, 'Hidden', '2026-05-01 00:00:00', 'page')];
+$S['meta'][2]['_sfx_markdown_llms_exclude'] = '1';
+$out = LlmsTxt::render();
+assert_same(false, strpos($out, 'Hidden'), 'excluded post absent');
+assert_same(true, strpos($out, '- [About](') !== false, 'listed post present');
+assert_same([$no_flag, $no_flag], array_column($S['calls'], 'meta_query'), 'every query carries the exclusion meta_query');
+assert_same('https://ex.test/p1/', LlmsTxt::newest_listed_url(), 'newest url skips the excluded post');
+$S['calls'] = [];
+LlmsTxt::sections(false);
+assert_same([], array_column($S['calls'], 'meta_query'), 'sections(false) does not filter the flag');
+
+reset_state();
+for ($i = 1; $i <= 501; $i++) {
+    $S['posts']['post'][] = new WP_Post($i, "T{$i}", '2026-01-01 00:00:00');
+}
+$S['meta'][3]['_sfx_markdown_llms_exclude'] = '1';
+$lines = explode("\n", LlmsTxt::render());
+assert_same(500, count(array_filter($lines, static fn($l) => str_starts_with($l, '- ['))), '500 listed + 1 excluded -> 500 lines');
+assert_same(false, in_array('More entries exist than are listed here.', $lines, true), '500 listed + 1 excluded -> no more line');
+
+// 5. Intro (spec § 2): after the tagline block, before the first section.
+reset_state();
+$S['options']['sfx_markdown_llms_intro'] = "Line 1\n\n- [a](https://x)";
+$S['posts']['page'] = [new WP_Post(1, 'About', '2026-01-01 00:00:00', 'page')];
+assert_same(
+    "# A \\*B\\* \\& Co\n\n> Tag – line\n\nLine 1\n\n- [a](https://x)\n\n## Pages\n\n- [About](<https://ex.test/p1/?markdown=1>)\n",
+    LlmsTxt::render(),
+    'intro after tagline, before sections'
+);
+$S['description'] = '';
+assert_same(0, strpos(LlmsTxt::render(), "# A \\*B\\* \\& Co\n\nLine 1\n"), 'intro right after the H1 without tagline');
+
+// 6. Without Polylang no query has a lang key, and sections carry lang null.
+reset_state();
+$S['posts']['page'] = [new WP_Post(1, 'About', '2026-01-01 00:00:00', 'page')];
+$sections = LlmsTxt::sections();
+assert_same([['lang' => null, 'type' => 'page', 'posts' => $S['posts']['page']]], $sections, 'sections without Polylang');
+assert_same([false, false], array_map(static fn($a) => array_key_exists('lang', $a), $S['calls']), 'no lang key without Polylang');
+assert_same([7], LlmsTxt::index_ids(), 'index ids without Polylang');
+
+// 7. Polylang (spec § 3). Functions cannot be undefined, so they are declared only from here on.
+if (!function_exists('pll_languages_list')) {
+    function pll_languages_list($args = []) { global $S; return array_column($S['pll_langs'] ?? [], $args['fields'] ?? 'slug'); }
+    function pll_is_translated_post_type($type) { return in_array($type, ['page', 'post'], true); }
+    function pll_get_post_translations($id) { global $S; return $S['pll_translations'][$id] ?? []; }
+}
+function polylang_state(): void
+{
+    global $S;
+    reset_state();
+    $S['options']['sfx_markdown_options'] = ['post_types' => ['page', 'post', 'job']];
+    $S['pll_langs'] = [['slug' => 'de', 'name' => 'Deutsch'], ['slug' => 'fr', 'name' => 'Français'], ['slug' => 'en', 'name' => 'English']];
+    $S['posts']['page'] = [new WP_Post(1, 'Über', '2026-01-01 00:00:00', 'page'), new WP_Post(2, 'About', '2026-01-02 00:00:00', 'page')];
+    $S['posts']['post'] = [new WP_Post(3, 'Hallo', '2026-03-01 00:00:00'), new WP_Post(6, 'Ohne Sprache', '2026-04-01 00:00:00')];
+    $S['posts']['job'] = [new WP_Post(4, 'Dev', '2026-02-01 00:00:00', 'job')];
+    $S['post_lang'] = [1 => 'de', 2 => 'en', 3 => 'de'];
+    $S['pll_translations'] = [7 => ['de' => 7, 'en' => 8]];
+}
+polylang_state();
+assert_same(
+    "# A \\*B\\* \\& Co\n\n> Tag – line\n\n## Deutsch\n\n### Pages\n\n- [Über](<https://ex.test/p1/?markdown=1>)\n\n### Posts\n\n- [Hallo](<https://ex.test/p3/?markdown=1>)\n"
+    . "\n## English\n\n### Pages\n\n- [About](<https://ex.test/p2/?markdown=1>)\n\n## Jobs\n\n- [Dev](<https://ex.test/p4/?markdown=1>)\n",
+    LlmsTxt::render(),
+    'language sections, empty language and unassigned post left out, untranslated type last'
+);
+assert_same(
+    [['page', 'de'], ['post', 'de'], ['page', 'fr'], ['post', 'fr'], ['page', 'en'], ['post', 'en'], ['job', '']],
+    array_map(static fn($a) => [$a['post_type'], $a['lang']], $S['calls']),
+    'queries per language, untranslated type with lang empty'
+);
+foreach ($S['calls'] as $call) {
+    assert_same([7, 8], $call['post__not_in'], 'every query excludes the posts index and its translations');
+    assert_same($no_flag, $call['meta_query'], 'every Polylang query carries the exclusion meta_query');
+}
+assert_same([7, 8], LlmsTxt::index_ids(), 'index ids with translations');
+assert_same('Deutsch', LlmsTxt::sections()[0]['lang'], 'section lang is the language name');
+assert_same('https://ex.test/p3/', LlmsTxt::newest_listed_url(), 'newest url across language sections');
+
+polylang_state();
+$S['pll_langs'] = [['slug' => 'de', 'name' => 'Deutsch']];
+$S['options']['sfx_markdown_options'] = ['post_types' => ['page']];
+assert_same(true, strpos(LlmsTxt::render(), "\n## Deutsch\n\n### Pages\n\n- [Über](") !== false, 'one language still grouped');
+
+polylang_state();
+$S['pll_langs'] = [];
+$S['options']['sfx_markdown_options'] = ['post_types' => ['page']];
+$S['post_lang'] = [];
+LlmsTxt::render();
+assert_same(false, array_key_exists('lang', $S['calls'][0]), 'no languages configured -> ungrouped, no lang key');
 
 echo "PASS\n";

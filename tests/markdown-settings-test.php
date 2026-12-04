@@ -11,6 +11,9 @@ function get_option($name, $default = false)
 }
 function add_action($hook, $callback, $priority = 10, $args = 1) { return true; }
 function register_setting($group, $name, $args = []) { return true; }
+$test_errors = [];
+function add_settings_error($setting, $code, $message, $type = 'error') { global $test_errors; $test_errors[] = [$setting, $code, $message]; }
+function __($s, $d = 'default') { return $s; }
 function get_post_types($args = [], $output = 'names')
 {
     $all = [
@@ -68,5 +71,21 @@ $test_options['sfx_markdown_options'] = 'junk';
 assert_same($d, Settings::get(), '5: get() of non-array -> defaults');
 
 assert_same(['post' => 'Posts', 'cpt_public' => 'Jobs', 'page' => 'Pages'], Settings::offered_post_types(), '6: offered post types, name => plural label');
+
+// 7. Intro text (spec § 2).
+assert_same('sfx_markdown_llms_intro', Settings::INTRO_OPTION, '7: intro option name');
+assert_same('', Settings::intro(), '7: no stored intro -> empty');
+assert_same("a\nb\nc\td", Settings::sanitize_intro("  a\r\nb\rc\td\x00\x07\x7F\u{85}\n  "), '7: CRLF/CR -> LF, controls removed (TAB/LF kept), trimmed');
+assert_same('', Settings::sanitize_intro(['x']), '7: array -> empty');
+assert_same('', Settings::sanitize_intro(null), '7: null -> empty');
+assert_same([], $test_errors, '7: valid input raises no settings error');
+$test_options['sfx_markdown_llms_intro'] = "Kept\r\nintro";
+assert_same("Kept\nintro", Settings::intro(), '7: stored intro re-sanitized on read');
+assert_same("Kept\nintro", Settings::sanitize_intro("a\xC0b"), '7: invalid UTF-8 -> previous intro kept');
+assert_same([['sfx_markdown_llms_intro', 'invalid_utf8', 'The intro text was not saved: it is not valid UTF-8. The previous text was kept.']], $test_errors, '7: invalid UTF-8 -> settings error');
+$test_options['sfx_markdown_llms_intro'] = "bad\xC0";
+assert_same('', Settings::intro(), '7: stored invalid UTF-8 reads as empty');
+$test_options['sfx_markdown_llms_intro'] = ['junk'];
+assert_same('', Settings::intro(), '7: stored non-string reads as empty');
 
 echo "markdown-settings-test: PASS\n";
