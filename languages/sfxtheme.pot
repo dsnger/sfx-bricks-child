@@ -2,14 +2,14 @@
 # This file is distributed under the same license as the Smilefx Bricks Child Theme theme.
 msgid ""
 msgstr ""
-"Project-Id-Version: Smilefx Bricks Child Theme 0.41.1\n"
+"Project-Id-Version: Smilefx Bricks Child Theme 0.42.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/sfx-bricks-child\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-03T19:17:16+00:00\n"
+"POT-Creation-Date: 2026-12-04T10:48:10+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: sfxtheme\n"
@@ -3164,7 +3164,7 @@ msgid "%d scheduled task(s) of the Sicherheits-Check could not be removed. Run t
 msgstr ""
 
 #: inc/GeneralThemeOptions/AdminPage.php:468
-#: inc/GeneralThemeOptions/AdminPage.php:558
+#: inc/GeneralThemeOptions/AdminPage.php:559
 msgid "Danger Zone"
 msgstr ""
 
@@ -3189,24 +3189,28 @@ msgstr ""
 msgid "It also removes the structured-data settings, the per-page structured-data fields and the structured-data fields of your contact infos: area labels, structured opening hours and the organization and leave-out marks."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:486
-msgid "Will be kept:"
+#: inc/GeneralThemeOptions/AdminPage.php:485
+msgid "It also removes the llms.txt intro text and the \"Leave out of llms.txt\" marks on your pages."
 msgstr ""
 
 #: inc/GeneralThemeOptions/AdminPage.php:487
+msgid "Will be kept:"
+msgstr ""
+
+#: inc/GeneralThemeOptions/AdminPage.php:488
 msgid "your content. Contact infos (apart from their structured-data fields named above), social accounts, custom scripts, posts, pages and media files all stay as they are — and so do the copyright notices on your media, unless you tick the box below."
 msgstr ""
 
 #. translators: %s: the exact phrase the user must type
-#: inc/GeneralThemeOptions/AdminPage.php:499
+#: inc/GeneralThemeOptions/AdminPage.php:500
 msgid "Type %s to enable the button:"
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:513
+#: inc/GeneralThemeOptions/AdminPage.php:514
 msgid "Also delete the copyright and AI markings stored on my media files. These were typed by an editor and may matter legally — they are kept unless you tick this."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:519
+#: inc/GeneralThemeOptions/AdminPage.php:520
 msgid "Delete all theme data now"
 msgstr ""
 
@@ -3288,7 +3292,7 @@ msgid "Enable Markdown for AI agents"
 msgstr ""
 
 #: inc/GeneralThemeOptions/Settings.php:100
-#: inc/Markdown/Controller.php:51
+#: inc/Markdown/Controller.php:52
 msgid "Serves a Markdown version of your pages to AI agents that ask for it, and an llms.txt index."
 msgstr ""
 
@@ -4569,8 +4573,8 @@ msgid "%d errors"
 msgstr ""
 
 #: inc/Markdown/AdminPage.php:24
-#: inc/Markdown/AdminPage.php:52
-#: inc/Markdown/Controller.php:50
+#: inc/Markdown/AdminPage.php:53
+#: inc/Markdown/Controller.php:51
 #: inc/ThemeSettingsOverview/OverviewProvider.php:82
 msgid "Markdown for AI agents"
 msgstr ""
@@ -4579,109 +4583,153 @@ msgstr ""
 msgid "Markdown"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:55
+#: inc/Markdown/AdminPage.php:56
 msgid "The Markdown front end needs WordPress 6.7 or newer. It stays off until then."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:58
+#: inc/Markdown/AdminPage.php:59
 msgid "The module is switched off in the general theme options. The checks run once it is on."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:67
+#: inc/Markdown/AdminPage.php:72
 msgid "Included post types"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:74
+#: inc/Markdown/AdminPage.php:79
 msgid "Only published pages are served. A page with a password is served only to visitors who have entered it, and is never listed in llms.txt."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:81
-msgid "Addresses for this site"
-msgstr ""
-
-#: inc/Markdown/AdminPage.php:84
-msgid "Markdown of a page, by address:"
+#: inc/Markdown/AdminPage.php:83
+msgid "Intro text"
 msgstr ""
 
 #: inc/Markdown/AdminPage.php:86
-msgid "Markdown of any page, by request header:"
+msgid "Appears in llms.txt above the lists. Markdown is allowed, e.g. links and lists; close every code block you open. Leave empty for no intro."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:87
-msgid "Index of all pages:"
+#: inc/Markdown/AdminPage.php:93
+msgid "Left out of llms.txt"
 msgstr ""
 
 #: inc/Markdown/AdminPage.php:94
-msgid "The checks ask this site for /llms.txt and for its newest listed page, to see whether the theme answers and whether a page cache gets in the way. They can take up to 20 seconds."
+msgid "Leave a page out with the checkbox on its edit screen. Its Markdown version stays available."
 msgstr ""
 
 #: inc/Markdown/AdminPage.php:96
+msgid "No page is left out. Use the checkbox on a page's edit screen."
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:100
+msgid "(no title)"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:104
+msgid "More pages are left out than are listed here."
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:108
+msgid "Addresses for this site"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:111
+msgid "Markdown of a page, by address:"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:113
+msgid "Markdown of any page, by request header:"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:114
+msgid "Index of all pages:"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:117
+msgid "llms.txt lists each language in its own section."
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:124
+msgid "The checks ask this site for /llms.txt and for its newest listed page, to see whether the theme answers and whether a page cache gets in the way. They can take up to 20 seconds."
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:126
 msgid "The checks did not run because the link is no longer valid. Please click \"Run checks\" again."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:102
+#: inc/Markdown/AdminPage.php:132
 msgid "Run checks"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:107
+#: inc/Markdown/AdminPage.php:137
 msgid "Check: /llms.txt"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:110
+#: inc/Markdown/AdminPage.php:140
 msgid "Check: page cache"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:112
+#: inc/Markdown/AdminPage.php:142
 msgid "No page to check."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:115
+#: inc/Markdown/AdminPage.php:145
 msgid "A CDN in front of the site often never sees a loopback request, so a clean result proves nothing about the CDN."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:128
+#: inc/Markdown/AdminPage.php:158
 msgid "The theme serves /llms.txt."
 msgstr ""
 
 #. translators: %s: redirect target
-#: inc/Markdown/AdminPage.php:132
+#: inc/Markdown/AdminPage.php:162
 msgid "/llms.txt redirects to %s."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:135
+#: inc/Markdown/AdminPage.php:165
 msgid "No llms.txt is served; check the Redirects rules for /llms.txt."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:138
+#: inc/Markdown/AdminPage.php:168
 msgid "An HTML page answers at /llms.txt."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:141
+#: inc/Markdown/AdminPage.php:171
 msgid "Another llms.txt answers, not the theme's. Switch it off so the theme's index can be served:"
 msgstr ""
 
 #. translators: %s: what came back
-#: inc/Markdown/AdminPage.php:149
+#: inc/Markdown/AdminPage.php:179
 msgid "Could not check /llms.txt (%s)."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:156
+#: inc/Markdown/AdminPage.php:186
 msgid "No page cache problem found."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:157
+#: inc/Markdown/AdminPage.php:187
 msgid "Your page cache answers Markdown requests by Accept header with HTML; the ?markdown=1 address still works."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:158
+#: inc/Markdown/AdminPage.php:188
 msgid "This page does not convert, so the check cannot run."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:159
+#: inc/Markdown/AdminPage.php:189
 msgid "Could not check."
 msgstr ""
 
-#: inc/Markdown/LlmsTxt.php:91
+#: inc/Markdown/ExcludeField.php:35
+msgid "llms.txt"
+msgstr ""
+
+#: inc/Markdown/ExcludeField.php:46
+msgid "Leave out of llms.txt"
+msgstr ""
+
+#: inc/Markdown/ExcludeField.php:47
+msgid "The Markdown version of this page stays available."
+msgstr ""
+
+#: inc/Markdown/LlmsTxt.php:106
 msgid "More entries exist than are listed here."
 msgstr ""
 
@@ -4699,6 +4747,10 @@ msgstr ""
 
 #: inc/Markdown/LoopbackCheck.php:72
 msgid "If a file llms.txt stays in the site root, remove it there."
+msgstr ""
+
+#: inc/Markdown/Settings.php:81
+msgid "The intro text was not saved: it is not valid UTF-8. The previous text was kept."
 msgstr ""
 
 #: inc/MediaCredits/AdminPage.php:20
