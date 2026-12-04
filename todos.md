@@ -16,9 +16,10 @@ references an entry here must still be able to find it.
       Same pattern, not changed: `PasswordProtected\Controller::request_path_is()` takes the
       site path from `home_url('/')`, which Polylang turns into `/de/` from theme code; that only
       keeps the gate active (fail-closed) and is reached only when `$wp` did not decide.
-- [ ] **llms.txt curation, per-language files, definition lists** — story
+- [ ] **llms.txt curation, language sections, definition lists** — story
       [2026-12-03](docs/superpowers/stories/2026-12-03-llms-txt-curation-languages-definition-story.md)
-      (conrizon wishes, decided by Daniel 2026-12-03); next: brainstorming → spec → Gate A.
+      (conrizon wishes, decided by Daniel 2026-12-03, narrowed 2026-12-04: one file with
+      language sections, exclude pages, intro text); next: brainstorming → spec → Gate A.
 - [ ] **Markdown module follow-ups (final review triage, 2026-11-21)** — backlog, none leaks
       content: Accept parameters other than `q` are dropped (`text/html;level=1`);
       `Vary: *` becomes `*, Accept`; a memory/time limit during conversion (a PHP fatal error, which
