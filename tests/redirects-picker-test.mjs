@@ -19,10 +19,10 @@ import { createContext, runInContext } from 'node:vm';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SCRIPT = readFileSync(
-  join(dirname(dirname(fileURLToPath(import.meta.url))), 'inc/Redirects/assets/redirects-admin.js'),
-  'utf8'
-);
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+// The shared post picker loads first, as its script handle is a dependency.
+const SCRIPT = ['assets/js/backend/post-picker.js', 'inc/Redirects/assets/redirects-admin.js']
+  .map((f) => readFileSync(join(ROOT, f), 'utf8')).join('\n');
 
 class El {
   constructor(id) {
@@ -61,6 +61,7 @@ function setup(threshold = '20') {
     window: {
       sfxRedirectsPicker: {
         ajaxUrl: 'https://ex.test/wp-admin/admin-ajax.php',
+        action: 'sfx_redirects_search',
         nonce: 'n',
         searchThreshold: threshold, // wp_localize_script sends strings
         i18n: { loading: 'L', noResults: 'N', choose: 'C', more: 'M', error: 'E' },

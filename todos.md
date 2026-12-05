@@ -25,13 +25,25 @@ references an entry here must still be able to find it.
       v0.43.0: no suggestion or key pick during IME composition, an emptied later page of the left-out
       list shows the last page with rows, `ExcludeField::set()` reads back from the database and treats a
       failed read as failure; combobox behaviour pinned by `tests/markdown-llms-exclude-combo-test.mjs`.
-- [ ] **llms.txt left-out list: race in the last-page fallback (Gate B cycle llexfu4k8m risk pass 3,
+- [x] **llms.txt left-out list: race in the last-page fallback (Gate B cycle llexfu4k8m risk pass 3,
       MINOR, accepted, not repaired at the cap)** — when a later page of the left-out list is empty,
       `AdminPage::render_page()` counts on page 1 and then loads the last page; if the list shrinks
       between those two queries (another administrator, same moment) or the second query fails, the
       page says "No page is left out." and loses the pager. Fix: keep the page-1 result when the second
-      read is empty; test a list that changes between the queries.
-- [ ] **One combobox for page pickers (spec 2026-12-05 D8)** — the llms.txt "Leave a page
+      read is empty; test a list that changes between the queries. Done 2026-12-05 on branch dsnger/llms-exclude-picker (page 1 kept when the last page reads empty; test 9a2 race).
+- [ ] **Shared post picker: no IME composition guard (Gate B cycle llexpb8w3v risk pass 3, MINOR,
+      accepted, not repaired at the cap)** — `assets/js/backend/post-picker.js` searches on `input`
+      and on Enter also while an input method composes (Japanese, Chinese), so confirming a
+      candidate with Enter searches the unfinished text and replaces the list; this affects the
+      Redirects target picker and llms.txt "Leave a page out". The old llms.txt combobox had the guard
+      (removed with it). Fix: track compositionstart/compositionend, search on compositionend, ignore
+      Enter with `isComposing` or keyCode 229; add the case to `tests/post-picker-test.mjs`.
+- [ ] **llms.txt spec § 3 opening paragraph still names the removed search fields (Gate A cycle
+      llexpk4m2q pass 2, MINOR, accepted, not repaired at the cap)** — the first paragraph of § 3 in
+      `docs/superpowers/specs/2026-12-05-llms-txt-exclude-from-settings-page-design.md` still says
+      both forms post `sfx_llms_find` and `sfx_llms_find_page`; step 6 and § 1 have the right
+      five-field payload (`sfx_llms_out_page`). Fix: reword that paragraph to match step 6.
+- [ ] **One combobox for page pickers (spec 2026-12-05 D8; partly done by D9: the Redirects and llms.txt pickers now share `assets/js/backend/post-picker.js`, Custom Scripts Manager's Select2 remains)** — the llms.txt "Leave a page
       out" combobox (`inc/Markdown/assets/llms-exclude.js`) and the Redirects target picker
       (`inc/Redirects/assets/redirects-admin.js`) solve similar problems with separate code;
       Custom Scripts Manager loads every post into Select2. When one of them is touched next,

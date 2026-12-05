@@ -10901,11 +10901,6 @@ msgstr "Weggelassen"
 
 #. translators: %s: page title
 #: inc/Markdown/AdminPage.php
-msgid "Leave out: %s"
-msgstr "Weglassen: %s"
-
-#. translators: %s: page title
-#: inc/Markdown/AdminPage.php
 msgid "Include again: %s"
 msgstr "Wieder aufnehmen: %s"
 
@@ -10930,21 +10925,6 @@ msgstr "Weiter"
 #: inc/Markdown/AdminPage.php
 msgid "Page %1$d of %2$d"
 msgstr "Seite %1$d von %2$d"
-
-#. translators: %d: number of pages found
-#: inc/Markdown/AdminPage.php
-msgid "%d page found."
-msgid_plural "%d pages found."
-msgstr[0] "%d Seite gefunden."
-msgstr[1] "%d Seiten gefunden."
-
-#: inc/Markdown/AdminPage.php
-msgid "More pages match; press Enter to see all."
-msgstr "Es passen weitere Seiten; drücken Sie Enter, um alle zu sehen."
-
-#: inc/Markdown/AdminPage.php
-msgid "The suggestions could not be loaded. Press Enter to search, or reload the page."
-msgstr "Die Vorschläge konnten nicht geladen werden. Drücken Sie Enter, um zu suchen, oder laden Sie die Seite neu."
 
 #: inc/Markdown/AdminPage.php
 msgid "already left out"
@@ -11124,3 +11104,15 @@ msgstr "GitHub war nicht erreichbar. Die Prüfung wird später wiederholt."
 #: inc/UpdaterStatus.php
 msgid "GitHub returned an unexpected response."
 msgstr "GitHub hat eine unerwartete Antwort geliefert."
+
+#: inc/Markdown/AdminPage.php
+msgid "Page"
+msgstr "Seite"
+
+#: inc/Markdown/AdminPage.php
+msgid "Post type"
+msgstr "Inhaltstyp"
+
+#: inc/Markdown/AdminPage.php
+msgid "Action"
+msgstr "Aktion"
