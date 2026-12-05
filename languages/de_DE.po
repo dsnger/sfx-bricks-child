@@ -10846,3 +10846,106 @@ msgstr "Die llms.txt führt jede Sprache in einem eigenen Abschnitt auf."
 #: inc/GeneralThemeOptions/AdminPage.php
 msgid "It also removes the llms.txt intro text and the \"Leave out of llms.txt\" marks on your pages."
 msgstr "Außerdem werden der Einleitungstext der llms.txt und die Markierungen „Nicht in llms.txt aufnehmen“ deiner Seiten entfernt."
+
+#: inc/Markdown/ExcludeField.php
+msgid "Invalid request."
+msgstr "Ungültige Anfrage."
+
+#: inc/Markdown/ExcludeField.php
+msgid "The link has expired. Please reload the page and try again."
+msgstr "Der Link ist abgelaufen. Bitte laden Sie die Seite neu und versuchen Sie es noch einmal."
+
+#: inc/Markdown/ExcludeField.php
+msgid "Sorry, you are not allowed to do that."
+msgstr "Dazu fehlt Ihnen leider die Berechtigung."
+
+#: inc/Markdown/AdminPage.php
+msgid "The page is left out of llms.txt."
+msgstr "Die Seite wird in der llms.txt weggelassen."
+
+#: inc/Markdown/AdminPage.php
+msgid "The page is no longer left out of llms.txt."
+msgstr "Die Seite ist wieder in die llms.txt aufgenommen."
+
+#: inc/Markdown/AdminPage.php
+msgid "The change could not be saved. Please try again."
+msgstr "Die Änderung konnte nicht gespeichert werden. Bitte versuchen Sie es noch einmal."
+
+#: inc/Markdown/AdminPage.php
+msgid "Leave a page out"
+msgstr "Seite weglassen"
+
+#: inc/Markdown/AdminPage.php
+msgid "Page title"
+msgstr "Seitentitel"
+
+#: inc/Markdown/AdminPage.php
+msgid "No post type is listed in llms.txt."
+msgstr "Die llms.txt führt keinen Inhaltstyp auf."
+
+#: inc/Markdown/AdminPage.php
+msgid "No page found."
+msgstr "Keine Seite gefunden."
+
+#: inc/Markdown/AdminPage.php
+msgid "Leave a page out here or with the checkbox on its edit screen. Its Markdown version stays available."
+msgstr "Eine Seite lassen Sie hier oder mit dem Kästchen auf ihrer Bearbeitungsseite weg. Ihre Markdown-Version bleibt abrufbar."
+
+#: inc/Markdown/AdminPage.php
+msgid "No page is left out."
+msgstr "Keine Seite ist weggelassen."
+
+#: inc/Markdown/AdminPage.php
+msgid "Left out"
+msgstr "Weggelassen"
+
+#. translators: %s: page title
+#: inc/Markdown/AdminPage.php
+msgid "Leave out: %s"
+msgstr "Weglassen: %s"
+
+#. translators: %s: page title
+#: inc/Markdown/AdminPage.php
+msgid "Include again: %s"
+msgstr "Wieder aufnehmen: %s"
+
+#: inc/Markdown/AdminPage.php
+msgctxt "llms.txt button"
+msgid "Leave out"
+msgstr "Weglassen"
+
+#: inc/Markdown/AdminPage.php
+msgid "Include again"
+msgstr "Wieder aufnehmen"
+
+#: inc/Markdown/AdminPage.php
+msgid "Previous"
+msgstr "Zurück"
+
+#: inc/Markdown/AdminPage.php
+msgid "Next"
+msgstr "Weiter"
+
+#. translators: 1: current page, 2: number of pages
+#: inc/Markdown/AdminPage.php
+msgid "Page %1$d of %2$d"
+msgstr "Seite %1$d von %2$d"
+
+#. translators: %d: number of pages found
+#: inc/Markdown/AdminPage.php
+msgid "%d page found."
+msgid_plural "%d pages found."
+msgstr[0] "%d Seite gefunden."
+msgstr[1] "%d Seiten gefunden."
+
+#: inc/Markdown/AdminPage.php
+msgid "More pages match; press Enter to see all."
+msgstr "Es passen weitere Seiten; drücken Sie Enter, um alle zu sehen."
+
+#: inc/Markdown/AdminPage.php
+msgid "The suggestions could not be loaded. Press Enter to search, or reload the page."
+msgstr "Die Vorschläge konnten nicht geladen werden. Drücken Sie Enter, um zu suchen, oder laden Sie die Seite neu."
+
+#: inc/Markdown/AdminPage.php
+msgid "already left out"
+msgstr "bereits weggelassen"

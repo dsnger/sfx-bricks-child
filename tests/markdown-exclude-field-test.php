@@ -8,8 +8,25 @@ final class WP_Post
 {
     public int $ID;
     public string $post_type;
+    public string $post_status = 'publish';
+    public string $title = '';
     public function __construct(int $id, string $type) { $this->ID = $id; $this->post_type = $type; }
 }
+final class WP_Query
+{
+    public array $posts = ['result'];
+    public int $max_num_pages = 3;
+    public function __construct(array $args)
+    {
+        $GLOBALS['test_get_posts'][] = $args;
+        if (isset($GLOBALS['test_query'])) {
+            [$this->posts, $this->max_num_pages] = $GLOBALS['test_query'];
+        }
+    }
+}
+final class Died extends Exception {}
+final class Redirected extends Exception {}
+final class Json extends Exception { public function __construct(public bool $ok, public $data, public ?int $status) { parent::__construct('json'); } }
 
 const ROLES = [
     'administrator' => ['manage_options', 'edit_post'],
@@ -23,11 +40,13 @@ $test_boxes = [];
 $test_get_posts = [];
 $tr = []; // translations, to show a translated string is escaped
 
-function current_user_can(string $cap, ...$args): bool { return in_array($cap, ROLES[$GLOBALS['test_role']], true); }
-function wp_verify_nonce($nonce, $action) { return $nonce === 'good' && $action === 'sfx_markdown_llms_exclude_save' ? 1 : false; }
+function current_user_can(string $cap, ...$args): bool { return in_array($cap, ROLES[$GLOBALS['test_role']], true) && !($cap === 'edit_post' && in_array($args[0] ?? null, $GLOBALS['test_cannot_edit'] ?? [], true)); }
+$test_nonce_action = 'sfx_markdown_llms_exclude_save';
+function wp_verify_nonce($nonce, $action) { return $nonce === 'good' && $action === $GLOBALS['test_nonce_action'] ? 1 : false; }
 function wp_unslash($v) { return is_string($v) ? stripslashes($v) : $v; }
-function update_post_meta($id, $key, $value) { $GLOBALS['test_meta'][$id][$key] = $value; return true; }
-function delete_post_meta($id, $key) { unset($GLOBALS['test_meta'][$id][$key]); return true; }
+// Like WordPress: false for a failure, and also for an unchanged value or a key that is not there.
+function update_post_meta($id, $key, $value) { if (($GLOBALS['test_fail_write'] ?? false) || ($GLOBALS['test_meta'][$id][$key] ?? null) === $value) { return false; } $GLOBALS['test_meta'][$id][$key] = $value; return true; }
+function delete_post_meta($id, $key) { if (($GLOBALS['test_fail_write'] ?? false) || !isset($GLOBALS['test_meta'][$id][$key])) { return false; } unset($GLOBALS['test_meta'][$id][$key]); return true; }
 function get_post_meta($id, $key, $single = false) { return $GLOBALS['test_meta'][$id][$key] ?? ''; }
 function wp_is_post_autosave($id) { return $GLOBALS['test_autosave'] ?? false; }
 function wp_is_post_revision($id) { return $GLOBALS['test_revision'] ?? false; }
@@ -49,9 +68,28 @@ function get_post_types($args = [], $out = 'names')
     }
     return $o;
 }
-function get_posts($args) { $GLOBALS['test_get_posts'][] = $args; return ['result']; }
+function sanitize_text_field($v) { return trim(strip_tags((string) $v)); }
+$test_died = [];
+$test_redirect = null;
+$test_posts = [5 => new WP_Post(5, 'page'), 6 => new WP_Post(6, 'attachment')];
+$test_fail_write = false;
+function check_ajax_referer($action) { if (($_GET['_ajax_nonce'] ?? null) !== 'good' || $action !== 'sfx_markdown_llms_find') { throw new Died('-1'); } return 1; }
+function wp_send_json_success($data = null, $status = null) { throw new Json(true, $data, $status); }
+function wp_send_json_error($data = null, $status = null) { throw new Json(false, $data, $status); }
+function wp_create_nonce($action) { return 'nonce:' . $action; }
+function wp_strip_all_tags($s) { return strip_tags($s); }
+function get_the_title($p) { return $p->title ?? ''; }
+function get_permalink($p) { return 'https://site.test/p' . $p->ID . '/'; }
+function wp_make_link_relative($u) { return preg_replace('#^https?://[^/]+#', '', $u); }
+function get_post_status_object($s) { return (object) ['label' => ucfirst($s)]; }
+function get_post($id) { return $GLOBALS['test_posts'][$id] ?? null; }
+function wp_die($msg = '', $title = '', $args = []) { $GLOBALS['test_died'][] = [$msg, $args['response'] ?? null]; throw new Died((string) $msg); }
+function wp_safe_redirect($url) { $GLOBALS['test_redirect'] = $url; throw new Redirected($url); }
+function admin_url($p = '') { return 'https://site.test/wp-admin/' . $p; }
+function add_query_arg($args, $url) { return $url . '?' . implode('&', array_map(static fn($k, $v): string => $k . '=' . $v, array_keys($args), $args)); }
 
 require_once __DIR__ . '/../inc/Markdown/Settings.php';
+require_once __DIR__ . '/../inc/Markdown/AdminPage.php';
 require_once __DIR__ . '/../inc/Markdown/LlmsTxt.php';
 require_once __DIR__ . '/../inc/Markdown/ExcludeField.php';
 
@@ -87,7 +125,7 @@ assert_same(META, ExcludeField::META, '0: meta key');
 // 1. register(): meta box and save hooks, no meta registration.
 ExcludeField::register();
 assert_same(
-    [['add_meta_boxes', [ExcludeField::class, 'add_meta_box'], 10, 2], ['save_post', [ExcludeField::class, 'save'], 10, 1]],
+    [['add_meta_boxes', [ExcludeField::class, 'add_meta_box'], 10, 2], ['save_post', [ExcludeField::class, 'save'], 10, 1], ['admin_post_sfx_markdown_llms_exclude', [ExcludeField::class, 'handle_toggle'], 10, 1], ['wp_ajax_sfx_markdown_llms_find', [ExcludeField::class, 'handle_find'], 10, 1]],
     $test_hooks,
     '1: hooks'
 );
@@ -176,18 +214,182 @@ $html = (string) ob_get_clean();
 contains($html, 'name="sfx_markdown_llms_exclude" value="1" />', '8: unchecked without the flag');
 $tr = [];
 
-// 9. Overview query: offered types, any status (trash and auto-draft omitted by 'any'), newest first, 501.
+// 9. Overview query: offered types, any status (trash and auto-draft omitted by 'any'), newest first, paged by 100.
 $test_options = ['page_for_posts' => 12];
-assert_same(['result'], ExcludeField::excluded_posts(), '9: returns get_posts');
+assert_same([['result'], 3], ExcludeField::excluded_posts(2), '9: posts and page count');
 assert_same([
     'post_type' => ['page', 'post'],
-    'post_status' => 'any',
-    'numberposts' => 501,
-    'orderby' => 'date',
-    'order' => 'DESC',
     'meta_query' => [['key' => META, 'compare' => 'EXISTS']],
+    'orderby' => ['date' => 'DESC', 'ID' => 'DESC'],
+    'posts_per_page' => 100,
+    'post_status' => 'any',
+    'paged' => 2,
+    'ignore_sticky_posts' => true,
     'post__not_in' => [12],
 ], $test_get_posts[0], '9: query without Polylang');
+
+// 9b. Search: listed types only, title only, both states (no meta filter), by title, 20 a page.
+$test_get_posts = [];
+$test_options['sfx_markdown_options'] = ['post_types' => ['page']];
+assert_same([['result'], 3], ExcludeField::search('Kontakt', 1), '9b: posts and page count');
+assert_same([
+    'post_type' => ['page'],
+    's' => 'Kontakt',
+    'search_columns' => ['post_title'],
+    'orderby' => ['title' => 'ASC', 'ID' => 'ASC'],
+    'posts_per_page' => 20,
+    'post_status' => 'any',
+    'paged' => 1,
+    'ignore_sticky_posts' => true,
+    'post__not_in' => [12],
+], $test_get_posts[0], '9b: search query');
+$test_get_posts = [];
+assert_same([[], 0], ExcludeField::search('', 1), '9b: empty term, no query');
+$test_options['sfx_markdown_options'] = ['_present' => '1', 'post_types' => []];
+assert_same([[], 0], ExcludeField::search('Kontakt', 1), '9b: no listed type, no query');
+assert_same([], $test_get_posts, '9b: nothing queried');
+unset($test_options['sfx_markdown_options']);
+
+// 9c. Term and page number normalisation.
+assert_same('R&D C++ #1 it\'s', ExcludeField::search_term('R&D C++ #1 it\\\'s'), '9c: term unslashed, delimiters kept');
+assert_same('bold', ExcludeField::search_term('<b>bold</b>'), '9c: tags stripped');
+assert_same('', ExcludeField::search_term(['x']), '9c: array is no term');
+assert_same(100, mb_strlen(ExcludeField::search_term(str_repeat('ä', 150))), '9c: cut to 100 characters');
+assert_same(1, ExcludeField::page_number('0'), '9c: page 0 -> 1');
+assert_same(1, ExcludeField::page_number('-2'), '9c: negative -> 1');
+assert_same(1, ExcludeField::page_number(['2']), '9c: array -> 1');
+assert_same(4, ExcludeField::page_number('4'), '9c: page 4');
+
+// 11. The settings-page buttons (spec § 3).
+eval('namespace SFX; class AccessControl { public static bool $ok = true; public static function can_access_theme_settings(): bool { return self::$ok; } }');
+/** Posts one button; returns 'redirect:<url>' or 'died:<code>'. */
+function toggle(array $post): string
+{
+    $_POST = $post;
+    try {
+        ExcludeField::handle_toggle();
+    } catch (Redirected $e) {
+        return 'redirect:' . $e->getMessage();
+    } catch (Died $e) {
+        return 'died:' . end($GLOBALS['test_died'])[1];
+    }
+    return 'fell through';
+}
+$base = 'redirect:https://site.test/wp-admin/admin.php?page=sfx-markdown';
+unset($test_meta[5][META]);
+$test_nonce_action = 'sfx_markdown_llms_exclude_1_5';
+assert_same($base . '&sfx_llms_done=excluded&sfx_llms_out_page=1', toggle(['post_id' => '5', 'exclude' => '1', '_wpnonce' => 'good']), '11: leave out');
+assert_same('1', flag(), '11: flag stored');
+assert_same($base . '&sfx_llms_done=excluded&sfx_llms_out_page=1', toggle(['post_id' => '5', 'exclude' => '1', '_wpnonce' => 'good']), '11: repeat leave out still succeeds');
+assert_same('1', flag(), '11: flag still stored');
+$test_nonce_action = 'sfx_markdown_llms_exclude_0_5';
+assert_same(
+    $base . '&sfx_llms_done=included&sfx_llms_find=R%26D%20C%2B%2B%20%231%20it%27s&sfx_llms_find_page=2&sfx_llms_out_page=3',
+    toggle(['post_id' => '5', 'exclude' => '0', '_wpnonce' => 'good', 'sfx_llms_find' => 'R&D C++ #1 it\\\'s', 'sfx_llms_find_page' => '2', 'sfx_llms_out_page' => '3']),
+    '11: include again, the search kept and encoded'
+);
+assert_same(null, flag(), '11: flag deleted');
+assert_same($base . '&sfx_llms_done=included&sfx_llms_out_page=1', toggle(['post_id' => '5', 'exclude' => '0', '_wpnonce' => 'good']), '11: repeat include still succeeds (delete returns false)');
+assert_same(null, flag(), '11: flag still absent');
+
+// 11b. A write that does not reach the requested state is reported as failed, in both directions.
+$test_fail_write = true;
+$test_nonce_action = 'sfx_markdown_llms_exclude_1_5';
+assert_same($base . '&sfx_llms_done=failed&sfx_llms_out_page=1', toggle(['post_id' => '5', 'exclude' => '1', '_wpnonce' => 'good']), '11b: failed leave out');
+assert_same(null, flag(), '11b: nothing stored');
+$test_meta[5][META] = '1';
+$test_nonce_action = 'sfx_markdown_llms_exclude_0_5';
+assert_same($base . '&sfx_llms_done=failed&sfx_llms_out_page=1', toggle(['post_id' => '5', 'exclude' => '0', '_wpnonce' => 'good']), '11b: failed include');
+assert_same('1', flag(), '11b: flag kept');
+$test_fail_write = false;
+unset($test_meta[5][META]);
+
+// 11c. Nothing written: bad input, nonce, capability, type, missing post.
+$cases = [
+    'no post id' => [['exclude' => '1', '_wpnonce' => 'good'], 400],
+    'post id 0' => [['post_id' => '0', 'exclude' => '1', '_wpnonce' => 'good'], 400],
+    'post id not digits' => [['post_id' => '5x', 'exclude' => '1', '_wpnonce' => 'good'], 400],
+    'post id array' => [['post_id' => ['5'], 'exclude' => '1', '_wpnonce' => 'good'], 400],
+    'exclude other' => [['post_id' => '5', 'exclude' => 'yes', '_wpnonce' => 'good'], 400],
+    'no nonce' => [['post_id' => '5', 'exclude' => '1'], 403],
+    'array nonce' => [['post_id' => '5', 'exclude' => '1', '_wpnonce' => ['good']], 403],
+    'bad nonce' => [['post_id' => '5', 'exclude' => '1', '_wpnonce' => 'bad'], 403],
+];
+$test_nonce_action = 'sfx_markdown_llms_exclude_1_5';
+foreach ($cases as $name => [$post, $code]) {
+    assert_same('died:' . $code, toggle($post), "11c: {$name}");
+    assert_same(null, flag(), "11c: {$name} wrote nothing");
+}
+$test_nonce_action = 'sfx_markdown_llms_exclude_0_5';
+assert_same('died:403', toggle(['post_id' => '5', 'exclude' => '1', '_wpnonce' => 'good']), '11c: nonce for the other direction');
+$test_nonce_action = 'sfx_markdown_llms_exclude_1_7';
+assert_same('died:403', toggle(['post_id' => '5', 'exclude' => '1', '_wpnonce' => 'good']), '11c: nonce for another post');
+assert_same(null, flag(), '11c: still nothing written');
+$test_nonce_action = 'sfx_markdown_llms_exclude_1_5';
+\SFX\AccessControl::$ok = false;
+assert_same('died:403', toggle(['post_id' => '5', 'exclude' => '1', '_wpnonce' => 'good']), '11c: no theme-settings access');
+\SFX\AccessControl::$ok = true;
+foreach (['no_manage', 'no_edit_post'] as $role) {
+    $test_role = $role;
+    assert_same('died:403', toggle(['post_id' => '5', 'exclude' => '1', '_wpnonce' => 'good']), "11c: {$role}");
+}
+$test_role = 'administrator';
+assert_same(null, flag(), '11c: no write without capability');
+$test_nonce_action = 'sfx_markdown_llms_exclude_1_6';
+assert_same('died:400', toggle(['post_id' => '6', 'exclude' => '1', '_wpnonce' => 'good']), '11c: attachment is not offered');
+assert_same(null, $test_meta[6][META] ?? null, '11c: attachment untouched');
+$test_nonce_action = 'sfx_markdown_llms_exclude_1_9';
+assert_same('died:400', toggle(['post_id' => '9', 'exclude' => '1', '_wpnonce' => 'good']), '11c: missing post');
+assert_same(null, $test_meta[9][META] ?? null, '11c: missing post untouched');
+$_POST = [];
+
+// 12. Suggestions endpoint (spec § 1a).
+function find(array $get): Json|string
+{
+    $_GET = $get;
+    try {
+        ExcludeField::handle_find();
+    } catch (Json $j) {
+        return $j;
+    } catch (Died $e) {
+        return 'died:' . $e->getMessage();
+    }
+    return 'fell through';
+}
+assert_same('died:-1', find(['q' => 'Karten']), '12: no nonce');
+assert_same('died:-1', find(['q' => 'Karten', '_ajax_nonce' => 'bad']), '12: bad nonce');
+\SFX\AccessControl::$ok = false;
+$j = find(['q' => 'Karten', '_ajax_nonce' => 'good']);
+assert_same([false, 403], [$j->ok, $j->status], '12: no theme-settings access');
+\SFX\AccessControl::$ok = true;
+$test_role = 'no_manage';
+$j = find(['q' => 'Karten', '_ajax_nonce' => 'good']);
+assert_same([false, 403], [$j->ok, $j->status], '12: no manage_options');
+$test_role = 'administrator';
+$test_get_posts = [];
+$j = find(['q' => ' K ', '_ajax_nonce' => 'good']);
+assert_same([true, ['items' => [], 'more' => false]], [$j->ok, $j->data], '12: short term, empty');
+assert_same([], $test_get_posts, '12: short term, no query');
+$test_options['sfx_markdown_options'] = ['post_types' => ['page']];
+$a = new WP_Post(21, 'page'); $a->title = 'R&amp;D <b>Lab</b>'; $a->post_status = 'publish';
+$b = new WP_Post(22, 'page'); $b->title = ''; $b->post_status = 'draft';
+$c = new WP_Post(23, 'page'); $c->title = 'Hidden'; $c->post_status = 'publish';
+$test_meta[22][META] = '1';
+$test_query = [[$a, $b, $c], 2];
+$test_role = 'administrator';
+// Post 23 is one the user may not edit.
+$GLOBALS['test_cannot_edit'] = [23];
+$j = find(['q' => 'La', '_ajax_nonce' => 'good']);
+assert_same(true, $j->ok, '12: success');
+assert_same([
+    ['id' => 21, 'title' => 'R&D Lab', 'details' => '/p21/ · Pages', 'left_out' => false, 'nonce' => 'nonce:sfx_markdown_llms_exclude_1_21'],
+    ['id' => 22, 'title' => '(no title)', 'details' => '/p22/ · Pages · Draft', 'left_out' => true],
+], $j->data['items'], '12: plain-text items, nonce only for listed posts, uneditable post dropped');
+assert_same(true, $j->data['more'], '12: more from the page count');
+assert_same('La', end($test_get_posts)['s'], '12: searched the term');
+unset($test_query, $test_meta[22], $test_options['sfx_markdown_options']);
+$GLOBALS['test_cannot_edit'] = [];
+$_GET = [];
 
 // 10. Polylang: 'lang' => '' so the admin language filter hides nothing (review focus 2); index translations out.
 // eval: a top-level declaration would be hoisted and make case 9 run with Polylang.
@@ -196,5 +398,9 @@ $test_get_posts = [];
 ExcludeField::excluded_posts();
 assert_same('', $test_get_posts[0]['lang'] ?? null, '10: lang empty with Polylang');
 assert_same([12, 13], $test_get_posts[0]['post__not_in'], '10: every translation of the posts index left out');
+$test_get_posts = [];
+$test_options['sfx_markdown_options'] = ['post_types' => ['page']];
+ExcludeField::search('x');
+assert_same('', $test_get_posts[0]['lang'] ?? null, '10: search sees every language');
 
 echo "markdown-exclude-field-test: OK\n";

@@ -15,11 +15,17 @@ final class ExcludeField
     private const NONCE_ACTION = 'sfx_markdown_llms_exclude_save';
     private const NONCE_FIELD = 'sfx_markdown_llms_exclude_nonce';
     private const FIELD = 'sfx_markdown_llms_exclude';
+    /** admin-post action of the settings page's one-post buttons (spec § 3). */
+    public const TOGGLE = 'sfx_markdown_llms_exclude';
+    /** admin-ajax action and nonce action of the combobox's suggestions (spec § 1a). */
+    public const FIND = 'sfx_markdown_llms_find';
 
     public static function register(): void
     {
         add_action('add_meta_boxes', [self::class, 'add_meta_box'], 10, 2);
         add_action('save_post', [self::class, 'save']);
+        add_action('admin_post_' . self::TOGGLE, [self::class, 'handle_toggle']);
+        add_action('wp_ajax_' . self::FIND, [self::class, 'handle_find']);
     }
 
     public static function can_edit(int $post_id): bool
@@ -57,37 +63,179 @@ final class ExcludeField
             || wp_is_post_autosave($post_id) || wp_is_post_revision($post_id) || !self::can_edit($post_id)) {
             return;
         }
-        if (($_POST[self::FIELD] ?? null) === '1') {
-            update_post_meta($post_id, self::META, '1');
+        self::set($post_id, ($_POST[self::FIELD] ?? null) === '1');
+    }
+
+    /** The one write of the flag, for the checkbox and the settings page. True when the requested state reads back. */
+    public static function set(int $post_id, bool $exclude): bool
+    {
+        if ($exclude) {
+            update_post_meta($post_id, self::META, '1'); // false also for an unchanged value, hence the read-back
         } else {
             delete_post_meta($post_id, self::META);
         }
+        $now = get_post_meta($post_id, self::META, true);
+
+        return $exclude ? $now === '1' : $now === '';
+    }
+
+    /** Nonce action of one button: the direction and the post are bound in, so it cannot act on another post or flip the state. */
+    public static function toggle_action(int $post_id, bool $exclude): string
+    {
+        return 'sfx_markdown_llms_exclude_' . ($exclude ? '1' : '0') . '_' . $post_id;
+    }
+
+    /** One normalisation of the search term for GET and POST (spec § 1). */
+    public static function search_term($raw): string
+    {
+        return is_string($raw) ? mb_substr(sanitize_text_field(wp_unslash($raw)), 0, 100) : '';
+    }
+
+    public static function page_number($raw): int
+    {
+        return is_string($raw) && ctype_digit($raw) && (int) $raw > 0 ? min((int) $raw, 100000) : 1;
     }
 
     /**
-     * Excluded posts of the offered types for the settings page, newest first, up to 501 (500 shown plus a
-     * "more" marker). 'any' already omits trash and auto-draft (internal statuses are excluded from search).
-     *
-     * @return \WP_Post[]
+     * Settings-page button: leave one post out or include it again (spec § 3). Nothing is written
+     * before input, nonce, capability and post type have passed.
      */
-    public static function excluded_posts(): array
+    public static function handle_toggle(): void
     {
-        $args = [
+        $id = $_POST['post_id'] ?? null;
+        $dir = $_POST['exclude'] ?? null;
+        if (!is_string($id) || !ctype_digit($id) || (int) $id <= 0 || !in_array($dir, ['0', '1'], true)) {
+            wp_die(esc_html__('Invalid request.', 'sfxtheme'), '', ['response' => 400]);
+        }
+        $id = (int) $id;
+        $exclude = $dir === '1';
+        $nonce = $_POST['_wpnonce'] ?? null;
+        if (!is_string($nonce) || !wp_verify_nonce(wp_unslash($nonce), self::toggle_action($id, $exclude))) {
+            wp_die(esc_html__('The link has expired. Please reload the page and try again.', 'sfxtheme'), '', ['response' => 403]);
+        }
+        if (!\SFX\AccessControl::can_access_theme_settings() || !self::can_edit($id)) {
+            wp_die(esc_html__('Sorry, you are not allowed to do that.', 'sfxtheme'), '', ['response' => 403]);
+        }
+        $post = get_post($id);
+        if (!$post instanceof \WP_Post || !isset(Settings::offered_post_types()[$post->post_type])) {
+            wp_die(esc_html__('Invalid request.', 'sfxtheme'), '', ['response' => 400]);
+        }
+
+        $args = ['sfx_llms_done' => self::set($id, $exclude) ? ($exclude ? 'excluded' : 'included') : 'failed'];
+        $term = self::search_term($_POST['sfx_llms_find'] ?? null);
+        if ($term !== '') {
+            $args['sfx_llms_find'] = $term;
+            $args['sfx_llms_find_page'] = self::page_number($_POST['sfx_llms_find_page'] ?? null);
+        }
+        $args['sfx_llms_out_page'] = self::page_number($_POST['sfx_llms_out_page'] ?? null);
+        wp_safe_redirect(AdminPage::url($args));
+        exit;
+    }
+
+    /**
+     * Suggestions for the combobox (spec § 1a): posts of the listed types whose title matches, only
+     * those the user may change, each leave-out with its own nonce.
+     */
+    public static function handle_find(): void
+    {
+        check_ajax_referer(self::FIND); // a bad nonce ends here with -1 and 403
+        if (!\SFX\AccessControl::can_access_theme_settings() || !current_user_can('manage_options')) {
+            wp_send_json_error(['message' => __('Sorry, you are not allowed to do that.', 'sfxtheme')], 403);
+        }
+        $term = self::search_term($_GET['q'] ?? null);
+        if (mb_strlen($term) < 2) {
+            wp_send_json_success(['items' => [], 'more' => false]);
+        }
+        [$posts, $pages] = self::search($term, 1);
+        $items = [];
+        foreach ($posts as $p) {
+            if (!self::can_edit($p->ID)) {
+                continue; // nothing is disclosed that the user could not act on
+            }
+            $left_out = get_post_meta($p->ID, self::META, true) !== '';
+            $title = html_entity_decode(wp_strip_all_tags((string) get_the_title($p)), ENT_QUOTES, 'UTF-8');
+            $item = [
+                'id' => $p->ID,
+                'title' => $title !== '' ? $title : __('(no title)', 'sfxtheme'),
+                'details' => html_entity_decode(self::details($p), ENT_QUOTES, 'UTF-8'),
+                'left_out' => $left_out,
+            ];
+            if (!$left_out) {
+                $item['nonce'] = wp_create_nonce(self::toggle_action($p->ID, true));
+            }
+            $items[] = $item;
+        }
+        wp_send_json_success(['items' => $items, 'more' => $pages > 1]);
+    }
+
+    /** What tells same-titled posts apart (spec § 2a): path, type, status unless published, language. Plain text. */
+    public static function details(\WP_Post $p): string
+    {
+        $details = [wp_make_link_relative((string) get_permalink($p)), Settings::offered_post_types()[$p->post_type] ?? $p->post_type];
+        if ($p->post_status !== 'publish') {
+            $status = get_post_status_object($p->post_status);
+            $details[] = $status ? (string) $status->label : $p->post_status;
+        }
+        if (function_exists('pll_get_post_language')) {
+            $lang = pll_get_post_language($p->ID, 'name');
+            if (is_string($lang) && $lang !== '') {
+                $details[] = $lang;
+            }
+        }
+
+        return implode(' · ', $details);
+    }
+
+    /**
+     * One page of the left-out posts of the offered types, newest first (spec § 2). 'any' already
+     * omits trash and auto-draft (internal statuses are excluded from search).
+     *
+     * @return array{0: \WP_Post[], 1: int} the posts and the number of pages
+     */
+    public static function excluded_posts(int $page = 1): array
+    {
+        return self::paged([
             'post_type' => array_keys(Settings::offered_post_types()),
-            'post_status' => 'any',
-            'numberposts' => 501,
-            'orderby' => 'date',
-            'order' => 'DESC',
             'meta_query' => [['key' => self::META, 'compare' => 'EXISTS']],
-        ];
+            'orderby' => ['date' => 'DESC', 'ID' => 'DESC'],
+            'posts_per_page' => 100,
+        ], $page);
+    }
+
+    /**
+     * One page of posts of the listed types whose title matches, left out or not (spec § 1).
+     *
+     * @return array{0: \WP_Post[], 1: int} the posts and the number of pages
+     */
+    public static function search(string $term, int $page = 1): array
+    {
+        $types = Settings::get()['post_types'];
+        if ($term === '' || $types === []) {
+            return [[], 0];
+        }
+
+        return self::paged([
+            'post_type' => $types,
+            's' => $term,
+            'search_columns' => ['post_title'], // WP 6.2+; older versions also match content (spec § 1)
+            'orderby' => ['title' => 'ASC', 'ID' => 'ASC'],
+            'posts_per_page' => 20,
+        ], $page);
+    }
+
+    /** @return array{0: \WP_Post[], 1: int} */
+    private static function paged(array $args, int $page): array
+    {
+        $args += ['post_status' => 'any', 'paged' => $page, 'ignore_sticky_posts' => true];
         $index = LlmsTxt::index_ids();
         if ($index !== []) {
             $args['post__not_in'] = $index;
         }
         if (function_exists('pll_languages_list')) {
-            $args['lang'] = ''; // Polylang's admin language filter must not hide an exclusion in another language.
+            $args['lang'] = ''; // Polylang's admin language filter must not hide a post in another language.
         }
+        $query = new \WP_Query($args);
 
-        return get_posts($args);
+        return [$query->posts, (int) $query->max_num_pages];
     }
 }
