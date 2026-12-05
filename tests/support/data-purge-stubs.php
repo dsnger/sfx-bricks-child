@@ -17,6 +17,9 @@ if (!defined('DB_NAME')) {
     define('DB_NAME', 'test_db');
 }
 
+require_once dirname(__DIR__, 2) . '/inc/UpdaterToken.php';
+require_once dirname(__DIR__, 2) . '/inc/UpdaterStatus.php';
+
 $failures = 0;
 
 // ------------------------------------------------------------- assertions
@@ -68,11 +71,15 @@ $test_drop_fails = false;
 /** Hooks passed to wp_clear_scheduled_hook(). */
 $test_cleared_hooks = [];
 
+/** Network options on a multisite stub: option name => value. */
+$test_site_options = [];
+
 function test_reset(): void
 {
     global $test_options, $test_meta_deleted, $test_user_meta_deleted, $test_queries, $test_tables,
-           $test_lock_free, $test_lock_checks_left, $test_drop_fails, $test_cleared_hooks;
+           $test_lock_free, $test_lock_checks_left, $test_drop_fails, $test_cleared_hooks, $test_site_options;
 
+    $test_site_options     = [];
     $test_options          = [];
     $test_meta_deleted     = [];
     $test_user_meta_deleted = [];
@@ -109,6 +116,24 @@ function delete_option(string $name): bool
     return true;
 }
 
+/** A single site's site option is its ordinary option; on multisite it is the network row. */
+function delete_site_option(string $name): bool
+{
+    global $test_site_options;
+
+    if (!is_multisite()) {
+        return delete_option($name);
+    }
+
+    if (!array_key_exists($name, $test_site_options)) {
+        return false;
+    }
+
+    unset($test_site_options[$name]);
+
+    return true;
+}
+
 function delete_post_meta_by_key(string $key): bool
 {
     global $test_meta_deleted;
@@ -121,6 +146,16 @@ function delete_post_meta_by_key(string $key): bool
 function is_multisite(): bool
 {
     return $GLOBALS['test_multisite'] ?? false;
+}
+
+function is_main_site(): bool
+{
+    return $GLOBALS['test_main_site'] ?? true;
+}
+
+function current_user_can(string $capability): bool
+{
+    return $capability === 'manage_network_options' && ($GLOBALS['test_network_cap'] ?? false);
 }
 
 function delete_metadata(string $type, int $object_id, string $key, mixed $value = '', bool $delete_all = false): bool

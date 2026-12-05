@@ -54,6 +54,13 @@ namespace SFX;
  */
 class DataPurge
 {
+    /** The updater's network-option records; deletion rule in run(). */
+    private const UPDATER_NETWORK_OPTIONS = [
+        UpdaterToken::OPTION,
+        UpdaterStatus::FAILURE_OPTION,
+        UpdaterStatus::REJECTION_OPTION,
+    ];
+
     /**
      * Options this theme created before it prefixed them. Every other entry
      * in the purge must carry the `sfx_` prefix; these are the named
@@ -330,6 +337,16 @@ class DataPurge
      * ordinary posts and can be read again if the theme comes back.
      */
     /**
+     * Whether this purge also removes the updater's network records: on
+     * multisite only on the main site, by a user with manage_network_options.
+     * The confirmation text asks the same question.
+     */
+    public static function deletes_network_updater_token(): bool
+    {
+        return is_multisite() && is_main_site() && current_user_can('manage_network_options');
+    }
+
+    /**
      * Delete the theme's settings, and optionally the Media Credits meta.
      *
      * Also drops the Redirects tables — the one exception to "settings, not
@@ -340,7 +357,8 @@ class DataPurge
      * it clears this site and no other. That is the intended meaning, not an
      * oversight — a network-wide purge would need super-admin authorisation
      * and a site loop of its own. User meta is shared across a network, so
-     * USER_META_KEYS are only deleted on a single-site install.
+     * USER_META_KEYS are only deleted on a single-site install. The updater's
+     * network records are the one network-wide exception, see run().
      *
      * @param bool $include_media_credits Also delete the attachment copyright
      *                                    and AI markings. Off by default:
@@ -389,6 +407,18 @@ class DataPurge
         foreach (self::OPTION_NAMES as $option) {
             if (delete_option($option)) {
                 $options++;
+            }
+        }
+
+        // The updater keeps these as network options. A subsite purge is a
+        // local action and must not stop updates for every site, so on
+        // multisite only the main site's super admin removes them. On a single
+        // site the error row is already gone through OPTION_NAMES above.
+        if (!is_multisite() || self::deletes_network_updater_token()) {
+            foreach (self::UPDATER_NETWORK_OPTIONS as $option) {
+                if (delete_site_option($option)) {
+                    $options++;
+                }
             }
         }
 

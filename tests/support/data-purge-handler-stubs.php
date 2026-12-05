@@ -18,6 +18,9 @@ if (!defined('DB_NAME')) {
     define('DB_NAME', 'test_db');
 }
 
+require_once dirname(__DIR__, 2) . '/inc/UpdaterToken.php';
+require_once dirname(__DIR__, 2) . '/inc/UpdaterStatus.php';
+
 $failures = 0;
 
 function assert_true(bool $condition, string $message): void
@@ -78,6 +81,10 @@ function test_gates_reset(): void
     \SFX\SiteCheck\Purge::$report = ['options' => 0, 'probes_failed' => [], 'busy' => false];
     \SFX\SiteCheck\Purge::$calls  = 0;
 
+    $GLOBALS['test_multisite']   = false;
+    $GLOBALS['test_main_site']   = true;
+    $GLOBALS['test_network_cap'] = false;
+
     $_POST = ['sfx_purge_confirmation' => \SFX\DataPurge::CONFIRMATION_PHRASE];
     $_GET  = [];
 }
@@ -98,6 +105,10 @@ function check_admin_referer(string $action = '', string $query_arg = '_wpnonce'
 function current_user_can(string $capability): bool
 {
     global $test_can_manage_options;
+
+    if ($capability === 'manage_network_options') {
+        return $GLOBALS['test_network_cap'] ?? false;
+    }
 
     return $capability === 'manage_options' ? (bool) $test_can_manage_options : true;
 }
@@ -214,7 +225,21 @@ function delete_post_meta_by_key(string $key): bool
 
 function is_multisite(): bool
 {
-    return false;
+    return $GLOBALS['test_multisite'] ?? false;
+}
+
+function is_main_site(): bool
+{
+    return $GLOBALS['test_main_site'] ?? true;
+}
+
+function delete_site_option(string $name): bool
+{
+    global $test_deleted_options;
+
+    $test_deleted_options++;
+
+    return true;
 }
 
 function delete_metadata(string $type, int $object_id, string $key, mixed $value = '', bool $delete_all = false): bool
