@@ -11090,8 +11090,8 @@ msgid "The theme update file could not be downloaded."
 msgstr "Die Update-Datei für das Theme konnte nicht heruntergeladen werden."
 
 #: inc/UpdaterStatus.php
-msgid "GitHub rejected the access token. Check the token in the theme settings."
-msgstr "GitHub hat das Zugangstoken abgelehnt. Bitte das Token in den Theme-Einstellungen prüfen."
+msgid "GitHub rejected the access token. It may be wrong or expired."
+msgstr "GitHub hat das Zugangstoken abgelehnt. Es ist vermutlich falsch oder abgelaufen."
 
 #: inc/UpdaterStatus.php
 msgid "The theme repository was not found or the token cannot see it."

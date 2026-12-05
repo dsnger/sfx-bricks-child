@@ -70,7 +70,7 @@ final class UpdaterStatus
     {
         switch ($category) {
             case 'auth':
-                return __('GitHub rejected the access token. Check the token in the theme settings.', 'sfxtheme');
+                return __('GitHub rejected the access token. It may be wrong or expired.', 'sfxtheme');
             case 'not_found':
                 return __('The theme repository was not found or the token cannot see it.', 'sfxtheme');
             case 'forbidden':

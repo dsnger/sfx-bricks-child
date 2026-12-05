@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-05T16:18:21+00:00\n"
+"POT-Creation-Date: 2026-12-05T16:18:32+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: sfxtheme\n"
@@ -657,7 +657,7 @@ msgstr ""
 
 #: inc/ContactInfos/PostType.php:686
 #: inc/CustomScriptsManager/PostType.php:706
-#: inc/GitHubThemeUpdater.php:520
+#: inc/GitHubThemeUpdater.php:523
 #: inc/SocialMediaAccounts/PostType.php:358
 msgid "Status"
 msgstr ""
@@ -3408,144 +3408,144 @@ msgstr ""
 msgid "Copy"
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:351
-#: inc/GitHubThemeUpdater.php:352
-#: inc/GitHubThemeUpdater.php:393
+#: inc/GitHubThemeUpdater.php:353
+#: inc/GitHubThemeUpdater.php:354
+#: inc/GitHubThemeUpdater.php:395
 msgid "Theme Updates"
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:495
+#: inc/GitHubThemeUpdater.php:498
 msgid "GitHub access token"
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:499
+#: inc/GitHubThemeUpdater.php:502
 msgid "The main site of this network uses a different theme. Updates for this theme are only checked where it is active, so the main site should use it too."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:501
+#: inc/GitHubThemeUpdater.php:504
 msgid "The access token is managed on the main site."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:501
+#: inc/GitHubThemeUpdater.php:504
 msgid "Open the theme updates page of the main site"
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:507
+#: inc/GitHubThemeUpdater.php:510
 msgid "The SFX_GITHUB_TOKEN constant in wp-config.php is no longer read. Enter the token in the form below, then remove the constant from wp-config.php."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:511
+#: inc/GitHubThemeUpdater.php:514
 msgid "The theme is updated from a private GitHub repository. The updater needs an access token that can read it."
 msgstr ""
 
 #. translators: 1: GitHub account, 2: repository as owner/name.
-#: inc/GitHubThemeUpdater.php:513
+#: inc/GitHubThemeUpdater.php:516
 msgid "Create a fine-grained token on GitHub: resource owner %1$s, repository access only %2$s, permission \"Contents: Read-only\". Choose no expiry, or note the renewal date."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:514
+#: inc/GitHubThemeUpdater.php:517
 msgid "Create a token on GitHub"
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:520
+#: inc/GitHubThemeUpdater.php:523
 msgid "Token saved."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:520
+#: inc/GitHubThemeUpdater.php:523
 msgid "No token saved."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:521
+#: inc/GitHubThemeUpdater.php:524
 msgid "New token"
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:521
+#: inc/GitHubThemeUpdater.php:524
 msgid "Token"
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:524
+#: inc/GitHubThemeUpdater.php:527
 msgid "The saved token is never shown. Enter a new one to replace it."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:527
+#: inc/GitHubThemeUpdater.php:530
 msgid "Save token"
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:529
+#: inc/GitHubThemeUpdater.php:532
 msgid "Delete token"
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:539
+#: inc/GitHubThemeUpdater.php:542
 msgid "The access token was saved."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:541
+#: inc/GitHubThemeUpdater.php:544
 msgid "The access token was deleted."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:543
+#: inc/GitHubThemeUpdater.php:546
 msgid "This token is already saved. Nothing changed."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:545
+#: inc/GitHubThemeUpdater.php:548
 msgid "No token entered. Nothing changed."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:547
+#: inc/GitHubThemeUpdater.php:550
 msgid "This does not look like a GitHub access token. Nothing was saved."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:549
+#: inc/GitHubThemeUpdater.php:552
 msgid "The change could not be confirmed. Check the token status and try again."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:551
+#: inc/GitHubThemeUpdater.php:554
 msgid "The security check failed. Nothing changed."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:571
+#: inc/GitHubThemeUpdater.php:574
 msgid "No GitHub access token is saved."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:572
+#: inc/GitHubThemeUpdater.php:575
 msgid "Theme updates are blocked."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:573
+#: inc/GitHubThemeUpdater.php:576
 msgid "Check the access token"
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:658
+#: inc/GitHubThemeUpdater.php:661
 msgid "The GitHub access token for theme updates is missing. Enter it on the theme updater page and check for updates again."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:663
+#: inc/GitHubThemeUpdater.php:666
 msgid "The theme update could not be written to a temporary file."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:690
+#: inc/GitHubThemeUpdater.php:693
 msgid "GitHub could not be reached for the theme update."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:699
+#: inc/GitHubThemeUpdater.php:702
 msgid "GitHub returned an empty theme update file."
 msgstr ""
 
 #. translators: %d: HTTP status code.
-#: inc/GitHubThemeUpdater.php:703
+#: inc/GitHubThemeUpdater.php:706
 msgid "GitHub refused the theme update download (HTTP %d). Check that the token can read the theme repository."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:707
+#: inc/GitHubThemeUpdater.php:710
 msgid "GitHub did not return a download location for the theme update."
 msgstr ""
 
 #. translators: %d: HTTP status code.
-#: inc/GitHubThemeUpdater.php:717
+#: inc/GitHubThemeUpdater.php:720
 msgid "The theme update file could not be downloaded (HTTP %d)."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:718
+#: inc/GitHubThemeUpdater.php:721
 msgid "The theme update file could not be downloaded."
 msgstr ""
 
@@ -9679,7 +9679,7 @@ msgid "Always sent when Security Header module is on"
 msgstr ""
 
 #: inc/UpdaterStatus.php:73
-msgid "GitHub rejected the access token. Check the token in the theme settings."
+msgid "GitHub rejected the access token. It may be wrong or expired."
 msgstr ""
 
 #: inc/UpdaterStatus.php:75

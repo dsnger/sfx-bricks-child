@@ -78,9 +78,20 @@ namespace {
     function esc_js(string $s): string { return addslashes($s); }
     function admin_url(string $p = ''): string { return 'https://site.test/wp-admin/' . $p; }
     function get_admin_url(int $id, string $p = ''): string { return 'https://main.test/wp-admin/' . $p; }
+    /** The current request's URL, as add_query_arg/remove_query_arg see it without an explicit URL. */
+    function request_url(): string
+    {
+        $query = http_build_query(array_merge(['page' => 'theme-updater-debug'], $_GET));
+        return 'https://site.test/wp-admin/themes.php?' . $query;
+    }
+    function remove_query_arg(string $key, $url = null): string
+    {
+        $url = $url ?? request_url();
+        return (string) preg_replace('/([?&])' . preg_quote($key, '/') . '=[^&]*(&|$)/', '$1', $url);
+    }
     function add_query_arg(...$a): string
     {
-        $url = $a[2] ?? 'https://site.test/wp-admin/themes.php?page=theme-updater-debug';
+        $url = $a[2] ?? request_url();
         return $url . (strpos($url, '?') === false ? '?' : '&') . $a[0] . '=' . rawurlencode((string) $a[1]);
     }
     function wp_nonce_url(string $url, string $action): string { return $url . '&_wpnonce=nonce'; }
@@ -233,6 +244,21 @@ namespace {
     }
     check($none && strpos($html, 'bogus') === false, 'unknown result: no message, value not echoed');
 
+    // result_arg_not_carried: the page's own links drop sfx_token_result, and WordPress may remove it from the address bar
+    reset_state();
+    $_GET['sfx_token_result'] = 'saved';
+    $html = page();
+    preg_match_all('/href="([^"]*action=(?:force_check|clear_logs)[^"]*)"/', $html, $m);
+    check(count($m[1]) === 2, 'force-check and clear-logs links present');
+    check(strpos(implode(' ', $m[1]), 'sfx_token_result') === false, 'self-links do not carry sfx_token_result');
+    reset_state();
+    (new GitHubThemeUpdater())->initialize();
+    $removable = ['other'];
+    foreach ($http_filters['removable_query_args'] ?? [] as [$cb]) {
+        $removable = $cb($removable);
+    }
+    check($removable === ['other', 'sfx_token_result'], 'sfx_token_result is a removable query arg');
+
     // page_reports_category_message
     reset_state();
     respond_with(http_stub_response(200, '{}'));
@@ -284,7 +310,10 @@ namespace {
     check(notice() === '', 'multisite: site admin without manage_network_options sees no notice');
     $t_caps = ['manage_network_options' => true, 'manage_options' => true];
     $t_blog_id = 2;
-    check(notice() === '', 'multisite subsite: no notice');
+    $html = notice();
+    check(strpos($html, S::message('auth')) !== false && strpos($html, 'https://main.test/wp-admin/themes.php?page=theme-updater-debug') !== false, 'multisite subsite, super admin: notice linking to the main site updater page');
+    $t_caps = ['manage_options' => true];
+    check(notice() === '', 'multisite subsite, site admin without manage_network_options: no notice');
 
     // subsite_note + multisite routing of the form
     reset_state(true);

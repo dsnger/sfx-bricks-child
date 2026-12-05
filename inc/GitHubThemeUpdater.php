@@ -270,6 +270,8 @@ class GitHubThemeUpdater
     add_filter('pre_set_site_transient_update_themes', [$this, 'modify_transient'], 10, 1);
     add_filter('themes_api', [$this, 'theme_popup'], 10, 3);
     add_filter('upgrader_pre_download', [$this, 'download_package'], 10, 4);
+    // The token form's result is shown once; WordPress drops it from the address bar.
+    add_filter('removable_query_args', static fn($args) => array_merge((array) $args, ['sfx_token_result']));
 
     // Add admin menu for debugging
     add_action('admin_menu', [$this, 'add_debug_menu']);
@@ -408,8 +410,9 @@ class GitHubThemeUpdater
     // Action buttons
     echo '<h2>Actions</h2>';
     echo '<p>';
-    $force_check_url = wp_nonce_url(add_query_arg('action', 'force_check'), 'sfx_updater_debug_action');
-    $clear_logs_url = wp_nonce_url(add_query_arg('action', 'clear_logs'), 'sfx_updater_debug_action');
+    $page_url = remove_query_arg('sfx_token_result');
+    $force_check_url = wp_nonce_url(add_query_arg('action', 'force_check', $page_url), 'sfx_updater_debug_action');
+    $clear_logs_url = wp_nonce_url(add_query_arg('action', 'clear_logs', $page_url), 'sfx_updater_debug_action');
     echo '<a href="' . esc_url($force_check_url) . '" class="button button-primary">Force Update Check</a> ';
     echo '<a href="' . esc_url($clear_logs_url) . '" class="button">Clear Debug Logs</a>';
     echo '</p>';
@@ -556,11 +559,11 @@ class GitHubThemeUpdater
 
   /**
    * Warning on every admin screen while GitHub rejects the current token (auth, not_found,
-   * forbidden). Transient failures show only on the updater page. Never on a network's subsite.
+   * forbidden). Transient failures show only on the updater page. On a network the link goes to the main site.
    */
   public function rejection_notice(): void
   {
-    if (!current_user_can(UpdaterToken::capability()) || (is_multisite() && !is_main_site())) {
+    if (!current_user_can(UpdaterToken::capability())) {
       return;
     }
     $revision = UpdaterToken::revision();
