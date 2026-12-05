@@ -2,14 +2,14 @@
 # This file is distributed under the same license as the Smilefx Bricks Child Theme theme.
 msgid ""
 msgstr ""
-"Project-Id-Version: Smilefx Bricks Child Theme 0.42.0\n"
+"Project-Id-Version: Smilefx Bricks Child Theme 0.42.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/sfx-bricks-child\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-04T10:48:10+00:00\n"
+"POT-Creation-Date: 2026-12-05T09:32:46+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: sfxtheme\n"
@@ -4573,7 +4573,7 @@ msgid "%d errors"
 msgstr ""
 
 #: inc/Markdown/AdminPage.php:24
-#: inc/Markdown/AdminPage.php:53
+#: inc/Markdown/AdminPage.php:57
 #: inc/Markdown/Controller.php:51
 #: inc/ThemeSettingsOverview/OverviewProvider.php:82
 msgid "Markdown for AI agents"
@@ -4583,137 +4583,137 @@ msgstr ""
 msgid "Markdown"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:56
+#: inc/Markdown/AdminPage.php:60
 msgid "The Markdown front end needs WordPress 6.7 or newer. It stays off until then."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:59
+#: inc/Markdown/AdminPage.php:63
 msgid "The module is switched off in the general theme options. The checks run once it is on."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:72
+#: inc/Markdown/AdminPage.php:76
 msgid "Included post types"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:79
+#: inc/Markdown/AdminPage.php:83
 msgid "Only published pages are served. A page with a password is served only to visitors who have entered it, and is never listed in llms.txt."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:83
+#: inc/Markdown/AdminPage.php:87
 msgid "Intro text"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:86
+#: inc/Markdown/AdminPage.php:90
 msgid "Appears in llms.txt above the lists. Markdown is allowed, e.g. links and lists; close every code block you open. Leave empty for no intro."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:93
+#: inc/Markdown/AdminPage.php:97
 msgid "Left out of llms.txt"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:94
+#: inc/Markdown/AdminPage.php:98
 msgid "Leave a page out with the checkbox on its edit screen. Its Markdown version stays available."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:96
+#: inc/Markdown/AdminPage.php:100
 msgid "No page is left out. Use the checkbox on a page's edit screen."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:100
+#: inc/Markdown/AdminPage.php:104
 msgid "(no title)"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:104
+#: inc/Markdown/AdminPage.php:108
 msgid "More pages are left out than are listed here."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:108
+#: inc/Markdown/AdminPage.php:112
 msgid "Addresses for this site"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:111
+#: inc/Markdown/AdminPage.php:115
 msgid "Markdown of a page, by address:"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:113
+#: inc/Markdown/AdminPage.php:117
 msgid "Markdown of any page, by request header:"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:114
+#: inc/Markdown/AdminPage.php:118
 msgid "Index of all pages:"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:117
+#: inc/Markdown/AdminPage.php:121
 msgid "llms.txt lists each language in its own section."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:124
+#: inc/Markdown/AdminPage.php:128
 msgid "The checks ask this site for /llms.txt and for its newest listed page, to see whether the theme answers and whether a page cache gets in the way. They can take up to 20 seconds."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:126
+#: inc/Markdown/AdminPage.php:130
 msgid "The checks did not run because the link is no longer valid. Please click \"Run checks\" again."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:132
+#: inc/Markdown/AdminPage.php:136
 msgid "Run checks"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:137
+#: inc/Markdown/AdminPage.php:141
 msgid "Check: /llms.txt"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:140
+#: inc/Markdown/AdminPage.php:144
 msgid "Check: page cache"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:142
+#: inc/Markdown/AdminPage.php:146
 msgid "No page to check."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:145
+#: inc/Markdown/AdminPage.php:149
 msgid "A CDN in front of the site often never sees a loopback request, so a clean result proves nothing about the CDN."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:158
+#: inc/Markdown/AdminPage.php:162
 msgid "The theme serves /llms.txt."
 msgstr ""
 
 #. translators: %s: redirect target
-#: inc/Markdown/AdminPage.php:162
+#: inc/Markdown/AdminPage.php:166
 msgid "/llms.txt redirects to %s."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:165
+#: inc/Markdown/AdminPage.php:169
 msgid "No llms.txt is served; check the Redirects rules for /llms.txt."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:168
+#: inc/Markdown/AdminPage.php:172
 msgid "An HTML page answers at /llms.txt."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:171
+#: inc/Markdown/AdminPage.php:175
 msgid "Another llms.txt answers, not the theme's. Switch it off so the theme's index can be served:"
 msgstr ""
 
 #. translators: %s: what came back
-#: inc/Markdown/AdminPage.php:179
+#: inc/Markdown/AdminPage.php:183
 msgid "Could not check /llms.txt (%s)."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:186
+#: inc/Markdown/AdminPage.php:190
 msgid "No page cache problem found."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:187
+#: inc/Markdown/AdminPage.php:191
 msgid "Your page cache answers Markdown requests by Accept header with HTML; the ?markdown=1 address still works."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:188
+#: inc/Markdown/AdminPage.php:192
 msgid "This page does not convert, so the check cannot run."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:189
+#: inc/Markdown/AdminPage.php:193
 msgid "Could not check."
 msgstr ""
 
@@ -5309,23 +5309,23 @@ msgid "Incorrect password."
 msgstr ""
 
 #. translators: %s: a link to the website
-#: inc/PasswordProtected/Controller.php:349
+#: inc/PasswordProtected/Controller.php:350
 msgid "Feeds are not available for this site. Please visit the %s."
 msgstr ""
 
-#: inc/PasswordProtected/Controller.php:350
+#: inc/PasswordProtected/Controller.php:351
 msgid "website"
 msgstr ""
 
-#: inc/PasswordProtected/Controller.php:387
+#: inc/PasswordProtected/Controller.php:388
 msgid "Only authenticated users can access the REST API."
 msgstr ""
 
-#: inc/PasswordProtected/Controller.php:400
+#: inc/PasswordProtected/Controller.php:401
 msgid "Password Protection is switched on but has no password."
 msgstr ""
 
-#: inc/PasswordProtected/Controller.php:401
+#: inc/PasswordProtected/Controller.php:402
 msgid "The site is showing the login screen and no password will open it. Set a password on the Password Protection settings page to restore access."
 msgstr ""
 
