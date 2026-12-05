@@ -16,6 +16,12 @@ references an entry here must still be able to find it.
       v0.43.0: no suggestion or key pick during IME composition, an emptied later page of the left-out
       list shows the last page with rows, `ExcludeField::set()` reads back from the database and treats a
       failed read as failure; combobox behaviour pinned by `tests/markdown-llms-exclude-combo-test.mjs`.
+- [ ] **llms.txt left-out list: race in the last-page fallback (Gate B cycle llexfu4k8m risk pass 3,
+      MINOR, accepted, not repaired at the cap)** — when a later page of the left-out list is empty,
+      `AdminPage::render_page()` counts on page 1 and then loads the last page; if the list shrinks
+      between those two queries (another administrator, same moment) or the second query fails, the
+      page says "No page is left out." and loses the pager. Fix: keep the page-1 result when the second
+      read is empty; test a list that changes between the queries.
 - [ ] **One combobox for page pickers (spec 2026-12-05 D8)** — the llms.txt "Leave a page
       out" combobox (`inc/Markdown/assets/llms-exclude.js`) and the Redirects target picker
       (`inc/Redirects/assets/redirects-admin.js`) solve similar problems with separate code;
