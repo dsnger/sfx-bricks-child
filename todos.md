@@ -8,6 +8,15 @@ references an entry here must still be able to find it.
 
 ## Now
 
+- [ ] **llms.txt exclusion from the settings page** — story
+      [2026-12-05](docs/superpowers/stories/2026-12-05-llms-txt-exclude-from-settings-page-story.md),
+      spec [2026-12-05](docs/superpowers/specs/2026-12-05-llms-txt-exclude-from-settings-page-design.md);
+      building on `dsnger/llms-exclude-ui`.
+- [ ] **Untitled posts cannot be found by the settings-page search (Gate A cycle llexa7q2m4 pass 1,
+      MINOR, accepted, not repaired)** — a title search on WP 6.2+ never matches an empty title, so
+      an untitled listable post can be left out only with its edit-screen checkbox. Fix when a site
+      needs it: an ID or address lookup next to the search.
+
 ## Next
 - [x] **llms.txt follow-ups (cycle llmspll7k2, 2026-12-03)** — collected, never iterated:
       the settings page's llms.txt URL now comes from the `home` option without
