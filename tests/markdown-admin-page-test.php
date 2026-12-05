@@ -30,7 +30,14 @@ namespace {
     function get_option($n, $d = false) { global $test_options; return array_key_exists($n, $test_options) ? $test_options[$n] : ($n === 'home' ? 'https://site.test' : $d); }
     function add_action($h, $cb, $p = 10, $a = 1) { return true; }
     function register_setting($g, $n, $a = []) { return true; }
-    function add_submenu_page(...$a) { global $submenu; $submenu = $a; }
+    function add_submenu_page(...$a) { global $submenu; $submenu = $a; return 'theme-settings_page_sfx-markdown'; }
+    $enqueued = [];
+    function get_stylesheet_directory() { return dirname(__DIR__); }
+    function get_stylesheet_directory_uri() { return 'https://site.test/wp-content/themes/t'; }
+    function wp_enqueue_style($h, $src, $deps = [], $ver = false) { $GLOBALS['enqueued'][] = [$h, $src, $deps]; }
+    function wp_enqueue_script($h, $src, $deps = [], $ver = false, $f = false) { $GLOBALS['enqueued'][] = [$h, $src, $deps]; }
+    function wp_localize_script($h, $name, $data) { $GLOBALS['enqueued'][] = [$h, $name, $data]; }
+    function wp_create_nonce($a) { return 'nonce:' . $a; }
     function get_post_types($args = [], $out = 'names')
     {
         $all = ['page' => 'Pages', 'post' => 'Posts <b>', 'job' => 'Jobs'];
@@ -40,7 +47,37 @@ namespace {
         }
         return $o;
     }
-    function add_query_arg($k, $v, $url) { return $url . '?' . $k . '=' . $v; }
+    function add_query_arg(...$a)
+    {
+        if (is_array($a[0])) {
+            return $a[1] . '?' . implode('&', array_map(static fn($k, $v): string => $k . '=' . $v, array_keys($a[0]), $a[0]));
+        }
+        return $a[2] . '?' . $a[0] . '=' . $a[1];
+    }
+    final class WP_Post
+    {
+        public function __construct(public int $ID, public string $post_title, public string $post_type = 'page', public string $post_status = 'publish') {}
+    }
+    final class WP_Query
+    {
+        public array $posts;
+        public int $max_num_pages;
+        public function __construct(array $args)
+        {
+            $GLOBALS['queries'][] = $args;
+            [$this->posts, $this->max_num_pages] = isset($args['s']) ? $GLOBALS['found'] : [$GLOBALS['excluded'], $GLOBALS['excluded_pages']];
+        }
+    }
+    $queries = [];
+    $found = [[], 0];
+    $excluded_pages = 1;
+    $meta = [];
+    $cannot = [];
+    function get_post_meta($id, $k, $single = false) { return $GLOBALS['meta'][$id] ?? ''; }
+    function current_user_can($cap, ...$a) { return !in_array($a[0] ?? null, $GLOBALS['cannot'], true); }
+    function get_permalink($p) { return 'https://site.test/' . $p->post_title . '/'; }
+    function wp_make_link_relative($u) { return preg_replace('#^https?://[^/]+#', '', $u); }
+    function get_post_status_object($s) { return (object) ['label' => ucfirst($s) . ' <x>']; }
     // Polylang returns the language home for home_url() called from theme files; the llms.txt link must not use it.
     function home_url($p = '') { return 'https://site.test/de' . $p; }
     function untrailingslashit($s) { return rtrim($s, '/\\'); }
@@ -55,12 +92,13 @@ namespace {
     $tr = []; // Translations, to show a translated string is escaped.
     function __($t, $d = null) { return $GLOBALS['tr'][$t] ?? $t; }
     function esc_html__($t, $d = null) { return htmlspecialchars(__($t), ENT_QUOTES); }
+    function esc_html_x($t, $c, $d = null) { return htmlspecialchars(__($t), ENT_QUOTES); }
     function esc_html_e($t, $d = null) { echo htmlspecialchars(__($t), ENT_QUOTES); }
     function admin_url($p = '') { return 'https://site.test/wp-admin/' . $p; }
     function wp_nonce_field($action = -1, $name = '_wpnonce', $referer = true, $display = true) { echo '<input type="hidden" name="' . $name . '" value="nonce-for:' . $action . '" />'; }
     function wp_verify_nonce($nonce, $action = -1) { return $nonce === 'good' && $action === 'sfx_markdown_check' ? 1 : false; }
     function wp_unslash($v) { return $v; }
-    function sanitize_text_field($v) { return trim((string) $v); }
+    function sanitize_text_field($v) { return trim(strip_tags((string) $v)); }
     function esc_html($t) { return htmlspecialchars((string) $t, ENT_QUOTES); } // WordPress escapes quotes; PHP 8.0's default flags do not
     function esc_attr($t) { return htmlspecialchars((string) $t, ENT_QUOTES); }
     function esc_url($t) { return htmlspecialchars((string) $t, ENT_QUOTES); }
@@ -69,7 +107,6 @@ namespace {
     function checked($c) { echo $c ? ' checked' : ''; }
     function esc_textarea($t) { return htmlspecialchars((string) $t, ENT_QUOTES); }
     $excluded = [];
-    function get_posts($args) { return $GLOBALS['excluded']; }
     function get_edit_post_link($p) { return 'https://site.test/wp-admin/post.php?post=' . $p->ID . '&action=edit'; }
     function get_the_title($p) { return $p->post_title; }
     function get_settings_errors($setting = '', $sanitize = false) { return $GLOBALS['settings_errors'][$setting] ?? []; }
@@ -238,31 +275,94 @@ namespace SFX\Markdown {
     has($html, 'Appears in llms.txt above the lists. Markdown is allowed, e.g. links and lists; close every code block you open. Leave empty for no intro.', '6: intro description');
     assert_true(strpos($html, 'name="sfx_markdown_llms_intro"') < strpos($html, '</form>'), '6: intro inside the settings form');
 
-    // 7. Left out of llms.txt: none.
+    // 7. Left out of llms.txt: none; the search form above it.
     $html = render();
     has($html, 'Left out of llms.txt', '7: section title');
-    has($html, 'No page is left out. Use the checkbox on a page&#039;s edit screen.', '7: none text');
-    has($html, 'Leave a page out with the checkbox on its edit screen. Its Markdown version stays available.', '7: note');
+    has($html, 'No page is left out.', '7: none text');
+    has($html, 'Leave a page out here or with the checkbox on its edit screen. Its Markdown version stays available.', '7: note');
     assert_true(strpos($html, 'Left out of llms.txt') > strpos($html, '</form>'), '7: section below the form');
+    has($html, 'Leave a page out</h2>', '7: search section');
+    has($html, 'name="sfx_llms_find" value=""', '7: empty search field');
+    hasnt($html, 'No page found', '7: no search without a term');
+    hasnt($html, 'Page 1 of', '7: no pager for one page');
+    hasnt($html, 'notice-success', '7: no notice');
 
-    // 8. Listed exclusions, linked and escaped; untitled; no "more" line up to 500.
-    $post = static fn(int $id, string $title): object => (object) ['ID' => $id, 'post_title' => $title];
-    $GLOBALS['excluded'] = [$post(3, 'Imprint <i>'), $post(4, '')];
+    // 8. Listed exclusions: linked, escaped, path and type, an "Include again" button per row.
+    $post = static fn(int $id, string $title, string $status = 'publish'): \WP_Post => new \WP_Post($id, $title, 'page', $status);
+    $GLOBALS['excluded'] = [$post(3, 'Imprint <i>'), $post(4, '', 'draft')];
     $GLOBALS['tr'] = ['(no title)' => '(no <title>)'];
     $html = render();
-    has($html, '<a href="https://site.test/wp-admin/post.php?post=3&amp;action=edit">Imprint &lt;i&gt;</a>', '8: title linked to its edit screen, escaped');
+    has($html, '<a href="https://site.test/wp-admin/post.php?post=3&amp;action=edit">Imprint &lt;i&gt;</a> <span class="description">/Imprint &lt;i&gt;/ · Pages</span>', '8: title linked, path and type, escaped');
     has($html, '(no &lt;title&gt;)', '8: untitled post, translated and escaped');
+    has($html, '· Draft &lt;x&gt;</span>', '8: status when not published, escaped');
+    has($html, 'name="action" value="sfx_markdown_llms_exclude"', '8: posts to the action');
+    has($html, 'name="post_id" value="3" /><input type="hidden" name="exclude" value="0" />', '8: include again for post 3');
+    has($html, 'value="nonce-for:sfx_markdown_llms_exclude_0_3"', '8: nonce bound to direction and post');
+    has($html, 'aria-label="Include again: Imprint &lt;i&gt;">Include again</button>', '8: button labelled with the title');
     hasnt($html, 'No page is left out', '8: no none text');
-    hasnt($html, 'More pages are left out', '8: no more line');
+    $GLOBALS['cannot'] = [3];
+    $html = render();
+    hasnt($html, 'name="post_id" value="3"', '8: no button where the user may not edit');
+    has($html, 'name="post_id" value="4"', '8: other rows keep theirs');
+    $GLOBALS['cannot'] = [];
     $GLOBALS['tr'] = [];
 
-    // 9. 501 found: 500 shown and a "more" line.
-    $GLOBALS['excluded'] = array_map(static fn(int $i): object => $post($i, "P{$i}"), range(1, 501));
+    // 9. Paging of the left-out list, with the search kept.
+    $GLOBALS['excluded_pages'] = 3;
+    $_GET = ['sfx_llms_out_page' => '2', 'sfx_llms_find' => 'R&D <b>'];
+    $GLOBALS['found'] = [[], 0];
     $html = render();
-    has($html, '>P500</a>', '9: 500th shown');
-    hasnt($html, '>P501</a>', '9: 501st not shown');
-    has($html, 'More pages are left out than are listed here.', '9: more line');
+    has($html, 'Page 2 of 3', '9: page of pages');
+    has($html, 'href="https://site.test/wp-admin/admin.php?page=sfx-markdown&amp;sfx_llms_out_page=1&amp;sfx_llms_find=R%26D&amp;sfx_llms_find_page=1">Previous', '9: previous keeps the encoded search');
+    has($html, 'sfx_llms_out_page=3', '9: next');
+    has($html, 'name="sfx_llms_find" value="R&amp;D"', '9: term echoed escaped and sanitised');
+    has($html, 'No page found.', '9: empty search result');
+    assert_true(($GLOBALS['queries'][count($GLOBALS['queries']) - 1]['paged'] ?? 0) === 2, '9: list asked for page 2');
     $GLOBALS['excluded'] = [];
+    $GLOBALS['excluded_pages'] = 1;
+
+    // 9b. Search results: both states, the matching button, the state shown.
+    $_GET = ['sfx_llms_find' => 'Kontakt'];
+    $GLOBALS['found'] = [[$post(7, 'Kontakt'), $post(8, 'Kontakt <2>')], 1];
+    $GLOBALS['meta'] = [8 => '1'];
+    $html = render();
+    has($html, 'name="post_id" value="7" /><input type="hidden" name="exclude" value="1" />', '9b: listed post gets leave out');
+    has($html, 'aria-label="Leave out: Kontakt">Leave out</button>', '9b: leave out label');
+    has($html, 'name="post_id" value="8" /><input type="hidden" name="exclude" value="0" />', '9b: left-out post gets include again');
+    has($html, '<strong>Left out</strong>', '9b: state shown');
+    has($html, 'name="sfx_llms_find" value="Kontakt" />', '9b: button carries the term back');
+    $GLOBALS['meta'] = [];
+    $GLOBALS['test_options']['sfx_markdown_options'] = ['_present' => '1', 'post_types' => []];
+    has(render(), 'No post type is listed in llms.txt.', '9b: no listed type');
+    $GLOBALS['test_options']['sfx_markdown_options'] = ['post_types' => ['page']];
+    $GLOBALS['found'] = [[], 0];
+
+    // 9c. Notices: fixed texts, nothing for other values.
+    foreach (['excluded' => 'The page is left out of llms.txt.', 'included' => 'The page is no longer left out of llms.txt.', 'failed' => 'The change could not be saved. Please try again.'] as $done => $text) {
+        $_GET = ['sfx_llms_done' => $done];
+        has(render(), $text, "9c: {$done} notice");
+    }
+    $_GET = ['sfx_llms_done' => '<script>'];
+    $html = render();
+    hasnt($html, 'notice-success', '9c: unknown value, no notice');
+    hasnt($html, '<script>', '9c: value never echoed');
+    $_GET = ['sfx_markdown_check' => '1', '_wpnonce' => 'good'];
+
+    // 9d. Combobox: the pick form, and the assets on this page only.
+    $_GET = ['sfx_llms_out_page' => '2'];
+    $html = render();
+    has($html, '<form id="sfx-llms-pick" method="post" action="https://site.test/wp-admin/admin-post.php" hidden>', '9d: pick form');
+    has($html, 'name="action" value="sfx_markdown_llms_exclude" />', '9d: pick form posts to the one-post action');
+    has($html, 'name="sfx_llms_out_page" value="2" />', '9d: pick form keeps the list page');
+    has($html, '<label id="sfx-llms-find-label" for="sfx-llms-find-term">', '9d: label the listbox refers to');
+    AdminPage::enqueue_assets('toplevel_page_other');
+    assert_true($GLOBALS['enqueued'] === [], '9d: nothing on another page');
+    AdminPage::enqueue_assets('theme-settings_page_sfx-markdown');
+    assert_true(($GLOBALS['enqueued'][1][0] ?? '') === 'sfx-markdown-llms-exclude' && ($GLOBALS['enqueued'][1][2] ?? []) === ['wp-a11y'], '9d: script with wp-a11y');
+    $cfg = $GLOBALS['enqueued'][2][2] ?? [];
+    assert_true(($cfg['action'] ?? '') === 'sfx_markdown_llms_find' && ($cfg['nonce'] ?? '') === 'nonce:sfx_markdown_llms_find', '9d: endpoint and its nonce');
+    assert_true(($cfg['i18n']['many'] ?? '') === '%d pages found.', '9d: texts passed');
+    $_GET = ['sfx_markdown_check' => '1', '_wpnonce' => 'good'];
 
     // 11. An HTTP home option on an HTTPS admin: the check and the example use HTTPS, as home_url() would.
     $_GET = ['sfx_markdown_check' => '1', '_wpnonce' => 'good'];

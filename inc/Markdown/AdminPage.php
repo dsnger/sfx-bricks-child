@@ -8,9 +8,39 @@ class AdminPage
 {
     public static $menu_slug = 'sfx-markdown';
 
+    /** add_submenu_page()'s hook suffix, so the combobox loads on this page only. */
+    private static string $hook_suffix = '';
+
     public static function register(): void
     {
         add_action('admin_menu', [self::class, 'add_submenu_page']);
+        add_action('admin_enqueue_scripts', [self::class, 'enqueue_assets']);
+    }
+
+    /** The combobox of "Leave a page out" (spec § 1a). */
+    public static function enqueue_assets($hook_suffix): void
+    {
+        if (self::$hook_suffix === '' || $hook_suffix !== self::$hook_suffix) {
+            return;
+        }
+        $dir = '/inc/Markdown/assets/';
+        $version = static fn(string $f): string => (string) filemtime(get_stylesheet_directory() . $dir . $f);
+        wp_enqueue_style('sfx-markdown-llms-exclude', get_stylesheet_directory_uri() . $dir . 'llms-exclude.css', [], $version('llms-exclude.css'));
+        wp_enqueue_script('sfx-markdown-llms-exclude', get_stylesheet_directory_uri() . $dir . 'llms-exclude.js', ['wp-a11y'], $version('llms-exclude.js'), true);
+        wp_localize_script('sfx-markdown-llms-exclude', 'sfxLlmsExclude', [
+            'ajaxUrl' => admin_url('admin-ajax.php'),
+            'action' => ExcludeField::FIND,
+            'nonce' => wp_create_nonce(ExcludeField::FIND),
+            'i18n' => [
+                'one' => __('1 page found.', 'sfxtheme'),
+                /* translators: %d: number of pages found, more than one */
+                'many' => __('%d pages found.', 'sfxtheme'),
+                'none' => __('No page found.', 'sfxtheme'),
+                'more' => __('More pages match; press Enter to see all.', 'sfxtheme'),
+                'error' => __('The suggestions could not be loaded. Press Enter to search, or reload the page.', 'sfxtheme'),
+                'leftOut' => __('already left out', 'sfxtheme'),
+            ],
+        ]);
     }
 
     public static function add_submenu_page(): void
@@ -19,7 +49,7 @@ class AdminPage
             return;
         }
 
-        add_submenu_page(
+        self::$hook_suffix = (string) add_submenu_page(
             'sfx-theme-settings',
             __('Markdown for AI agents', 'sfxtheme'),
             __('Markdown', 'sfxtheme'),
@@ -48,7 +78,13 @@ class AdminPage
         if (is_ssl()) {
             $llms_url = set_url_scheme($llms_url, 'https');
         }
-        $excluded = ExcludeField::excluded_posts();
+        // The view's state, carried through paging links and the one-post buttons.
+        $view = ['sfx_llms_find' => ExcludeField::search_term($_GET['sfx_llms_find'] ?? null)];
+        $view['sfx_llms_find_page'] = ExcludeField::page_number($_GET['sfx_llms_find_page'] ?? null);
+        $view['sfx_llms_out_page'] = ExcludeField::page_number($_GET['sfx_llms_out_page'] ?? null);
+        [$found, $found_pages] = ExcludeField::search($view['sfx_llms_find'], $view['sfx_llms_find_page']);
+        [$excluded, $excluded_pages] = ExcludeField::excluded_posts($view['sfx_llms_out_page']);
+        $done = $_GET['sfx_llms_done'] ?? '';
         ?>
         <div class="wrap sfx-markdown" style="padding: 0; font-size: 14px;">
             <div class="sfx-flex">
@@ -94,20 +130,60 @@ class AdminPage
                             <?php submit_button(); ?>
                         </form>
 
-                        <h2 class="sfx-section-title"><?php esc_html_e('Left out of llms.txt', 'sfxtheme'); ?></h2>
-                        <p class="description"><?php esc_html_e('Leave a page out with the checkbox on its edit screen. Its Markdown version stays available.', 'sfxtheme'); ?></p>
-                        <?php if ($excluded === []) : ?>
-                            <p><?php esc_html_e('No page is left out. Use the checkbox on a page\'s edit screen.', 'sfxtheme'); ?></p>
-                        <?php else : ?>
-                            <ul class="sfx-tips-list">
-                                <?php foreach (array_slice($excluded, 0, 500) as $p) : $title = get_the_title($p); ?>
-                                    <li><a href="<?php echo esc_url((string) get_edit_post_link($p)); ?>"><?php echo esc_html($title !== '' ? $title : __('(no title)', 'sfxtheme')); ?></a></li>
-                                <?php endforeach; ?>
-                            </ul>
-                            <?php if (count($excluded) > 500) : ?>
-                                <p><?php esc_html_e('More pages are left out than are listed here.', 'sfxtheme'); ?></p>
+                        <?php if ($done === 'excluded') : ?>
+                            <div class="notice notice-success inline"><p><?php esc_html_e('The page is left out of llms.txt.', 'sfxtheme'); ?></p></div>
+                        <?php elseif ($done === 'included') : ?>
+                            <div class="notice notice-success inline"><p><?php esc_html_e('The page is no longer left out of llms.txt.', 'sfxtheme'); ?></p></div>
+                        <?php elseif ($done === 'failed') : ?>
+                            <div class="notice notice-error inline"><p><?php esc_html_e('The change could not be saved. Please try again.', 'sfxtheme'); ?></p></div>
+                        <?php endif; ?>
+
+                        <h2 class="sfx-section-title" id="sfx-llms-find"><?php esc_html_e('Leave a page out', 'sfxtheme'); ?></h2>
+                        <form method="get" action="<?php echo esc_url(admin_url('admin.php')); ?>">
+                            <input type="hidden" name="page" value="<?php echo esc_attr(self::$menu_slug); ?>" />
+                            <p>
+                                <label id="sfx-llms-find-label" for="sfx-llms-find-term"><?php esc_html_e('Page title', 'sfxtheme'); ?></label>
+                                <input type="search" id="sfx-llms-find-term" name="sfx_llms_find" value="<?php echo esc_attr($view['sfx_llms_find']); ?>" maxlength="100" autocomplete="off" />
+                                <button type="submit" class="button"><?php esc_html_e('Search', 'sfxtheme'); ?></button>
+                            </p>
+                        </form>
+                        <?php // The combobox submits a pick here: the same one-post write path as the buttons (spec § 1a). ?>
+                        <form id="sfx-llms-pick" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" hidden>
+                            <input type="hidden" name="action" value="<?php echo esc_attr(ExcludeField::TOGGLE); ?>" />
+                            <input type="hidden" name="exclude" value="1" />
+                            <input type="hidden" name="post_id" value="" />
+                            <input type="hidden" name="_wpnonce" value="" />
+                            <input type="hidden" name="sfx_llms_find" value="" />
+                            <input type="hidden" name="sfx_llms_find_page" value="1" />
+                            <input type="hidden" name="sfx_llms_out_page" value="<?php echo esc_attr((string) $view['sfx_llms_out_page']); ?>" />
+                        </form>
+                        <?php if ($view['sfx_llms_find'] !== '') : ?>
+                            <?php if ($o['post_types'] === []) : ?>
+                                <p><?php esc_html_e('No post type is listed in llms.txt.', 'sfxtheme'); ?></p>
+                            <?php elseif ($found === []) : ?>
+                                <p><?php esc_html_e('No page found.', 'sfxtheme'); ?></p>
+                            <?php else : ?>
+                                <ul class="sfx-tips-list">
+                                    <?php foreach ($found as $p) {
+                                        self::row($p, get_post_meta($p->ID, ExcludeField::META, true) !== '', true, $view);
+                                    } ?>
+                                </ul>
+                                <?php self::pager($view, 'sfx_llms_find_page', $found_pages); ?>
                             <?php endif; ?>
                         <?php endif; ?>
+
+                        <h2 class="sfx-section-title"><?php esc_html_e('Left out of llms.txt', 'sfxtheme'); ?></h2>
+                        <p class="description"><?php esc_html_e('Leave a page out here or with the checkbox on its edit screen. Its Markdown version stays available.', 'sfxtheme'); ?></p>
+                        <?php if ($excluded === []) : ?>
+                            <p><?php esc_html_e('No page is left out.', 'sfxtheme'); ?></p>
+                        <?php else : ?>
+                            <ul class="sfx-tips-list">
+                                <?php foreach ($excluded as $p) {
+                                    self::row($p, true, false, $view);
+                                } ?>
+                            </ul>
+                        <?php endif; ?>
+                        <?php self::pager($view, 'sfx_llms_out_page', $excluded_pages); ?>
 
                         <h2 class="sfx-section-title"><?php esc_html_e('Addresses for this site', 'sfxtheme'); ?></h2>
                         <ul class="sfx-tips-list">
@@ -152,6 +228,66 @@ class AdminPage
             </div>
         </div>
         <?php
+    }
+
+    /** The settings page's address with these query values, each encoded once (add_query_arg expects encoded values). */
+    public static function url(array $args): string
+    {
+        $args = ['page' => self::$menu_slug] + $args;
+
+        return add_query_arg(array_map(static fn($v): string => rawurlencode((string) $v), $args), admin_url('admin.php'));
+    }
+
+    /**
+     * One post with what tells same-titled posts apart (spec § 2a) and, for a user who may change
+     * it, the button for the other state.
+     */
+    private static function row(\WP_Post $p, bool $left_out, bool $show_state, array $view): void
+    {
+        $title = get_the_title($p);
+        $title = $title !== '' ? $title : __('(no title)', 'sfxtheme');
+        echo '<li><a href="' . esc_url((string) get_edit_post_link($p)) . '">' . esc_html($title) . '</a> <span class="description">' . esc_html(ExcludeField::details($p)) . '</span>';
+        if ($show_state && $left_out) {
+            echo ' <strong>' . esc_html__('Left out', 'sfxtheme') . '</strong>';
+        }
+        if (ExcludeField::can_edit($p->ID)) {
+            $exclude = !$left_out;
+            /* translators: %s: page title */
+            $label = sprintf($exclude ? __('Leave out: %s', 'sfxtheme') : __('Include again: %s', 'sfxtheme'), $title);
+            echo ' <form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="display: inline;">';
+            echo '<input type="hidden" name="action" value="' . esc_attr(ExcludeField::TOGGLE) . '" />';
+            echo '<input type="hidden" name="post_id" value="' . esc_attr((string) $p->ID) . '" />';
+            echo '<input type="hidden" name="exclude" value="' . ($exclude ? '1' : '0') . '" />';
+            foreach ($view as $key => $value) {
+                echo '<input type="hidden" name="' . esc_attr($key) . '" value="' . esc_attr((string) $value) . '" />';
+            }
+            wp_nonce_field(ExcludeField::toggle_action($p->ID, $exclude), '_wpnonce', false);
+            echo '<button type="submit" class="button button-small" aria-label="' . esc_attr($label) . '">'
+                . ($exclude ? esc_html_x('Leave out', 'llms.txt button', 'sfxtheme') : esc_html__('Include again', 'sfxtheme')) . '</button></form>';
+        }
+        echo '</li>';
+    }
+
+    /** Previous/next links for one list; $key is that list's page parameter. */
+    private static function pager(array $view, string $key, int $pages): void
+    {
+        $page = $view[$key];
+        if ($pages <= 1 && $page <= 1) {
+            return;
+        }
+        if ($view['sfx_llms_find'] === '') {
+            unset($view['sfx_llms_find'], $view['sfx_llms_find_page']);
+        }
+        echo '<p>';
+        if ($page > 1) {
+            echo '<a class="button" href="' . esc_url(self::url([$key => $page - 1] + $view)) . '">' . esc_html__('Previous', 'sfxtheme') . '</a> ';
+        }
+        /* translators: 1: current page, 2: number of pages */
+        echo esc_html(sprintf(__('Page %1$d of %2$d', 'sfxtheme'), $page, max($pages, 1)));
+        if ($page < $pages) {
+            echo ' <a class="button" href="' . esc_url(self::url([$key => $page + 1] + $view)) . '">' . esc_html__('Next', 'sfxtheme') . '</a>';
+        }
+        echo '</p>';
     }
 
     /** @param array{outcome:string, detail:string} $r */

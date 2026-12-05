@@ -245,6 +245,15 @@ release script. German labels: "Seite weglassen", "Suchen", "Weglassen", "Wieder
   the WAI-ARIA combobox pattern with core's `wp-a11y` for announcements, not on
   `jquery-ui-autocomplete`: overriding its Tab selection, English live-region texts and
   disabled menu ARIA would cost more than the widget itself (Gate A cycle llexb3k8p5 pass 1).
+- D8 Reuse check (Daniel, 2026-12-05 12:12: "prüfe im Child Theme, ob wir … schon eine
+  fertige UI … haben"). Found: Select2 4.1.0-rc.0 (`assets/js/backend/`, used only by Custom
+  Scripts Manager as a multi-select over all posts, no AJAX); the Redirects target picker (a
+  `<select>` list with a filter box and an admin-ajax endpoint); the Custom Dashboard's URL
+  suggestion modal (a static grid). None is a combobox. Select2 would bring English-only
+  messages (no German language file is shipped), jQuery and a release candidate, and weaker
+  screen-reader support than § 1a requires. Reused instead: the Redirects picker's pattern
+  (nonce-checked admin-ajax read, generation counter against stale answers). A shared
+  combobox for the Redirects picker is a follow-up in `todos.md`, not this change.
 - D6 Search shows both states and both lists page through all rows (Gate A pass 1 finding 1),
   instead of caps: a capped list could hide a post that a write just changed.
 - D5 Profile set by the implementing session without a question round (autonomous run,

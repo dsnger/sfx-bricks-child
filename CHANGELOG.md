@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Markdown for AI agents: the settings page (Global Theme Settings → Markdown) can now leave a page out of `/llms.txt` and take it back in, without opening the page's edit screen. Type part of a page's title under "Leave a page out" and pick it from the suggestions (keyboard or mouse; without JavaScript a search button lists the matches); each page in the list "Left out of llms.txt" has an "Include again" button. Each click changes only that one page, and the "Leave out of llms.txt" checkbox on the edit screen stays. The list of left-out pages now pages through all of them instead of stopping at 500.
+
 ## [0.42.1] - 2026-12-05
 
 ### Fixed

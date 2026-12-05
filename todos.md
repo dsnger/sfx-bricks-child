@@ -12,6 +12,11 @@ references an entry here must still be able to find it.
       [2026-12-05](docs/superpowers/stories/2026-12-05-llms-txt-exclude-from-settings-page-story.md),
       spec [2026-12-05](docs/superpowers/specs/2026-12-05-llms-txt-exclude-from-settings-page-design.md);
       building on `dsnger/llms-exclude-ui`.
+- [ ] **One combobox for page pickers (spec 2026-12-05 D8)** — the llms.txt "Leave a page
+      out" combobox (`inc/Markdown/assets/llms-exclude.js`) and the Redirects target picker
+      (`inc/Redirects/assets/redirects-admin.js`) solve similar problems with separate code;
+      Custom Scripts Manager loads every post into Select2. When one of them is touched next,
+      decide whether a shared combobox under `assets/js/backend/` replaces the others.
 - [ ] **Untitled posts cannot be found by the settings-page search (Gate A cycle llexa7q2m4 pass 1,
       MINOR, accepted, not repaired)** — a title search on WP 6.2+ never matches an empty title, so
       an untitled listable post can be left out only with its edit-screen checkbox. Fix when a site
