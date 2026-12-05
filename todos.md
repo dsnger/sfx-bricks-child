@@ -22,6 +22,13 @@ references an entry here must still be able to find it.
       between those two queries (another administrator, same moment) or the second query fails, the
       page says "No page is left out." and loses the pager. Fix: keep the page-1 result when the second
       read is empty; test a list that changes between the queries. Done 2026-12-05 on branch dsnger/llms-exclude-picker (page 1 kept when the last page reads empty; test 9a2 race).
+- [ ] **Shared post picker: no IME composition guard (Gate B cycle llexpb8w3v risk pass 3, MINOR,
+      accepted, not repaired at the cap)** — `assets/js/backend/post-picker.js` searches on `input`
+      and on Enter also while an input method composes (Japanese, Chinese), so confirming a
+      candidate with Enter searches the unfinished text and replaces the list; this affects the
+      Redirects target picker and llms.txt "Leave a page out". The old llms.txt combobox had the guard
+      (removed with it). Fix: track compositionstart/compositionend, search on compositionend, ignore
+      Enter with `isComposing` or keyCode 229; add the case to `tests/post-picker-test.mjs`.
 - [ ] **llms.txt spec § 3 opening paragraph still names the removed search fields (Gate A cycle
       llexpk4m2q pass 2, MINOR, accepted, not repaired at the cap)** — the first paragraph of § 3 in
       `docs/superpowers/specs/2026-12-05-llms-txt-exclude-from-settings-page-design.md` still says
