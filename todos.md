@@ -33,6 +33,12 @@ references an entry here must still be able to find it.
       needs it: an ID or address lookup next to the search.
 
 ## Next
+- [ ] **Private-repo updater: Gate A open Minors (cycle slva0k78f3 pass 3, accepted, not repaired)** — for the plan
+      of `docs/superpowers/specs/2026-12-05-private-repo-updater-design.md`: (1) a stale rejection written in the
+      accepted D12 window survives later non-blocking failures; show and keep a rejection only while its revision
+      matches the stored token's, and test final-read/save/stale-write followed by repeated transient failures;
+      (2) the GitHub REST lookup is recorded against current docs, not explicitly API version `2022-11-28`; the
+      plan records the version-specific source (or Context7's lack of it plus GitHub's own versioned material).
 - [x] **llms.txt follow-ups (cycle llmspll7k2, 2026-12-03)** — collected, never iterated:
       the settings page's llms.txt URL now comes from the `home` option without
       `set_url_scheme()`, so an HTTP home option on an HTTPS admin checks HTTP and, with
