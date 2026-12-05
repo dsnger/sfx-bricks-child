@@ -23,6 +23,26 @@
 - **Dependent artifacts:** docs/superpowers/plans/2026-12-05-llms-txt-exclude-from-settings-page.md → updated in this change; story → unchanged (AC-1 "search by title, see matching posts … and leave one of them out" still holds).
 - **Reviews already run:** Gate A cycle llexa7q2m4 → it reviewed the GET design; the new read endpoint is security-relevant, so a new Gate A cycle reviews this amended spec, per `.claude/review-gates.md` ("Gate A … reviews a spec … at … security not `none`").
 
+**Changed 2026-12-05 (second change) — the Redirects picker instead of the combobox.** Decided by Daniel after seeing v0.43.0 on the DDEV site, relayed by the orchestrator session (dispatch msg_705640f85def, "Warum machst du es nicht baugleich?") and in this session's chat at 15:57 CET ("Da kommen irgendwie diese Vorschläge unten drunter, kein verschissenes Dropdown … Krieg das jetzt in Griff."). Baseline: f4069a5 (v0.43.0 plus the #120 follow-ups). "Leave a page out" becomes the Redirects target picker, built from the same code; the left-out list becomes a list table.
+
+| Earlier condition | Fate | AC operation |
+|---|---|---|
+| § 1 GET search form, its results list and paging (`sfx_llms_find`, `sfx_llms_find_page`) | dropped — per the decision: "baugleich" to the Redirects picker, which has no form fallback; without JavaScript the edit-screen checkbox remains | AC-1 narrowed |
+| § 1a combobox (ARIA listbox, keyboard, announcements, `#sfx-llms-pick` filled by the script on a pick) | dropped — per the decision quoted above | none |
+| § 1a read endpoint `sfx_markdown_llms_find` (nonce, capability, `can_edit` filter, per-item nonce) | kept, now takes a `type` and lists without a term (§ 1) | none |
+| D7 combobox in plain JavaScript | dropped — superseded by D9 | none |
+| D8 "a shared combobox for the Redirects picker is a follow-up" | moved → D9: the Redirects picker itself is now shared | none |
+| § 2 left-out list as a plain list with paging | kept, rendered as a list table (§ 2a) | none |
+| § 3 the one write path | kept unchanged | none |
+
+- **Added without an earlier condition:** the shared picker files (`assets/js/backend/post-picker.js`, `assets/css/backend/post-picker.css`) → per the decision: "Reuse its code, do not write a second picker".
+- **Unaccounted:** none.
+- **Intervening changes:** the unmerged fix of the last-page race (todos.md row from Gate B cycle llexfu4k8m) → kept, built in this change.
+- **Scope boundary:** in: the picker, the list table, the shared picker code and the Redirects page's use of it; out: the write path, the checkbox, the Redirects endpoint and behaviour, Custom Scripts Manager's Select2.
+- **Open questions:** none.
+- **Dependent artifacts:** story → AC-1 narrowed (dated note); the plan → not updated (historical, the build followed the dispatch).
+- **Reviews already run:** Gate A cycles llexa7q2m4 and llexb3k8p5 → reviewed the GET search and the combobox; the endpoint's contract changes (a `type` parameter, a list without a term), so this amendment gets its own Gate A cycle.
+
 ## Intent
 
 Bricks sites rarely open the WordPress edit screen, so the per-post checkbox "Leave out of
@@ -41,102 +61,54 @@ checklist: 500-post display cap, `max_input_vars` truncation, stale-tab overwrit
 
 ## Design
 
-### 1. Search ("Leave a page out")
+### 1. "Leave a page out": the Redirects picker (amendment 2026-12-05, second change)
 
-A section on the settings page, below the intro form, titled "Leave a page out", with a GET
-form (`page=sfx-markdown`, text field `sfx_llms_find`, button "Search"). Without JavaScript,
-the admin types part of a title, presses Search, then picks one row; with JavaScript the same
-field also suggests while typing (§ 1a), and this form remains the fallback and the way to page
-through many matches.
+A section on the settings page, below the intro form, titled "Leave a page out", holding the
+same controls, markup classes, CSS and script as the Redirects target picker ("To" → "Target"),
+in one row of a `form-table` (label "Page", as the page's other rows):
 
-**The term.** One normalisation for GET and POST, `ExcludeField::search_term($raw)`: only a
-string counts, `wp_unslash`, `sanitize_text_field`, then cut to 100 characters
-(`mb_substr`). Empty after that: no search.
+- a type select with the types `/llms.txt` lists (`Settings::get()['post_types']`, labels from
+  `Settings::offered_post_types()`); none listed: no picker, the page says "No post type is
+  listed in llms.txt.";
+- a result select (`.sfx-picker-results`) that lists the chosen type's entries at once, first
+  "Choose a result", then one option per post: "<title> — <§ 2a details line>"; a left-out post
+  is listed with " (already left out)" and `disabled`, so it cannot be chosen twice;
+- a search box (`Search…`) below them that appears, as on the Redirects page, when the list has
+  more than 20 entries, was cut, or failed to load; typing narrows the list by title (300 ms
+  debounce, Enter searches at once and never submits);
+- a button "Leave out" that posts the chosen entry through § 3.
 
-With a non-empty term, the page runs one `WP_Query` (it needs `found_posts` for paging):
+**Shared code.** The list, search and stale-answer logic of the Redirects picker moves into
+`assets/js/backend/post-picker.js` (`window.sfxPostPicker`), and the form-row and picker CSS into
+`assets/css/backend/post-picker.css`, theme-wide backend assets like Select2 in the same folder;
+both pages enqueue them (handles `sfx-post-picker`) before their own script and style. The
+Redirects page keeps its own behaviour (Custom URL mode, the address line) in
+`redirects-admin.js` on top; its endpoint and its results are unchanged. This adds no
+module-to-module edge (AGENTS.md § Architecture).
 
-- `s` = the term, `search_columns` = `['post_title']` (WP 6.2+; on 6.1 WordPress ignores the
-  argument and also matches content and excerpt, accepted);
-- `post_type` = the types `/llms.txt` lists (`Settings::get()['post_types']`); none listed:
-  no query, the page says "No post type is listed in llms.txt.";
-- `post_status` = `any` (as the left-out list: no trash, no auto-draft), so a draft can be left
-  out before it is published, like with the checkbox;
-- no meta filter: the results show left-out **and** listed posts, so every post of a listed
-  type is reachable here in either state, whatever the size of the left-out list;
-- `post__not_in` = `LlmsTxt::index_ids()` (never listed anyway); with Polylang `lang` = `''`;
-- `orderby` `['title' => 'ASC', 'ID' => 'ASC']`, 20 per page, `paged` from `sfx_llms_find_page`
-  (positive integer, default 1); below the rows, "Previous"/"Next" links when there are more
-  (the term kept, rawurlencoded).
-
-Each result row (§ 2a) gets "Leave out" when the post is listed, "Include again" when it is
-left out (its state shown as "Left out"). No match: "No page found."
-
-### 1a. Combobox with suggestions (amendment 2026-12-05)
-
-§ 1 stays as the path without JavaScript, for paging through many matches and as the
-fallback when suggestions fail. With JavaScript, its field also becomes a combobox (the
-WAI-ARIA "combobox with listbox popup" pattern), written for this page in plain JavaScript
-(no jQuery UI: its Tab-selects, English announcements and disabled menu ARIA would each need
-overriding, Gate A cycle llexb3k8p5 pass 1).
-
-**Markup and ARIA.** The input keeps its label and gets `role="combobox"`,
-`aria-autocomplete="list"`, `aria-expanded` (`true` only while options are shown),
-`aria-controls` → a `<ul role="listbox">` right below it, labelled by the same label, and
-`aria-activedescendant` = the active option's id, removed whenever no option is active or the
-list closes. Each post is one `<li role="option" id="sfx-llms-opt-<n>">`, written with
-`textContent` only: the title, the § 2a details line, and for a left-out post "already left
-out" with `aria-disabled="true"`; the active option has `aria-selected="true"`. The listbox
-holds only posts: "No page found.", "More pages match; press Enter to see all." and the error
-text go into a status line below it, never into the list.
-
-**Requests.** Every `input` event increments a generation counter, closes the list and
-clears the active option at once, so nothing from an earlier term can be picked. Fewer than 2
-characters (trimmed): nothing more. Otherwise, after 300 ms without typing, one GET to
-`admin-ajax.php` (action, nonce, `q`). A response is applied only if its generation is still
-the latest; every request ends in exactly one of: options shown, "No page found.", or the error
-state. The error state (non-2xx such as the bare `-1`/403 of an expired nonce, a network
-error, a body without `success: true` and an `items` array) shows "The suggestions could not
-be loaded. Press Enter to search, or reload the page." and leaves no option to pick.
-
-**Keyboard and mouse.** ArrowDown/ArrowUp open the list (when options exist) and move the
-active option through all options, wrapping; Home/End are left to the text field. Enter with
-an active option that is not disabled leaves that post out (below); Enter otherwise (no active
-option, or a disabled one) is the native submit of the § 1 GET form. Escape closes the list and
-clears the active option (a second Escape clears the text, as browsers do for search fields).
-Tab and Shift+Tab move focus as usual and never write; leaving the field closes the list. A
-click (`mousedown`, so the field keeps focus) on an option that is not disabled leaves it out;
-on a disabled one does nothing.
-
-**Announcements.** Through core's `wp.a11y.speak()` (script `wp-a11y`, polite), with
-`sfxtheme` texts passed from PHP: "%d pages found." (`_n`, the count of posts in the list
-only), plus "More pages match; press Enter to see all." when `more`; "No page found."; the
-error text. Leaving out is announced by the page's notice after the reload.
-
-**The write.** The page renders one hidden form (`#sfx-llms-pick`) for the § 3 handler:
-`action`, `exclude=1`, `post_id`, `_wpnonce`, `sfx_llms_find`, `sfx_llms_find_page`,
-`sfx_llms_out_page`. On a pick the script sets `post_id` and `_wpnonce` from the item,
-`sfx_llms_find` to the field's current text and `sfx_llms_find_page` to 1 (the typed term may
-differ from the rendered view), keeps `sfx_llms_out_page`, and submits. The handler is § 3,
-unchanged; the redirect shows the notice and the typed term's results.
+**The write.** The picker sits in one form (`#sfx-llms-pick`) for the § 3 handler: `action`,
+`exclude=1`, `post_id`, `_wpnonce`, `sfx_llms_out_page`. On submit the script sets `post_id` and
+`_wpnonce` from the chosen entry; with nothing chosen, a left-out entry, or a list still
+loading, it sends nothing and moves focus to the list. The form ships `hidden` and the script
+shows it, so without JavaScript only the edit-screen checkbox is offered (the intro sentence
+below the picker names it).
 
 **Read endpoint** `wp_ajax_sfx_markdown_llms_find` (logged-in only, GET, no `nopriv`):
-`check_ajax_referer('sfx_markdown_llms_find')` (a bad nonce ends with `-1` and 403, which the
-script treats as the error state); `AccessControl::can_access_theme_settings()` and
-`current_user_can('manage_options')`, else `wp_send_json_error` 403; the term through
-`search_term()`; fewer than 2 characters → `items: [], more: false` without a query. Then
-`ExcludeField::search($term, 1)` (§ 1: listed types, both states, 20). A post the user may not
-change (`can_edit`) is dropped from the response, so the endpoint discloses nothing the user
-could not act on. Each item: `id`, `title` (plain text: `wp_strip_all_tags` of
-`get_the_title`, entities decoded; empty → "(no title)"), `details` (the § 2a line as plain
-text), `left_out` (bool), and for a listed post `nonce` = `wp_create_nonce(toggle_action($id,
-true))`. `more` is `true` when the search has a second page.
+`check_ajax_referer('sfx_markdown_llms_find')`; `AccessControl::can_access_theme_settings()` and
+`current_user_can('manage_options')`, else 403; `type` must be one of the listed types, else 400
+"Unknown content type."; the term through `ExcludeField::search_term()` (string only, unslashed,
+sanitized, 100 characters); fewer than 2 characters list the type, more search titles
+(`search_columns` = `['post_title']`, WP 6.2+; on 6.1 also content, accepted). The query:
+that type, `post_status` `any` (no trash, no auto-draft), both states, `post__not_in` =
+`LlmsTxt::index_ids()`, with Polylang `lang` = `''`, ordered by title then ID, at most 200
+(`ExcludeField::PICKER_LIMIT`, as the Redirects picker); `more` when there are more. A post the
+user may not change (`can_edit`) is dropped. Each item: `id`, `title` (plain text, empty →
+"(no title)"), `details` (§ 2a, plain text), `left_out`, and for a listed post `nonce` =
+`wp_create_nonce(toggle_action($id, true))`.
 
-**Assets.** `inc/Markdown/assets/llms-exclude.js` and `.css`, enqueued only on this settings
-page (its `add_submenu_page` hook suffix), the script depending on `wp-a11y`, configured by
-`wp_localize_script` (ajax URL, nonce, texts). The style follows DESIGN.md: white list with a
-1px `line` border, square corners, 13px text with the details line in ink-3 12px, the active
-option in `--wp-admin-theme-color` with white text (as core's tag suggestions), a disabled
-option in ink-3, no shadow beyond core's focus ring, at most ~16 rows tall with scrolling.
+**Texts** are the Redirects picker's ("Loading…", "Choose a result", "No results.", "The search
+failed. Try again.", "Only the first entries are shown — type in the search box to narrow them
+down.", "Search…"), plus "already left out".
 
 ### 2. "Include again" in the left-out list
 
@@ -145,12 +117,15 @@ status, meta `EXISTS`, posts index left out, `lang => ''` with Polylang) but bec
 `['date' => 'DESC', 'ID' => 'DESC']`, `paged` from `sfx_llms_out_page`, "Previous"/"Next"
 links. This replaces the 500-row cap and its "More pages are left out than are listed here."
 line, so every left-out post is on some page of the list. Each row gets "Include again".
+Since the second change of 2026-12-05 the list is a list table (`wp-list-table widefat fixed
+striped`, as the Redirects lists) with the columns Title | Address | Type and the button in a
+last column; an empty list is one row "No page is left out.".
 The intro sentence changes to "Leave a page out here or with the checkbox on its edit screen.
 Its Markdown version stays available." and the empty state to "No page is left out."
 
 ### 2a. A row
 
-Both lists render rows the same way, so the administrator can tell same-titled posts apart:
+The picker's entries and the list's rows show the same details, so the administrator can tell same-titled posts apart (in the list table, the path is the Address column and the rest the Type column):
 the title (or "(no title)"; in the left-out list linked to the edit screen as today), then in
 smaller text the post's path (`wp_make_link_relative(get_permalink())`, so `/ueber-uns/kontakt/`
 and `/team/kontakt/` differ, a draft shows `?page_id=<n>`), the post type's label, the status
@@ -185,14 +160,17 @@ no `nopriv` hook):
    submit is a success, and a real failure is caught. `save()` (the checkbox) is changed to call
    the same `set()` and ignores its result, as today.
 6. `wp_safe_redirect` to `admin_url('admin.php?page=sfx-markdown')` with `sfx_llms_done` =
-   `excluded`, `included` or `failed`, plus, when posted, `sfx_llms_find` (normalised by
-   `search_term()`, then `rawurlencode`d, because `add_query_arg` expects encoded values) and
-   `sfx_llms_find_page`, then `exit`.
+   `excluded`, `included` or `failed` and `sfx_llms_out_page` (the posted list page through
+   `page_number()`, default 1), each `rawurlencode`d because `add_query_arg` expects encoded
+   values, then `exit`. Both the picker form and every "Include again" form post the shown
+   `sfx_llms_out_page`. (Changed 2026-12-05, second change: the search state `sfx_llms_find`,
+   `sfx_llms_find_page` is gone with the GET search; authorization and the meta write are
+   unchanged.)
 
 Order matters: nothing is written before steps 1–4 pass. The action is absolute ("leave out"
 or "include", never "toggle"), so a repeated or stale submit only re-asserts the state of that
 one post; it cannot touch another post. Large lists and `max_input_vars` are irrelevant: each
-request has five fields.
+request has at most five fields (`action`, `post_id`, `exclude`, `_wpnonce`, `sfx_llms_out_page`).
 
 The settings page shows a success notice for `sfx_llms_done` = `excluded` ("The page is left
 out of llms.txt.") or `included` ("The page is no longer left out of llms.txt."); any other
@@ -208,7 +186,8 @@ and deliberately not exported (curation design D-decisions); unchanged.
 
 New strings use `sfxtheme` and get German translations in `languages/de_DE.po` (du-form, as
 the file), compiled to `de_DE.mo` with `msgfmt`; `languages/sfxtheme.pot` is left to the
-release script. German labels: "Seite weglassen", "Suchen", "Weglassen", "Wieder aufnehmen".
+release script. German labels: "Seite weglassen", "Seite", "Inhaltstyp", "Weglassen", "Wieder aufnehmen"; the
+picker texts are the Redirects picker's existing translations.
 
 ## Edge, error and concurrency paths
 
@@ -222,12 +201,21 @@ release script. German labels: "Seite weglassen", "Suchen", "Weglassen", "Wieder
 - An editor without `manage_options`: never reaches the page; a forged POST fails step 3.
 - An admin whom `SFX_THEME_ADMINS` does not cover: cannot open the page; a POST fails step 3.
   The edit-screen checkbox is still theirs (unchanged).
-- Search term with HTML, quotes, `&`, `+`, `#`: normalised once, echoed back only through
-  `esc_attr`, and rawurlencoded into the redirect and paging links, so it round-trips.
-- A paging parameter past the last page: the search shows an empty page with the "Previous"
-  link; the left-out list shows its last page with rows instead (so including the last row of a
-  later page lands on the page before), or "No page is left out." when none is (changed
-  2026-12-05 after Gate B cycle llexgb7r4t risk pass 3).
+- Search text with HTML, quotes, `&`, `+`, `#`: normalised once on the server; the entries go
+  into the page with `textContent` only.
+- A paging parameter past the last page: the left-out list shows its last page with rows instead
+  (so including the last row of a later page lands on the page before), or "No page is left
+  out." when none is (changed 2026-12-05 after Gate B cycle llexgb7r4t risk pass 3). The count
+  comes from page 1; when the last page then reads empty (the list shrank between the two reads,
+  or the read failed), page 1 is shown (Gate B cycle llexfu4k8m risk pass 3).
+- More than 200 posts of a type: the picker shows the first 200 by title with the "Only the
+  first entries are shown" hint; the search box narrows them. More than 200 posts of one type
+  whose titles all match the typed text (e.g. 201 posts titled "Kontakt"): the 201st cannot be
+  chosen here; the edit-screen checkbox leaves it out (accepted limit, D6).
+- An expired or rejected read (page open longer than the nonce lives, or logged out): the
+  picker shows "The search failed. Try again." and offers the search box, as the Redirects
+  picker does; a retry fails the same way until the page is reloaded. Accepted for parity
+  with the Redirects picker (D9, "baugleich"); the write itself still checks its own nonce.
 - Untitled posts: a title search cannot find them (WP 6.2+); they stay reachable with the
   edit-screen checkbox, and a left-out one appears in the left-out list as "(no title)" with
   its path (accepted limit, Gate A pass 1 finding 3).
@@ -237,7 +225,7 @@ release script. German labels: "Seite weglassen", "Suchen", "Weglassen", "Wieder
 ## Decisions
 
 - D1 ~~GET search with a results list instead of live suggestions (AJAX/REST)~~ — superseded
-  2026-12-05 by D7 (Daniel): the GET search stays only as the fallback and paging path (§ 1).
+  2026-12-05 by D7 (Daniel), and the GET search itself removed by D9 (second change).
 - D2 One admin-post action with an absolute direction bound into the nonce, instead of two
   actions or a toggle: a stale or replayed request cannot flip the state.
 - D3 The handler checks the page's gate (`SFX_THEME_ADMINS`) in addition to the checkbox's
@@ -245,7 +233,7 @@ release script. German labels: "Seite weglassen", "Suchen", "Weglassen", "Wieder
 - D4 Search covers the types `/llms.txt` lists (owner: "a post of a listed type"); "Include
   again" covers every offered type, so a post left out under an earlier type selection can
   still be taken back.
-- D7 Combobox with suggestions (amendment 2026-12-05, Daniel), written in plain JavaScript on
+- D7 ~~Combobox with suggestions~~ — superseded 2026-12-05 by D9 (Daniel). Was: (amendment 2026-12-05, Daniel), written in plain JavaScript on
   the WAI-ARIA combobox pattern with core's `wp-a11y` for announcements, not on
   `jquery-ui-autocomplete`: overriding its Tab selection, English live-region texts and
   disabled menu ARIA would cost more than the widget itself (Gate A cycle llexb3k8p5 pass 1).
@@ -257,9 +245,21 @@ release script. German labels: "Seite weglassen", "Suchen", "Weglassen", "Wieder
   messages (no German language file is shipped), jQuery and a release candidate, and weaker
   screen-reader support than § 1a requires. Reused instead: the Redirects picker's pattern
   (nonce-checked admin-ajax read, generation counter against stale answers). A shared
-  combobox for the Redirects picker is a follow-up in `todos.md`, not this change.
+  combobox for the Redirects picker is a follow-up in `todos.md`, not this change. Reversed by D9:
+  the Redirects picker itself is now the shared code.
+- D9 The Redirects target picker, shared, instead of the combobox (amendment 2026-12-05,
+  second change, Daniel: "Warum machst du es nicht baugleich?"). Its list and search logic and
+  its CSS move to `assets/{js,css}/backend/post-picker.*` and both pages use them; the
+  form-based search and its paging go, because the Redirects picker has none and the
+  edit-screen checkbox covers the case without JavaScript. Select2 stays with Custom Scripts
+  Manager (its multi-select over all posts is another job).
 - D6 Search shows both states and both lists page through all rows (Gate A pass 1 finding 1),
-  instead of caps: a capped list could hide a post that a write just changed.
+  instead of caps: a capped list could hide a post that a write just changed. Narrowed
+  2026-12-05 by D9: the left-out list still pages through all rows; the picker shows at most
+  200 entries per type and request, as the Redirects picker (Gate A cycle llexpk4m2q pass 1
+  finding 1). Typing a title narrows the list; a post that still falls outside the first 200
+  (more than 200 posts of one type with the same matching title) is left out or included with
+  the edit-screen checkbox, and a left-out one is always reachable through the paged list.
 - D5 Profile set by the implementing session without a question round (autonomous run,
   Daniel talks only to the orchestrator): risk standard (behaviour change, no named trigger),
   security standard (touches an authorization-checked write without changing what it permits).
@@ -270,26 +270,24 @@ release script. German labels: "Seite weglassen", "Suchen", "Weglassen", "Wieder
   handler writes for valid input in both directions; writes nothing for a bad nonce, a nonce
   for the other direction or another post, a missing capability (each gate), an unoffered
   type, a missing post, malformed input; a write whose state does not read back redirects with
-  `failed`, a repeated submit with `excluded`/`included`; `save()` still behaves as before; the
-  search term round-trips `&`, `+`, `#` and `'` into the redirect; the query arguments (listed
-  types, both states, `lang`, `search_columns`, paging, ordering) of both lists; the page escapes
-  the term, titles and paths, shows the buttons only where `can_edit` holds and the button that
-  matches the state, renders the three notices and the paging links.
-- Endpoint tests: bad or missing nonce, no theme-settings access, no `manage_options` → 403
-  and no items; short term → empty; items carry plain-text title/details, `left_out`, a nonce
-  only for listed posts, and no post the user cannot edit; `more` from the page count.
+  `failed`; `save()` still behaves as before; the picker query (one listed type, both states,
+  `lang`, `search_columns` with a term, ordering, 200, `more`) and the left-out list query and
+  paging, including the last-page fallback and its race; the page escapes titles and paths,
+  renders the picker's controls with listed types only, the list table, the buttons only where
+  `can_edit` holds, the three notices, and enqueues the shared picker assets first.
+- Endpoint tests: bad or missing nonce, no theme-settings access, no `manage_options` → 403;
+  a missing, unlisted or non-string type → 400 without a query; a short term lists the type;
+  items carry plain-text title/details, `left_out`, a nonce only for listed posts, and no post
+  the user cannot edit; `more` from the page count.
+- Script tests: `tests/markdown-llms-exclude-picker-test.mjs` (list at once, left-out entries
+  marked and disabled, only a chosen entry is sent with its own nonce, type change, stale
+  answers) and `tests/redirects-picker-test.mjs` (the shared list and search behaviour, now
+  through `post-picker.js`).
 - Battery: `./quality.sh`.
-- Browser run of the combobox (real Chrome, Playwright, German admin): suggestions after
-  typing; ArrowDown + Enter leaves the post out and returns to the typed term; Tab with an
-  active option writes nothing; an already-left-out option cannot be picked (Enter on it runs
-  the GET search); typing a new term while a slow response for the old one is pending, then
-  Enter, writes nothing from the old term (route delay); an expired nonce (route answering
-  `-1`/403) shows the error text and Enter still runs the GET search; the accessibility tree
-  shows combobox, listbox, options with details, `aria-activedescendant` following the arrows;
-  the announcements are German and count only posts.
-- Browser run on the local DDEV demo site (AC-7): type in the combobox, see suggestions,
-  pick with the keyboard, leave out, see the page gone from
-  `/llms.txt` and the checkbox ticked on its edit screen, include again, see it back.
+- Browser run on the local DDEV demo site (AC-7): full-page screenshots of the Markdown page
+  (empty list, picker open with an already-left-out entry, list with entries) and of the
+  Redirects picker for comparison; a real pick with "Leave out" lands in the list with the
+  success notice; "Include again" takes it back.
 
 ## Sources and impact boundary
 
@@ -308,7 +306,12 @@ to be encoded appropriately with urlencode() or rawurlencode()"); `wp-includes/m
 ariaLive)` (polite by default) and `wp-includes/script-loader.php` (handle `wp-a11y`);
 `wp-admin/js/tags-suggest.js` and jQuery UI 1.14.2 `autocomplete.js` (read for D7, not used).
 Polylang 3.9.2 `src/api.php` `pll_get_post_language($post_id, $field)` (the language
-object's prop, or `false`/`null` without a language). Floor: the theme declares WP 6.1;
+object's prop, or `false`/`null` without a language). Second change (2026-12-05): no Context7 lookup was run for it; the query contract was read in the
+installed source (WordPress 7.1.5, `wp-includes/class-wp-query.php`): `search_columns` since 6.2
+(defaults to title, excerpt and content when empty), `max_num_pages` = `ceil(found_posts /
+posts_per_page)`, so `more` = more than one page of 200 (inference for the 6.1 floor: the
+argument is ignored there, as stated). Floor: the theme declares WP 6.1;
 `search_columns` degrades as stated in § 1; `wp-a11y` exists since WP 4.2.
-Impact: the Markdown settings page, `ExcludeField`, two new asset files; no front-end change
+Impact: the Markdown settings page, `ExcludeField`, its two asset files, the Redirects page's
+assets (now on the shared picker), two new shared backend asset files; no front-end change
 (`LlmsTxt` reads the same meta).
