@@ -343,6 +343,15 @@ namespace SFX\Markdown {
     $html = render();
     has($html, 'No page is left out.', '9a2: empty list said once');
     assert_true(!str_contains($html, 'sfx_llms_out_page=1"'), '9a2: no pager on an empty list');
+    // The list shrinks between the count on page 1 and the read of the last page (risk pass 3, Gate B llexfu4k8m):
+    // page 1's rows stay instead of "nothing left out".
+    $_GET = ['sfx_llms_out_page' => '3'];
+    $GLOBALS['excluded_pages'] = 2;
+    $GLOBALS['excluded_by_page'] = [3 => [], 1 => [$post(3, 'Imprint')], 2 => []];
+    $html = render();
+    has($html, 'Imprint', '9a2 race: page 1 rows kept');
+    hasnt($html, 'No page is left out.', '9a2 race: no claim that nothing is left out');
+    has($html, 'name="sfx_llms_out_page" value="1" />', '9a2 race: buttons carry page 1');
     $GLOBALS['excluded_by_page'] = [];
 
     // 9b. Search results: both states, the matching button, the state shown.

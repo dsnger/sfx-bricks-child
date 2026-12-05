@@ -87,10 +87,14 @@ class AdminPage
             // Past the end, e.g. the last row of this page was just included again: show the last page with rows.
             // WordPress counts no pages for an empty page, so the count comes from page 1.
             [$excluded, $excluded_pages] = ExcludeField::excluded_posts(1);
+            $view['sfx_llms_out_page'] = 1;
             if ($excluded_pages > 1) {
-                [$excluded, $excluded_pages] = ExcludeField::excluded_posts($excluded_pages);
+                [$last, $last_pages] = ExcludeField::excluded_posts($excluded_pages);
+                if ($last !== []) { // empty when the list shrank between the two reads: page 1 stays
+                    $view['sfx_llms_out_page'] = $excluded_pages;
+                    [$excluded, $excluded_pages] = [$last, $last_pages];
+                }
             }
-            $view['sfx_llms_out_page'] = max(1, $excluded_pages);
         }
         $done = $_GET['sfx_llms_done'] ?? '';
         ?>
