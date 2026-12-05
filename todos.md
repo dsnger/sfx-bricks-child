@@ -8,10 +8,10 @@ references an entry here must still be able to find it.
 
 ## Now
 
-- [ ] **llms.txt exclusion from the settings page** — story
+- [x] **llms.txt exclusion from the settings page** — story
       [2026-12-05](docs/superpowers/stories/2026-12-05-llms-txt-exclude-from-settings-page-story.md),
       spec [2026-12-05](docs/superpowers/specs/2026-12-05-llms-txt-exclude-from-settings-page-design.md);
-      building on `dsnger/llms-exclude-ui`.
+      PR #118 (combobox, include again), unreleased.
 - [ ] **llms.txt settings-page follow-ups (Gate B cycle llexgb7r4t risk pass 3, MINOR, accepted, not
       repaired at the cap)** — (1) the "Leave a page out" combobox reacts to ArrowUp/Down/Enter during
       IME composition (`inc/Markdown/assets/llms-exclude.js`): ignore keys while `event.isComposing`,
