@@ -41,3 +41,8 @@
 .sfx-llms-out .row-actions form {
 	display: inline;
 }
+
+/* Keyboard: a focused "Include again" is shown, as core's common.js does for .has-row-actions. */
+.sfx-llms-out tr:focus-within .row-actions {
+	position: static;
+}

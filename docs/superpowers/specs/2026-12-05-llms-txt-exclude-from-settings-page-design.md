@@ -101,9 +101,10 @@ module-to-module edge (AGENTS.md § Architecture).
 **The write.** The picker sits in one form (`#sfx-llms-pick`) for the § 3 handler: `action`,
 `exclude=1`, `post_id`, `_wpnonce`, `sfx_llms_out_page`. On submit the script sets `post_id` and
 `_wpnonce` from the chosen entry; with nothing chosen, a left-out entry, or a list still
-loading, it sends nothing and moves focus to the list. The form ships `hidden` and the script
-shows it, so without JavaScript only the edit-screen checkbox is offered (the intro sentence
-below the picker names it).
+loading, it sends nothing and moves focus to the list. The form and its note are always
+rendered; the controls (`#sfx-llms-pick-controls`) and the button line (`#sfx-llms-pick-submit`)
+ship `hidden` and the script shows them, so without JavaScript only the note remains, which
+names the edit-screen checkbox.
 
 **Read endpoint** `wp_ajax_sfx_markdown_llms_find` (logged-in only, GET, no `nopriv`):
 `check_ajax_referer('sfx_markdown_llms_find')`; `AccessControl::can_access_theme_settings()` and
@@ -131,8 +132,10 @@ links. This replaces the 500-row cap and its "More pages are left out than are l
 line, so every left-out post is on some page of the list. Each row gets "Include again".
 Since the second change of 2026-12-05 the list is a list table (`wp-list-table widefat fixed
 striped`, as the Redirects lists) with the columns Title | Address | Type and "Include again"
-as a row action under the title (a POST button styled as a link, shown on hover and focus as
-WordPress row actions are); an empty list is one row "No page is left out.".
+as a row action under the title (a POST button styled as a link, shown on hover and on
+keyboard focus: the table carries core's `table-view-list`, the cell `has-row-actions`, plus a
+`:focus-within` rule; no `column-primary`, so below 782px address and type stay visible instead
+of folding behind a toggle this table does not have); an empty list is one row "No page is left out.".
 The intro sentence changes to "Leave a page out here or with the checkbox on its edit screen.
 Its Markdown version stays available." and the empty state to "No page is left out."
 

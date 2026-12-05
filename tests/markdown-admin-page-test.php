@@ -297,8 +297,8 @@ namespace SFX\Markdown {
     $GLOBALS['excluded'] = [$post(3, 'Imprint <i>'), $post(4, '', 'draft')];
     $GLOBALS['tr'] = ['(no title)' => '(no <title>)'];
     $html = render();
-    has($html, '<table class="wp-list-table widefat fixed striped sfx-llms-out">', '8: a list table');
-    has($html, '<td class="column-title column-primary"><strong><a class="row-title" href="https://site.test/wp-admin/post.php?post=3&amp;action=edit">Imprint &lt;i&gt;</a></strong>', '8: title linked, path and type in their columns, escaped');
+    has($html, '<table class="wp-list-table widefat fixed striped table-view-list sfx-llms-out">', '8: a list table');
+    has($html, '<td class="column-title has-row-actions"><strong><a class="row-title" href="https://site.test/wp-admin/post.php?post=3&amp;action=edit">Imprint &lt;i&gt;</a></strong>', '8: title linked, path and type in their columns, escaped');
     has($html, '(no &lt;title&gt;)', '8: untitled post, translated and escaped');
     has($html, '<td class="column-type">Pages · Draft &lt;x&gt;</td>', '8: status when not published, escaped');
     has($html, 'name="action" value="sfx_markdown_llms_exclude"', '8: posts to the action');

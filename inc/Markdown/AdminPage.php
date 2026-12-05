@@ -197,7 +197,7 @@ class AdminPage
                         <?php endif; ?>
 
                         <h2 class="sfx-section-title"><?php esc_html_e('Left out of llms.txt', 'sfxtheme'); ?></h2>
-                        <table class="wp-list-table widefat fixed striped sfx-llms-out">
+                        <table class="wp-list-table widefat fixed striped table-view-list sfx-llms-out">
                             <thead>
                                 <tr>
                                     <th scope="col" class="column-title"><?php esc_html_e('Title', 'sfxtheme'); ?></th>
@@ -274,7 +274,8 @@ class AdminPage
         $title = get_the_title($p);
         $title = $title !== '' ? $title : __('(no title)', 'sfxtheme');
         $details = ExcludeField::detail_parts($p);
-        echo '<tr><td class="column-title column-primary"><strong><a class="row-title" href="' . esc_url((string) get_edit_post_link($p)) . '">' . esc_html($title) . '</a></strong>';
+        // No column-primary: below 782px core would hide address and type behind a toggle this hand-built table lacks.
+        echo '<tr><td class="column-title has-row-actions"><strong><a class="row-title" href="' . esc_url((string) get_edit_post_link($p)) . '">' . esc_html($title) . '</a></strong>';
         if (ExcludeField::can_edit($p->ID)) {
             // A POST, not a link: the write path takes only POST (spec § 3).
             echo '<div class="row-actions"><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
