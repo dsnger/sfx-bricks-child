@@ -2,8 +2,8 @@
  * llms.txt "Leave a page out" (spec § 1a, amended 2026-12-05): the shared post picker
  * (assets/js/backend/post-picker.js), built like the Redirects target picker.
  *
- * The form ships hidden and is shown here, so without JavaScript only the checkbox on the
- * edit screen is offered. Choosing a type lists its entries at once; already left-out
+ * The controls ship hidden and are shown here, so without JavaScript only the note about the
+ * checkbox on the edit screen remains. Choosing a type lists its entries at once; already left-out
  * entries are listed but cannot be chosen. "Leave out" posts the chosen entry with its own
  * nonce, the same one-post write as the buttons in the list.
  */
@@ -12,7 +12,9 @@
 
 	var cfg = window.sfxLlmsExclude;
 	var form = document.getElementById('sfx-llms-pick');
-	if (!cfg || !form || typeof window.sfxPostPicker !== 'function') {
+	var controls = document.getElementById('sfx-llms-pick-controls');
+	var submit = document.getElementById('sfx-llms-pick-submit');
+	if (!cfg || !form || !controls || !submit || typeof window.sfxPostPicker !== 'function') {
 		return;
 	}
 
@@ -59,6 +61,7 @@
 		form.elements._wpnonce.value = nonces[id];
 	});
 
-	form.hidden = false;
+	controls.hidden = false;
+	submit.hidden = false;
 	list.load();
 }());

@@ -76,7 +76,19 @@ in one row of a `form-table` (label "Page", as the page's other rows):
 - a search box (`Search…`) below them that appears, as on the Redirects page, when the list has
   more than 20 entries, was cut, or failed to load; typing narrows the list by title (300 ms
   debounce, Enter searches at once and never submits);
-- a button "Leave out" that posts the chosen entry through § 3.
+- a button "Leave out" on its own line in the field column, below them, that posts the chosen
+  entry through § 3;
+- the note "Leave a page out here or with the checkbox on its edit screen. …" as the row's
+  `p.description` under the field.
+
+Layout (orchestrator review of the screenshots, 2026-12-05): the row's label and field columns
+line up with the settings rows above (`table-layout: fixed`, label column 200px, as core's
+`form-table`); type and entry select share one line, the entry select taking the rest of the
+field and cutting long entries (the open list shows them whole); the type select has the
+Redirects picker's minimum width (`.sfx-picker-type`, 10em). "Leave out" sits below rather than
+beside them because beside two selects the half-width card left the entry list about 130px wide.
+The heading "Leave a page out" stays, like "Left out of llms.txt" and "Addresses for this site",
+because the row has its own form and cannot join the settings form's table.
 
 **Shared code.** The list, search and stale-answer logic of the Redirects picker moves into
 `assets/js/backend/post-picker.js` (`window.sfxPostPicker`), and the form-row and picker CSS into
@@ -118,8 +130,9 @@ status, meta `EXISTS`, posts index left out, `lang => ''` with Polylang) but bec
 links. This replaces the 500-row cap and its "More pages are left out than are listed here."
 line, so every left-out post is on some page of the list. Each row gets "Include again".
 Since the second change of 2026-12-05 the list is a list table (`wp-list-table widefat fixed
-striped`, as the Redirects lists) with the columns Title | Address | Type and the button in a
-last column; an empty list is one row "No page is left out.".
+striped`, as the Redirects lists) with the columns Title | Address | Type and "Include again"
+as a row action under the title (a POST button styled as a link, shown on hover and focus as
+WordPress row actions are); an empty list is one row "No page is left out.".
 The intro sentence changes to "Leave a page out here or with the checkbox on its edit screen.
 Its Markdown version stays available." and the empty state to "No page is left out."
 

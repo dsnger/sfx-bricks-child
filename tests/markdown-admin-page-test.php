@@ -288,7 +288,7 @@ namespace SFX\Markdown {
     has($html, 'Leave a page out here or with the checkbox on its edit screen. Its Markdown version stays available.', '7: note');
     assert_true(strpos($html, 'Left out of llms.txt') > strpos($html, '</form>'), '7: section below the form');
     has($html, 'Leave a page out</h2>', '7: picker section');
-    has($html, '<tr class="no-items"><td colspan="4">No page is left out.</td></tr>', '7: none text inside the table');
+    has($html, '<tr class="no-items"><td colspan="3">No page is left out.</td></tr>', '7: none text inside the table');
     hasnt($html, 'Page 1 of', '7: no pager for one page');
     hasnt($html, 'notice-success', '7: no notice');
 
@@ -298,13 +298,14 @@ namespace SFX\Markdown {
     $GLOBALS['tr'] = ['(no title)' => '(no <title>)'];
     $html = render();
     has($html, '<table class="wp-list-table widefat fixed striped sfx-llms-out">', '8: a list table');
-    has($html, '<td class="column-title"><a href="https://site.test/wp-admin/post.php?post=3&amp;action=edit">Imprint &lt;i&gt;</a></td><td class="column-address"><code>/Imprint &lt;i&gt;/</code></td><td class="column-type">Pages</td>', '8: title linked, path and type in their columns, escaped');
+    has($html, '<td class="column-title column-primary"><strong><a class="row-title" href="https://site.test/wp-admin/post.php?post=3&amp;action=edit">Imprint &lt;i&gt;</a></strong>', '8: title linked, path and type in their columns, escaped');
     has($html, '(no &lt;title&gt;)', '8: untitled post, translated and escaped');
     has($html, '<td class="column-type">Pages · Draft &lt;x&gt;</td>', '8: status when not published, escaped');
     has($html, 'name="action" value="sfx_markdown_llms_exclude"', '8: posts to the action');
     has($html, 'name="post_id" value="3" /><input type="hidden" name="exclude" value="0" />', '8: include again for post 3');
     has($html, 'value="nonce-for:sfx_markdown_llms_exclude_0_3"', '8: nonce bound to direction and post');
-    has($html, 'aria-label="Include again: Imprint &lt;i&gt;">Include again</button>', '8: button labelled with the title');
+    has($html, '<button type="submit" class="button-link" aria-label="Include again: Imprint &lt;i&gt;">Include again</button></form></div></td><td class="column-address"><code>/Imprint &lt;i&gt;/</code></td><td class="column-type">Pages</td>', '8: row action under the title, labelled with it; path and type in their columns');
+    has($html, '<div class="row-actions"><form method="post"', '8: include again is a row action');
     hasnt($html, 'No page is left out', '8: no none text');
     $GLOBALS['cannot'] = [3];
     $html = render();
@@ -378,15 +379,18 @@ namespace SFX\Markdown {
     $html = render();
     $GLOBALS['excluded_by_page'] = [];
     $GLOBALS['excluded_pages'] = 1;
-    has($html, '<form id="sfx-llms-pick" class="sfx-rf" method="post" action="https://site.test/wp-admin/admin-post.php" hidden>', '9d: pick form, shown by the script');
+    has($html, '<form id="sfx-llms-pick" class="sfx-rf" method="post" action="https://site.test/wp-admin/admin-post.php">', '9d: pick form');
     has($html, 'name="action" value="sfx_markdown_llms_exclude" />', '9d: pick form posts to the one-post action');
     has($html, 'name="sfx_llms_out_page" value="2" />', '9d: pick form keeps the list page');
     has($html, '<label for="sfx-llms-pick-results">Page</label>', '9d: the row label names the result list');
-    has($html, '<select id="sfx-llms-pick-type">', '9d: type select');
+    has($html, '<div id="sfx-llms-pick-controls" class="sfx-rf-inline" hidden>', '9d: controls shown by the script');
+    has($html, '<select id="sfx-llms-pick-type" class="sfx-picker-type">', '9d: type select');
+    assert_true(strpos($html, 'Leave a page out here or with the checkbox') > strpos($html, 'id="sfx-llms-pick-filter"') && strpos($html, 'Leave a page out here or with the checkbox') < strpos($html, '</td>', strpos($html, 'id="sfx-llms-pick-filter"')), '9d: the note sits under the field, in its cell');
     has($html, '<option value="page">Pages</option>', '9d: a listed type offered');
     hasnt($html, '<option value="post">', '9d: a type not listed is not offered');
     has($html, '<select id="sfx-llms-pick-results" class="sfx-picker-results"></select>', '9d: result select');
     has($html, '<div id="sfx-llms-pick-filter" class="sfx-rf-inline" hidden>', '9d: search box hidden until the list is long');
+    has($html, '<div id="sfx-llms-pick-submit" class="sfx-rf-inline" hidden>', '9d: leave out on its own line, shown by the script');
     has($html, '<button type="submit" class="button">Leave out</button>', '9d: leave out button');
     AdminPage::enqueue_assets('toplevel_page_other');
     assert_true($GLOBALS['enqueued'] === [], '9d: nothing on another page');

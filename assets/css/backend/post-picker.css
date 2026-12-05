@@ -60,6 +60,10 @@
 	max-width: 100%;
 }
 
+.sfx-rf .sfx-picker-type {
+	min-width: 10em;
+}
+
 .sfx-rf .sfx-picker-results {
 	min-width: min(18em, 100%);
 }

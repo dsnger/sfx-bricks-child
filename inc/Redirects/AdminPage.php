@@ -1071,7 +1071,7 @@ final class AdminPage
                                 <?php // Shown by the script: without JavaScript the target is a plain text field. ?>
                                 <span id="sfx-redirects-picker" hidden>
                                     <label for="sfx-redirects-picker-type" class="screen-reader-text"><?php esc_html_e('Target type', 'sfxtheme'); ?></label>
-                                    <select id="sfx-redirects-picker-type">
+                                    <select id="sfx-redirects-picker-type" class="sfx-picker-type">
                                         <option value=""><?php esc_html_e('Custom URL', 'sfxtheme'); ?></option>
                                         <?php foreach (self::picker_post_types() as $name => $label) : ?>
                                             <option value="<?php echo esc_attr($name); ?>"><?php echo esc_html($label); ?></option>

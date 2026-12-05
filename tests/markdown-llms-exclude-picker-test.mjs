@@ -45,9 +45,10 @@ class El {
 }
 
 function setup() {
-  const ids = ['sfx-llms-pick', 'sfx-llms-pick-type', 'sfx-llms-pick-results', 'sfx-llms-pick-filter', 'sfx-llms-pick-q'];
+  const ids = ['sfx-llms-pick', 'sfx-llms-pick-controls', 'sfx-llms-pick-submit', 'sfx-llms-pick-type', 'sfx-llms-pick-results', 'sfx-llms-pick-filter', 'sfx-llms-pick-q'];
   const els = Object.fromEntries(ids.map((id) => [id, new El(id)]));
-  els['sfx-llms-pick'].hidden = true;
+  els['sfx-llms-pick-controls'].hidden = true;
+  els['sfx-llms-pick-submit'].hidden = true;
   els['sfx-llms-pick-filter'].hidden = true;
   els['sfx-llms-pick-type'].value = 'page';
   const form = els['sfx-llms-pick'];
@@ -79,8 +80,9 @@ const item = (id, title, extra = {}) => ({ id, title, details: `/p${id}/ · Page
 
 // The form is shown and the first type's entries load at once, without typing.
 {
-  const { form, results, pending } = setup();
-  assert.equal(form.hidden, false, 'the script shows the picker');
+  const { els, results, pending } = setup();
+  assert.equal(els['sfx-llms-pick-controls'].hidden, false, 'the script shows the picker controls');
+  assert.equal(els['sfx-llms-pick-submit'].hidden, false, 'and the Leave out button');
   assert.equal(pending.length, 1, 'the list loads on page load');
   assert.match(pending[0].url, /action=sfx_markdown_llms_find/);
   assert.match(pending[0].url, /type=page/);

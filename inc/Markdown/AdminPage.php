@@ -157,20 +157,20 @@ class AdminPage
                         <?php if ($o['post_types'] === []) : ?>
                             <p><?php esc_html_e('No post type is listed in llms.txt.', 'sfxtheme'); ?></p>
                         <?php else : ?>
-                            <?php // The same picker as the Redirects target (spec § 1a); shown by the script, so without JavaScript only the checkbox on the edit screen is offered. ?>
-                            <form id="sfx-llms-pick" class="sfx-rf" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" hidden>
+                            <?php // The same picker as the Redirects target (spec § 1); its controls are shown by the script, so without JavaScript only the note below them remains. ?>
+                            <form id="sfx-llms-pick" class="sfx-rf" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                                 <input type="hidden" name="action" value="<?php echo esc_attr(ExcludeField::TOGGLE); ?>" />
                                 <input type="hidden" name="exclude" value="1" />
                                 <input type="hidden" name="post_id" value="" />
                                 <input type="hidden" name="_wpnonce" value="" />
                                 <input type="hidden" name="sfx_llms_out_page" value="<?php echo esc_attr((string) $view['sfx_llms_out_page']); ?>" />
-                                <table class="form-table" role="presentation">
+                                <table class="form-table sfx-llms-pick-table" role="presentation">
                                     <tr>
                                         <th scope="row"><label for="sfx-llms-pick-results"><?php esc_html_e('Page', 'sfxtheme'); ?></label></th>
                                         <td>
-                                            <div class="sfx-rf-inline">
+                                            <div id="sfx-llms-pick-controls" class="sfx-rf-inline" hidden>
                                                 <label for="sfx-llms-pick-type" class="screen-reader-text"><?php esc_html_e('Post type', 'sfxtheme'); ?></label>
-                                                <select id="sfx-llms-pick-type">
+                                                <select id="sfx-llms-pick-type" class="sfx-picker-type">
                                                     <?php foreach (Settings::offered_post_types() as $type => $label) {
                                                         if (in_array($type, $o['post_types'], true)) {
                                                             echo '<option value="' . esc_attr($type) . '">' . esc_html($label) . '</option>';
@@ -180,18 +180,21 @@ class AdminPage
                                                 <span class="sfx-picker-search">
                                                     <select id="sfx-llms-pick-results" class="sfx-picker-results"></select>
                                                 </span>
-                                                <button type="submit" class="button"><?php echo esc_html_x('Leave out', 'llms.txt button', 'sfxtheme'); ?></button>
                                             </div>
                                             <div id="sfx-llms-pick-filter" class="sfx-rf-inline" hidden>
                                                 <label for="sfx-llms-pick-q" class="screen-reader-text"><?php esc_html_e('Search', 'sfxtheme'); ?></label>
                                                 <input type="search" id="sfx-llms-pick-q" class="regular-text" maxlength="100" autocomplete="off" placeholder="<?php esc_attr_e('Search…', 'sfxtheme'); ?>" />
                                             </div>
+                                            <?php // On its own line in the field column: beside two selects the half-width card leaves the entry list too narrow. ?>
+                                            <div id="sfx-llms-pick-submit" class="sfx-rf-inline" hidden>
+                                                <button type="submit" class="button"><?php echo esc_html_x('Leave out', 'llms.txt button', 'sfxtheme'); ?></button>
+                                            </div>
+                                            <p class="description"><?php esc_html_e('Leave a page out here or with the checkbox on its edit screen. Its Markdown version stays available.', 'sfxtheme'); ?></p>
                                         </td>
                                     </tr>
                                 </table>
                             </form>
                         <?php endif; ?>
-                        <p class="description"><?php esc_html_e('Leave a page out here or with the checkbox on its edit screen. Its Markdown version stays available.', 'sfxtheme'); ?></p>
 
                         <h2 class="sfx-section-title"><?php esc_html_e('Left out of llms.txt', 'sfxtheme'); ?></h2>
                         <table class="wp-list-table widefat fixed striped sfx-llms-out">
@@ -200,12 +203,11 @@ class AdminPage
                                     <th scope="col" class="column-title"><?php esc_html_e('Title', 'sfxtheme'); ?></th>
                                     <th scope="col" class="column-address"><?php esc_html_e('Address', 'sfxtheme'); ?></th>
                                     <th scope="col" class="column-type"><?php esc_html_e('Type', 'sfxtheme'); ?></th>
-                                    <th scope="col" class="column-action"><span class="screen-reader-text"><?php esc_html_e('Action', 'sfxtheme'); ?></span></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <?php if ($excluded === []) : ?>
-                                    <tr class="no-items"><td colspan="4"><?php esc_html_e('No page is left out.', 'sfxtheme'); ?></td></tr>
+                                    <tr class="no-items"><td colspan="3"><?php esc_html_e('No page is left out.', 'sfxtheme'); ?></td></tr>
                                 <?php else : foreach ($excluded as $p) {
                                     self::row($p, $view);
                                 } endif; ?>
@@ -266,17 +268,16 @@ class AdminPage
         return add_query_arg(array_map(static fn($v): string => rawurlencode((string) $v), $args), admin_url('admin.php'));
     }
 
-    /** One left-out post as a table row (spec § 2a), with "Include again" for a user who may change it. */
+    /** One left-out post as a table row (spec § 2a), with the row action "Include again" for a user who may change it. */
     private static function row(\WP_Post $p, array $view): void
     {
         $title = get_the_title($p);
         $title = $title !== '' ? $title : __('(no title)', 'sfxtheme');
         $details = ExcludeField::detail_parts($p);
-        echo '<tr><td class="column-title"><a href="' . esc_url((string) get_edit_post_link($p)) . '">' . esc_html($title) . '</a></td>';
-        echo '<td class="column-address"><code>' . esc_html((string) array_shift($details)) . '</code></td>';
-        echo '<td class="column-type">' . esc_html(implode(' · ', $details)) . '</td><td class="column-action">';
+        echo '<tr><td class="column-title column-primary"><strong><a class="row-title" href="' . esc_url((string) get_edit_post_link($p)) . '">' . esc_html($title) . '</a></strong>';
         if (ExcludeField::can_edit($p->ID)) {
-            echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+            // A POST, not a link: the write path takes only POST (spec § 3).
+            echo '<div class="row-actions"><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
             echo '<input type="hidden" name="action" value="' . esc_attr(ExcludeField::TOGGLE) . '" />';
             echo '<input type="hidden" name="post_id" value="' . esc_attr((string) $p->ID) . '" />';
             echo '<input type="hidden" name="exclude" value="0" />';
@@ -285,10 +286,11 @@ class AdminPage
             }
             wp_nonce_field(ExcludeField::toggle_action($p->ID, false), '_wpnonce', false);
             /* translators: %s: page title */
-            echo '<button type="submit" class="button" aria-label="' . esc_attr(sprintf(__('Include again: %s', 'sfxtheme'), $title)) . '">'
-                . esc_html__('Include again', 'sfxtheme') . '</button></form>';
+            echo '<button type="submit" class="button-link" aria-label="' . esc_attr(sprintf(__('Include again: %s', 'sfxtheme'), $title)) . '">'
+                . esc_html__('Include again', 'sfxtheme') . '</button></form></div>';
         }
-        echo '</td></tr>';
+        echo '</td><td class="column-address"><code>' . esc_html((string) array_shift($details)) . '</code></td>';
+        echo '<td class="column-type">' . esc_html(implode(' · ', $details)) . '</td></tr>';
     }
 
     /** Previous/next links for one list; $key is that list's page parameter. */
