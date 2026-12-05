@@ -177,9 +177,12 @@
 		return true;
 	}
 
-	input.addEventListener('input', function () {
+	// While an input method composes (e.g. Japanese, Chinese), nothing is suggested and no key picks.
+	var composing = false;
+
+	function suggest() {
 		reset();
-		if (input.value.trim().length < 2) {
+		if (composing || input.value.trim().length < 2) {
 			return;
 		}
 		var id = generation;
@@ -188,9 +191,22 @@
 				load();
 			}
 		}, 300);
+	}
+
+	input.addEventListener('input', suggest);
+	input.addEventListener('compositionstart', function () {
+		composing = true;
+		reset();
+	});
+	input.addEventListener('compositionend', function () {
+		composing = false;
+		suggest();
 	});
 
 	input.addEventListener('keydown', function (event) {
+		if (composing || event.isComposing || event.keyCode === 229) {
+			return;
+		}
 		var count = items.length;
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			if (count === 0) {

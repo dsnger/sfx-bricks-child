@@ -66,17 +66,25 @@ final class ExcludeField
         self::set($post_id, ($_POST[self::FIELD] ?? null) === '1');
     }
 
-    /** The one write of the flag, for the checkbox and the settings page. True when the requested state reads back. */
+    /**
+     * The one write of the flag, for the checkbox and the settings page. True when the requested state reads back
+     * from the database: the write functions also return false for an unchanged value, and get_post_meta() answers
+     * '' for a failed read too, so a failed include could not be told from a done one.
+     */
     public static function set(int $post_id, bool $exclude): bool
     {
+        global $wpdb;
         if ($exclude) {
-            update_post_meta($post_id, self::META, '1'); // false also for an unchanged value, hence the read-back
+            update_post_meta($post_id, self::META, '1');
         } else {
             delete_post_meta($post_id, self::META);
         }
-        $now = get_post_meta($post_id, self::META, true);
+        $values = $wpdb->get_col($wpdb->prepare("SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id = %d AND meta_key = %s", $post_id, self::META));
+        if (!is_array($values) || $wpdb->last_error !== '') {
+            return false;
+        }
 
-        return $exclude ? $now === '1' : $now === '';
+        return $exclude ? $values !== [] && array_diff($values, ['1']) === [] : $values === [];
     }
 
     /** Nonce action of one button: the direction and the post are bound in, so it cannot act on another post or flip the state. */

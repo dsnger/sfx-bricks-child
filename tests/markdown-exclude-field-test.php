@@ -48,6 +48,17 @@ function wp_unslash($v) { return is_string($v) ? stripslashes($v) : $v; }
 function update_post_meta($id, $key, $value) { if (($GLOBALS['test_fail_write'] ?? false) || ($GLOBALS['test_meta'][$id][$key] ?? null) === $value) { return false; } $GLOBALS['test_meta'][$id][$key] = $value; return true; }
 function delete_post_meta($id, $key) { if (($GLOBALS['test_fail_write'] ?? false) || !isset($GLOBALS['test_meta'][$id][$key])) { return false; } unset($GLOBALS['test_meta'][$id][$key]); return true; }
 function get_post_meta($id, $key, $single = false) { return $GLOBALS['test_meta'][$id][$key] ?? ''; }
+// The read-back in ExcludeField::set(): reads test_meta, or fails like wpdb (empty result, last_error set).
+$wpdb = new class {
+    public string $postmeta = 'wp_postmeta';
+    public string $last_error = '';
+    public function prepare($q, ...$a) { return [$q, $a]; }
+    public function get_col($q) {
+        $this->last_error = ($GLOBALS['test_fail_read'] ?? false) ? 'read failed' : '';
+        [$id, $key] = $q[1];
+        return $this->last_error === '' && isset($GLOBALS['test_meta'][$id][$key]) ? [$GLOBALS['test_meta'][$id][$key]] : [];
+    }
+};
 function wp_is_post_autosave($id) { return $GLOBALS['test_autosave'] ?? false; }
 function wp_is_post_revision($id) { return $GLOBALS['test_revision'] ?? false; }
 function add_action($hook, $cb, $priority = 10, $args = 1) { $GLOBALS['test_hooks'][] = [$hook, $cb, $priority, $args]; return true; }
@@ -302,6 +313,15 @@ $test_nonce_action = 'sfx_markdown_llms_exclude_0_5';
 assert_same($base . '&sfx_llms_done=failed&sfx_llms_out_page=1', toggle(['post_id' => '5', 'exclude' => '0', '_wpnonce' => 'good']), '11b: failed include');
 assert_same('1', flag(), '11b: flag kept');
 $test_fail_write = false;
+unset($test_meta[5][META]);
+// A failed delete whose read-back also fails is a failure, not "already absent" (Gate B llexgb7r4t risk 3).
+$test_meta[5][META] = '1';
+$test_fail_write = $test_fail_read = true;
+assert_same($base . '&sfx_llms_done=failed&sfx_llms_out_page=1', toggle(['post_id' => '5', 'exclude' => '0', '_wpnonce' => 'good']), '11b: failed include with failed read-back');
+assert_same('1', flag(), '11b: flag kept after failed read-back');
+$test_fail_write = false;
+assert_same($base . '&sfx_llms_done=failed&sfx_llms_out_page=1', toggle(['post_id' => '5', 'exclude' => '0', '_wpnonce' => 'good']), '11b: include done but unreadable is not reported done');
+$test_fail_read = false;
 unset($test_meta[5][META]);
 
 // 11c. Nothing written: bad input, nonce, capability, type, missing post.
