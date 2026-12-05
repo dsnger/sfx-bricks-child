@@ -42,19 +42,8 @@ references an entry here must still be able to find it.
       needs it: an ID or address lookup next to the search.
 
 ## Next
-- [x] **Private-repo updater: Gate A open Minors (cycle slva0k78f3 pass 3, accepted, not repaired)** — for the plan
-      of `docs/superpowers/specs/2026-12-05-private-repo-updater-design.md`: (1) a stale rejection written in the
-      accepted D12 window survives later non-blocking failures; show and keep a rejection only while its revision
-      matches the stored token's, and test final-read/save/stale-write followed by repeated transient failures;
-      (2) the GitHub REST lookup is recorded against current docs, not explicitly API version `2022-11-28`; the
-      plan records the version-specific source (or Context7's lack of it plus GitHub's own versioned material).
-      Done 2026-12-05 on `feat/private-repo-updater`: (1) `UpdaterStatus::record()` writes the rejection only for
-      blocking categories and `UpdaterStatus::blocking_rejection()` returns it only for the current token
-      revision (`tests/updater-status-test.php`: `stale_rejection_hidden`,
-      `concurrent_transient_writer_cannot_erase_rejection`, `transient_writer_never_deletes_rejection`);
-      (2) the plan's "Sources and impact boundary" records GitHub's OpenAPI description
-      `api.github.com.2022-11-28.json` at `b92256c` (Context7 serves current docs only); the live check with
-      the `2022-11-28` header is Task 7.
+- [ ] **Token field autocomplete** — spec pins `autocomplete=off`; password managers ignore it — consider
+      `autocomplete=new-password` (spec amendment, Daniel decides).
 - [x] **llms.txt follow-ups (cycle llmspll7k2, 2026-12-03)** — collected, never iterated:
       the settings page's llms.txt URL now comes from the `home` option without
       `set_url_scheme()`, so an HTTP home option on an HTTPS admin checks HTTP and, with
@@ -201,6 +190,19 @@ references an entry here must still be able to find it.
       A `worker crashed` answer from `index_repository` can be a refusal or a technical failure; it is no evidence that any boundary works.
 
 ## Done
+- [x] **Private-repo updater: Gate A open Minors (cycle slva0k78f3 pass 3, accepted, not repaired)** — for the plan
+      of `docs/superpowers/specs/2026-12-05-private-repo-updater-design.md`: (1) a stale rejection written in the
+      accepted D12 window survives later non-blocking failures; show and keep a rejection only while its revision
+      matches the stored token's, and test final-read/save/stale-write followed by repeated transient failures;
+      (2) the GitHub REST lookup is recorded against current docs, not explicitly API version `2022-11-28`; the
+      plan records the version-specific source (or Context7's lack of it plus GitHub's own versioned material).
+      Done 2026-12-05 on `feat/private-repo-updater`: (1) `UpdaterStatus::record()` writes the rejection only for
+      blocking categories and `UpdaterStatus::blocking_rejection()` returns it only for the current token
+      revision (`tests/updater-status-test.php`: `stale_rejection_hidden`,
+      `concurrent_transient_writer_cannot_erase_rejection`, `transient_writer_never_deletes_rejection`);
+      (2) the plan's "Sources and impact boundary" records GitHub's OpenAPI description
+      `api.github.com.2022-11-28.json` at `b92256c` (Context7 serves current docs only); the live check with
+      the `2022-11-28` header is Task 7.
 - [x] **Markdown: two risk-pass Minors of cycle mdrd5v2n8q** (accepted, not repaired at the cap):
       (1) `inc/Markdown/Response.php` cleanup loop retries a non-removable buffer forever when an
       error handler turns ob_end_clean()'s notice into an exception; (2) `inc/Markdown/Converter.php`

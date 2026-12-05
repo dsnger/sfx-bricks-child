@@ -484,6 +484,7 @@ class AdminPage
         <?php esc_html_e('It also removes the structured-data settings, the per-page structured-data fields and the structured-data fields of your contact infos: area labels, structured opening hours and the organization and leave-out marks.', 'sfxtheme'); ?>
         <?php esc_html_e('It also removes the llms.txt intro text and the "Leave out of llms.txt" marks on your pages.', 'sfxtheme'); ?>
         <?php if (\SFX\DataPurge::deletes_network_updater_token()) { esc_html_e('This also deletes the GitHub access token for theme updates for all sites of the network.', 'sfxtheme'); } ?>
+        <?php if (!is_multisite()) { esc_html_e('This also deletes the GitHub access token for theme updates.', 'sfxtheme'); } ?>
         <br>
         <strong><?php esc_html_e('Will be kept:', 'sfxtheme'); ?></strong>
         <?php esc_html_e('your content. Contact infos (apart from their structured-data fields named above), social accounts, custom scripts, posts, pages and media files all stay as they are — and so do the copyright notices on your media, unless you tick the box below.', 'sfxtheme'); ?>

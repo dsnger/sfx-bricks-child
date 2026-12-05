@@ -18,14 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Rollout (manual steps before the repository goes private)
 
-1. Publish this release while the repository is still public.
-2. Create one fine-grained token: owner `dsnger`, only `dsnger/sfx-bricks-child`, Contents: Read-only; confirm both in GitHub's token settings.
-3. On every site: open Theme Updates; if it shows a failed connection, remove the `SFX_GITHUB_TOKEN` line and check again. Update to this release.
-4. On every site: enter the token, confirm "Token gespeichert" and a successful connection, remove the `SFX_GITHUB_TOKEN` line.
-5. On every network: confirm the child theme is the main site's theme; enter the token once there, as super admin.
-6. Only when steps 3–5 are done everywhere: make the repository private.
-7. On every site: open Theme Updates and confirm a successful connection with the latest version. Anything else: retry once, otherwise make the repository public again, fix that site, repeat from step 6.
-8. Revoke the old `wp-config.php` token only once nothing else uses it.
+1. After merge and release: publish this bridge release while the repository is still public.
+2. Create one fine-grained token: owner `dsnger`, "Only select repositories" → `dsnger/sfx-bricks-child`, Contents: Read-only, no expiry (or a calendar reminder). Confirm the repository selection and the permission in GitHub's token settings by hand: while the repository is public, a check on the sites passes with any token and cannot see either. The same token goes on every site, so one check covers all.
+3. On every site: open the updater page (`themes.php?page=theme-updater-debug`; on the old version it is titled "Theme Updater Debug"). If it shows a failed connection while the repository is public, remove the `SFX_GITHUB_TOKEN` line (an expired or revoked old token blocks the old updater) and check again. Update to the bridge release.
+4. On every site: enter the token, confirm "Token gespeichert" and a successful connection (a wrong or mistyped token already fails here), remove the `SFX_GITHUB_TOKEN` line. The page's own connection test is the current result; it counts over any older warning.
+5. On every network: confirm the child theme is the main site's active theme (the updater page says so if not); enter the token once, as super admin, on the main site's updater page.
+6. Only when steps 3–5 are done on every site and network: make `dsnger/sfx-bricks-child` private.
+7. On every site: open the updater page (it runs a fresh check) and confirm a successful connection with the latest version number; note it per site. Anything else — a warning, a timeout, "unexpected" or "invalid response" — counts as not done: retry once; if it stays, make the repository public again (reversible), fix that site, repeat from step 6.
+8. The old `wp-config.php` token: before revoking it, check whether anything else uses it (SFX plugins read their own constant `SFX_FEEDBACK_GITHUB_TOKEN` and settings; other automation). Revoke it only once nothing else does.
 
 ## [0.43.0] - 2026-12-05
 

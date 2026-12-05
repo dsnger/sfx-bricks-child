@@ -10954,6 +10954,10 @@ msgstr "bereits weggelassen"
 msgid "This also deletes the GitHub access token for theme updates for all sites of the network."
 msgstr "Außerdem wird das GitHub-Zugangstoken für Theme-Updates für alle Websites des Netzwerks gelöscht."
 
+#: inc/GeneralThemeOptions/AdminPage.php
+msgid "This also deletes the GitHub access token for theme updates."
+msgstr "Außerdem wird das GitHub-Zugangstoken für Theme-Updates gelöscht."
+
 #: inc/GitHubThemeUpdater.php
 msgid "Theme Updates"
 msgstr "Theme-Updates"

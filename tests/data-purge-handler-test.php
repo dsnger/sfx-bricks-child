@@ -258,6 +258,7 @@ assert_same('warning', $notice['type'], 'Case 16c: partial → warning');
 // ------------------------------- the network-token sentence in the confirmation
 
 $network_sentence = 'This also deletes the GitHub access token for theme updates for all sites of the network.';
+$single_sentence = 'This also deletes the GitHub access token for theme updates.';
 
 function danger_zone_html(): string
 {
@@ -272,17 +273,20 @@ function danger_zone_html(): string
     return (string) ob_get_clean();
 }
 
+// [multisite, main site, network cap, network sentence shown, single-site sentence shown]
 foreach ([
-    'Case 17a: main site, super admin' => [true, true, true, true],
-    'Case 17b: subsite, super admin' => [true, false, true, false],
-    'Case 17c: main site, no network capability' => [true, true, false, false],
-    'Case 17d: single site' => [false, true, true, false],
-] as $label => [$multisite, $main, $cap, $expected]) {
+    'Case 17a: main site, super admin' => [true, true, true, true, false],
+    'Case 17b: subsite, super admin' => [true, false, true, false, false],
+    'Case 17c: main site, no network capability' => [true, true, false, false, false],
+    'Case 17d: single site' => [false, true, true, false, true],
+] as $label => [$multisite, $main, $cap, $expected, $expected_single]) {
     test_gates_reset();
     $GLOBALS['test_multisite']   = $multisite;
     $GLOBALS['test_main_site']   = $main;
     $GLOBALS['test_network_cap'] = $cap;
-    assert_same($expected, strpos(danger_zone_html(), $network_sentence) !== false, "{$label}: the network-token sentence " . ($expected ? 'is shown' : 'is absent'));
+    $html = danger_zone_html();
+    assert_same($expected, strpos($html, $network_sentence) !== false, "{$label}: the network-token sentence " . ($expected ? 'is shown' : 'is absent'));
+    assert_same($expected_single, strpos($html, $single_sentence) !== false, "{$label}: the single-site token sentence " . ($expected_single ? 'is shown' : 'is absent'));
 }
 
 // ------------------------------------------------------------- epilogue
