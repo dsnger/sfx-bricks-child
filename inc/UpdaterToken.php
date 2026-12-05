@@ -73,7 +73,7 @@ final class UpdaterToken
             return;
         }
         if (!current_user_can(self::capability())
-            || !wp_verify_nonce(wp_unslash($_POST['_wpnonce'] ?? ''), self::nonce_action())) {
+            || !wp_verify_nonce(is_string($_POST['_wpnonce'] ?? null) ? wp_unslash($_POST['_wpnonce']) : '', self::nonce_action())) {
             self::finish('denied');
         }
 
@@ -101,8 +101,11 @@ final class UpdaterToken
 
         $revision = bin2hex(random_bytes(8));
         // Fresh read-back, not the write's return value: a cached or swallowed failure must not count as saved.
-        $written = self::guarded(static function () use ($token, $revision): void {
-            update_site_option(self::OPTION, ['token' => $token, 'revision' => $revision]);
+        $value = ['token' => $token, 'revision' => $revision];
+        // Single site: a new option must not autoload (it would sit in every request's alloptions); update_option keeps the flag.
+        $create = !is_multisite() && self::revision_fresh() === 'none';
+        $written = self::guarded(static function () use ($value, $create): void {
+            $create ? add_option(self::OPTION, $value, '', 'no') : update_site_option(self::OPTION, $value);
         });
         return $written && self::revision_fresh() === $revision ? 'saved' : 'failed';
     }

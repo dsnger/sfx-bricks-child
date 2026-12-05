@@ -27,6 +27,7 @@ namespace {
     $t_fail_write = false;
     $t_fail_read = false;
     $t_throw_write = false;
+    $t_autoload = [];
 
     class Redirected extends Exception {}
 
@@ -35,6 +36,7 @@ namespace {
         public $options = 'wp_options';
         public $sitemeta = 'wp_sitemeta';
         public $last_error = '';
+        public $queries = [];
         public $show_errors = false;
         public $suppress = false;
         public function suppress_errors($s = true)
@@ -68,6 +70,7 @@ namespace {
             }
             [$sql, $args] = json_decode($q, true);
             $layout = strpos($sql, 'sitemeta') !== false ? 'm' : 'o';
+            $this->queries[] = [$sql, $args];
             return $db[$layout . ':' . $args[0]] ?? null;
         }
     }
@@ -89,9 +92,16 @@ namespace {
         }
         return array_key_exists($k, $cache) ? $cache[$k] : $default;
     }
+    function add_option(string $k, $v, $deprecated = '', $autoload = 'yes'): bool
+    {
+        global $t_autoload;
+        $t_autoload[$k] = $autoload;
+        return update_site_option($k, $v);
+    }
     function update_site_option(string $k, $v): bool
     {
-        global $db, $cache, $notoptions, $wpdb, $t_fail_write, $t_throw_write;
+        global $db, $cache, $notoptions, $wpdb, $t_fail_write, $t_throw_write, $t_autoload;
+        $t_autoload[$k] = $t_autoload[$k] ?? 'yes';
         if ($k === 'sfx_github_updater_token') {
             if ($t_throw_write) {
                 throw new RuntimeException('boom');
@@ -136,8 +146,8 @@ namespace {
     function reset_state(bool $multisite = false): void
     {
         global $db, $cache, $notoptions, $t_logged, $t_redirect, $t_transient_deleted, $t_multisite, $t_caps,
-            $t_fail_write, $t_fail_read, $t_throw_write, $wpdb;
-        $db = $cache = $notoptions = $t_logged = [];
+            $t_fail_write, $t_fail_read, $t_throw_write, $t_autoload, $wpdb;
+        $db = $cache = $notoptions = $t_logged = $t_autoload = [];
         $t_redirect = null;
         $t_transient_deleted = 0;
         $t_multisite = $multisite;
@@ -146,6 +156,7 @@ namespace {
         $wpdb->suppress = false;
         $wpdb->show_errors = false;
         $wpdb->last_error = '';
+        $wpdb->queries = [];
         $_POST = [];
     }
     /** Post a request; returns the sfx_token_result value (or 'none' if no redirect). */
@@ -169,6 +180,14 @@ namespace {
     $A = 'github_pat_' . str_repeat('a', 40);
     $B = 'github_pat_' . str_repeat('b', 40);
 
+    // exact columns per layout
+    reset_state();
+    T::revision_fresh();
+    check($wpdb->queries[0][0] === 'SELECT option_value FROM wp_options WHERE option_name = %s' && $wpdb->queries[0][1] === ['sfx_github_updater_token'], 'single-site query uses option_name/option_value');
+    reset_state(true);
+    T::revision_fresh();
+    check($wpdb->queries[0][0] === 'SELECT meta_value FROM wp_sitemeta WHERE meta_key = %s AND site_id = %d' && $wpdb->queries[0][1] === ['sfx_github_updater_token', 1], 'multisite query uses meta_key/meta_value/site_id and binds the network id');
+
     // save_valid_token
     reset_state();
     S::record('auth', 401, 'x');
@@ -185,10 +204,24 @@ namespace {
     $r2 = T::revision_fresh();
     $transients = $t_transient_deleted;
     check(save($B) === 'unchanged' && T::revision_fresh() === $r2 && $t_transient_deleted === $transients, 'save_same_token_unchanged: revision kept, no clear');
+    S::record('auth', 401, T::revision());
     check(del() === 'deleted' && T::revision_fresh() === 'none', 'delete: result deleted, fresh read none');
+    check(S::last_failure() === null && get_site_option(S::REJECTION_OPTION, false) === false, 'delete clears both status options');
     check($t_transient_deleted === $transients + 1, 'clear_on_confirmed_change: deleted clears transient');
     check(T::revision() === 'none' && T::get() === '', 'absent token: revision none, get empty');
     check(save($B) === 'saved' && !in_array(T::revision_fresh(), [$r1, $r2, 'none'], true), 'delete_then_save_new_revision');
+
+    // autoload: first single-site save is 'no'; multisite uses the network API
+    reset_state();
+    save($A);
+    check(($t_autoload['sfx_github_updater_token'] ?? '') === 'no', 'single-site first save stores autoload no');
+    reset_state(true);
+    save($A);
+    check(!isset($t_autoload['sfx_github_updater_token']) || $t_autoload['sfx_github_updater_token'] === 'yes', 'multisite save uses network option API');
+    reset_state();
+    $_POST = ['sfx_github_updater_token_action' => '1', 'sfx_github_updater_token_input' => $A, '_wpnonce' => ['x']];
+    try { T::handle_post(); } catch (Redirected $e) {}
+    check(substr($t_redirect, -6) === 'denied', 'array nonce is denied without notice');
 
     // input rejection
     foreach ([['', 'empty'], ['   ', 'empty'], ['abc', 'invalid'], ['ghp_' . str_repeat('x', 10), 'invalid'],
@@ -230,10 +263,11 @@ namespace {
         $wpdb->show_errors = true;
         $t_fail_write = true;
         $wpdb->suppress = false;
+        S::record('auth', 401, 'x');
         ob_start();
         $res = save($A);
         $out = ob_get_clean();
-        check($res === 'failed' && S::last_failure() === null && $t_transient_deleted === 0, "failed_write ({$label}): first save failed, no clear");
+        check($res === 'failed' && S::last_failure() !== null && $t_transient_deleted === 0, "failed_write ({$label}): first save failed, no clear");
         check(strpos(implode("\n", $t_logged) . $out, 'aaaaaaaa') === false && $wpdb->suppress === false, "failed_write_does_not_leak ({$label}): no secret in log/output, suppress restored");
         $t_fail_write = false;
         save($A);
@@ -251,8 +285,9 @@ namespace {
         check(save($B) === 'failed' && $wpdb->suppress === false, "write throwing: failed, suppress restored ({$label})");
         $t_throw_write = false;
         $t_fail_write = true;
+        S::record('auth', 401, 'x');
         $transients = $t_transient_deleted;
-        check(del() === 'failed' && $t_transient_deleted === $transients, "failed_delete_reported ({$label}): no clear");
+        check(del() === 'failed' && S::last_failure() !== null && $t_transient_deleted === $transients, "failed_delete_reported ({$label}): no clear");
         $t_fail_write = false;
 
         // failed read-back after a delete that did not take effect
@@ -261,7 +296,8 @@ namespace {
         $transients = $t_transient_deleted;
         $t_fail_write = true;
         $t_fail_read = true;
-        check(del() === 'failed' && $t_transient_deleted === $transients && T::get() === $A, "failed_read_back_is_failure ({$label})");
+        S::record('auth', 401, 'x');
+        check(del() === 'failed' && S::last_failure() !== null && $t_transient_deleted === $transients && T::get() === $A, "failed_read_back_is_failure ({$label})");
         check(T::revision_fresh() === null, "revision_fresh returns null on failed query ({$label})");
     }
 
