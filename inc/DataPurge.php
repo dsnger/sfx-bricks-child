@@ -330,13 +330,6 @@ class DataPurge
     }
 
     /**
-     * Delete everything the theme stored.
-     *
-     * Settings, not content: the Contact Infos, Social Media Accounts and
-     * Custom Scripts posts an editor typed are left alone. They survive as
-     * ordinary posts and can be read again if the theme comes back.
-     */
-    /**
      * Whether this purge also removes the updater's network records: on
      * multisite only on the main site, by a user with manage_network_options.
      * The confirmation text asks the same question.
@@ -346,6 +339,13 @@ class DataPurge
         return is_multisite() && is_main_site() && current_user_can('manage_network_options');
     }
 
+    /**
+     * Delete everything the theme stored.
+     *
+     * Settings, not content: the Contact Infos, Social Media Accounts and
+     * Custom Scripts posts an editor typed are left alone. They survive as
+     * ordinary posts and can be read again if the theme comes back.
+     */
     /**
      * Delete the theme's settings, and optionally the Media Credits meta.
      *
