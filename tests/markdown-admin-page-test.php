@@ -38,6 +38,7 @@ namespace {
     function wp_enqueue_script($h, $src, $deps = [], $ver = false, $f = false) { $GLOBALS['enqueued'][] = [$h, $src, $deps]; }
     function wp_localize_script($h, $name, $data) { $GLOBALS['enqueued'][] = [$h, $name, $data]; }
     function wp_create_nonce($a) { return 'nonce:' . $a; }
+    function _n($one, $many, $n, $d = null) { return $n === 1 ? $one : $many; }
     function get_post_types($args = [], $out = 'names')
     {
         $all = ['page' => 'Pages', 'post' => 'Posts <b>', 'job' => 'Jobs'];
@@ -337,6 +338,14 @@ namespace SFX\Markdown {
     $GLOBALS['test_options']['sfx_markdown_options'] = ['post_types' => ['page']];
     $GLOBALS['found'] = [[], 0];
 
+    // 9b2. A search page past the last one keeps the way back (Gate B llexgb7r4t pass 1).
+    $_GET = ['sfx_llms_find' => 'Kontakt', 'sfx_llms_find_page' => '3'];
+    $GLOBALS['found'] = [[], 2];
+    $html = render();
+    has($html, 'No page found.', '9b2: empty page');
+    has($html, 'sfx_llms_find_page=2', '9b2: previous link to the last page');
+    $GLOBALS['found'] = [[], 0];
+
     // 9c. Notices: fixed texts, nothing for other values.
     foreach (['excluded' => 'The page is left out of llms.txt.', 'included' => 'The page is no longer left out of llms.txt.', 'failed' => 'The change could not be saved. Please try again.'] as $done => $text) {
         $_GET = ['sfx_llms_done' => $done];
@@ -361,7 +370,7 @@ namespace SFX\Markdown {
     assert_true(($GLOBALS['enqueued'][1][0] ?? '') === 'sfx-markdown-llms-exclude' && ($GLOBALS['enqueued'][1][2] ?? []) === ['wp-a11y'], '9d: script with wp-a11y');
     $cfg = $GLOBALS['enqueued'][2][2] ?? [];
     assert_true(($cfg['action'] ?? '') === 'sfx_markdown_llms_find' && ($cfg['nonce'] ?? '') === 'nonce:sfx_markdown_llms_find', '9d: endpoint and its nonce');
-    assert_true(($cfg['i18n']['many'] ?? '') === '%d pages found.', '9d: texts passed');
+    assert_true(($cfg['i18n']['found'][1] ?? '') === '1 page found.' && ($cfg['i18n']['found'][20] ?? '') === '20 pages found.' && count($cfg['i18n']['found']) === 21, '9d: a plural text per count 0-20');
     $_GET = ['sfx_markdown_check' => '1', '_wpnonce' => 'good'];
 
     // 11. An HTTP home option on an HTTPS admin: the check and the example use HTTPS, as home_url() would.

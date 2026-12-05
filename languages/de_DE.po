@@ -10931,14 +10931,12 @@ msgstr "Weiter"
 msgid "Page %1$d of %2$d"
 msgstr "Seite %1$d von %2$d"
 
+#. translators: %d: number of pages found
 #: inc/Markdown/AdminPage.php
-msgid "1 page found."
-msgstr "1 Seite gefunden."
-
-#. translators: %d: number of pages found, more than one
-#: inc/Markdown/AdminPage.php
-msgid "%d pages found."
-msgstr "%d Seiten gefunden."
+msgid "%d page found."
+msgid_plural "%d pages found."
+msgstr[0] "%d Seite gefunden."
+msgstr[1] "%d Seiten gefunden."
 
 #: inc/Markdown/AdminPage.php
 msgid "More pages match; press Enter to see all."

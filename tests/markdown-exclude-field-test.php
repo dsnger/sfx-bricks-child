@@ -44,8 +44,9 @@ function current_user_can(string $cap, ...$args): bool { return in_array($cap, R
 $test_nonce_action = 'sfx_markdown_llms_exclude_save';
 function wp_verify_nonce($nonce, $action) { return $nonce === 'good' && $action === $GLOBALS['test_nonce_action'] ? 1 : false; }
 function wp_unslash($v) { return is_string($v) ? stripslashes($v) : $v; }
-function update_post_meta($id, $key, $value) { if ($GLOBALS['test_fail_write'] ?? false) { return false; } $GLOBALS['test_meta'][$id][$key] = $value; return true; }
-function delete_post_meta($id, $key) { if ($GLOBALS['test_fail_write'] ?? false) { return false; } unset($GLOBALS['test_meta'][$id][$key]); return true; }
+// Like WordPress: false for a failure, and also for an unchanged value or a key that is not there.
+function update_post_meta($id, $key, $value) { if (($GLOBALS['test_fail_write'] ?? false) || ($GLOBALS['test_meta'][$id][$key] ?? null) === $value) { return false; } $GLOBALS['test_meta'][$id][$key] = $value; return true; }
+function delete_post_meta($id, $key) { if (($GLOBALS['test_fail_write'] ?? false) || !isset($GLOBALS['test_meta'][$id][$key])) { return false; } unset($GLOBALS['test_meta'][$id][$key]); return true; }
 function get_post_meta($id, $key, $single = false) { return $GLOBALS['test_meta'][$id][$key] ?? ''; }
 function wp_is_post_autosave($id) { return $GLOBALS['test_autosave'] ?? false; }
 function wp_is_post_revision($id) { return $GLOBALS['test_revision'] ?? false; }
@@ -288,6 +289,8 @@ assert_same(
     '11: include again, the search kept and encoded'
 );
 assert_same(null, flag(), '11: flag deleted');
+assert_same($base . '&sfx_llms_done=included&sfx_llms_out_page=1', toggle(['post_id' => '5', 'exclude' => '0', '_wpnonce' => 'good']), '11: repeat include still succeeds (delete returns false)');
+assert_same(null, flag(), '11: flag still absent');
 
 // 11b. A write that does not reach the requested state is reported as failed, in both directions.
 $test_fail_write = true;

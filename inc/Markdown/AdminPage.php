@@ -32,9 +32,8 @@ class AdminPage
             'action' => ExcludeField::FIND,
             'nonce' => wp_create_nonce(ExcludeField::FIND),
             'i18n' => [
-                'one' => __('1 page found.', 'sfxtheme'),
-                /* translators: %d: number of pages found, more than one */
-                'many' => __('%d pages found.', 'sfxtheme'),
+                /* translators: %d: number of pages found */
+                'found' => array_map(static fn(int $n): string => sprintf(_n('%d page found.', '%d pages found.', $n, 'sfxtheme'), $n), range(0, 20)),
                 'none' => __('No page found.', 'sfxtheme'),
                 'more' => __('More pages match; press Enter to see all.', 'sfxtheme'),
                 'error' => __('The suggestions could not be loaded. Press Enter to search, or reload the page.', 'sfxtheme'),
@@ -168,8 +167,10 @@ class AdminPage
                                         self::row($p, get_post_meta($p->ID, ExcludeField::META, true) !== '', true, $view);
                                     } ?>
                                 </ul>
-                                <?php self::pager($view, 'sfx_llms_find_page', $found_pages); ?>
                             <?php endif; ?>
+                            <?php if ($o['post_types'] !== []) {
+                                self::pager($view, 'sfx_llms_find_page', $found_pages); // also past the last page, for the way back
+                            } ?>
                         <?php endif; ?>
 
                         <h2 class="sfx-section-title"><?php esc_html_e('Left out of llms.txt', 'sfxtheme'); ?></h2>

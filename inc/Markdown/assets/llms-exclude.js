@@ -119,12 +119,13 @@
 		});
 		var more = data.more === true ? cfg.i18n.more : '';
 		if (items.length === 0) {
-			setStatus(cfg.i18n.none);
-			speak(cfg.i18n.none);
+			setStatus(more ? cfg.i18n.none + ' ' + more : cfg.i18n.none);
+			speak(status.textContent);
 			return;
 		}
 		setStatus(more);
-		var found = items.length === 1 ? cfg.i18n.one : cfg.i18n.many.replace('%d', String(items.length));
+		// Plural forms come from WordPress (_n), one text per possible count (at most 20).
+		var found = cfg.i18n.found[items.length] || String(items.length);
 		speak(more ? found + ' ' + more : found);
 		open();
 	}
@@ -212,10 +213,18 @@
 		}
 	});
 
-	input.addEventListener('blur', close);
+	// Leaving the field also drops a pending request, so no answer reopens the list behind the focus.
+	input.addEventListener('blur', function () {
+		window.clearTimeout(timer);
+		generation++;
+		close();
+	});
 
-	// mousedown keeps the focus in the field; a click on a disabled option does nothing.
+	// mousedown keeps the focus in the field; only the primary button picks, and a disabled option does nothing.
 	list.addEventListener('mousedown', function (event) {
+		if (event.button !== 0) {
+			return;
+		}
 		event.preventDefault();
 		var li = event.target.closest('[role="option"]');
 		if (li) {
