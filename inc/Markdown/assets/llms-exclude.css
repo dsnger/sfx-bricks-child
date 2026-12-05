@@ -1,17 +1,27 @@
 /* llms.txt: "Leave a page out" uses the shared post picker (assets/css/backend/post-picker.css);
-   this file fits it into the page's form-table grid and sizes the list of left-out pages. */
+   this file puts the page's labels above their fields and sizes the list of left-out pages. */
 
 .sfx-markdown .sfx-rf .form-table {
 	margin-top: 0;
 }
 
-/* The label column keeps the width of the rows above; a long entry must not squeeze it. */
-.sfx-markdown .sfx-llms-pick-table {
-	table-layout: fixed;
+/* Labels above their fields on this page (owner decision 2026-12-05): no wide empty label column. */
+.sfx-markdown .form-table,
+.sfx-markdown .form-table tbody,
+.sfx-markdown .form-table tr,
+.sfx-markdown .form-table th,
+.sfx-markdown .form-table td {
+	display: block;
+	width: auto;
 }
 
-.sfx-markdown .sfx-llms-pick-table th {
-	width: 200px;
+.sfx-markdown .form-table th {
+	padding: 16px 0 6px;
+}
+
+.sfx-markdown .form-table td {
+	padding: 0 0 8px;
+	margin: 0;
 }
 
 /* Type and entry on one line, as on the Redirects page; a long entry is cut, the open list shows it whole. */

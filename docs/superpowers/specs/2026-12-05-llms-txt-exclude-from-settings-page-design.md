@@ -81,12 +81,13 @@ in one row of a `form-table` (label "Page", as the page's other rows):
 - the note "Leave a page out here or with the checkbox on its edit screen. …" as the row's
   `p.description` under the field.
 
-Layout (orchestrator review of the screenshots, 2026-12-05): the row's label and field columns
-line up with the settings rows above (`table-layout: fixed`, label column 200px, as core's
-`form-table`); type and entry select share one line, the entry select taking the rest of the
+Layout (orchestrator review of the screenshots and owner decision, 2026-12-05): every label on
+the Markdown page sits above its field, the settings rows' and this row's alike (the page's
+`form-table` rows display as blocks), so no wide empty label column is left; type and entry
+select share one line, the entry select taking the rest of the
 field and cutting long entries (the open list shows them whole); the type select has the
 Redirects picker's minimum width (`.sfx-picker-type`, 10em). "Leave out" sits below rather than
-beside them because beside two selects the half-width card left the entry list about 130px wide.
+below them, as the Redirects search box is, and keeps that place now that the field is wider.
 The heading "Leave a page out" stays, like "Left out of llms.txt" and "Addresses for this site",
 because the row has its own form and cannot join the settings form's table.
 
