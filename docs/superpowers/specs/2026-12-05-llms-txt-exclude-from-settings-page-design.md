@@ -44,9 +44,10 @@ checklist: 500-post display cap, `max_input_vars` truncation, stale-tab overwrit
 ### 1. Search ("Leave a page out")
 
 A section on the settings page, below the intro form, titled "Leave a page out", with a GET
-form (`page=sfx-markdown`, text field `sfx_llms_find`, button "Search"). It is a GET form,
-not live suggestions: no JavaScript, no AJAX endpoint, and it works the same with and without
-Polylang. The admin types part of a title, presses Search, then picks one row.
+form (`page=sfx-markdown`, text field `sfx_llms_find`, button "Search"). Without JavaScript,
+the admin types part of a title, presses Search, then picks one row; with JavaScript the same
+field also suggests while typing (§ 1a), and this form remains the fallback and the way to page
+through many matches.
 
 **The term.** One normalisation for GET and POST, `ExcludeField::search_term($raw)`: only a
 string counts, `wp_unslash`, `sanitize_text_field`, then cut to 100 characters
@@ -72,38 +73,70 @@ left out (its state shown as "Left out"). No match: "No page found."
 
 ### 1a. Combobox with suggestions (amendment 2026-12-05)
 
-With JavaScript, the field of § 1 becomes a combobox: typing at least 2 characters shows up
-to 20 suggestions below it after a short pause (300 ms), each with the title and the details
-line of § 2a; arrow keys move, Enter or a click picks, Escape closes. Picking a post that is
-listed submits the leave-out form of § 3 for it at once (one post, the same handler). A post
-that is already left out is shown with "already left out" and cannot be picked. "No page
-found." shows as the only, unpickable suggestion. Pressing Enter without a picked suggestion
-runs the GET search of § 1 (results list, paging). Without JavaScript the page is § 1
-unchanged.
+§ 1 stays as the path without JavaScript, for paging through many matches and as the
+fallback when suggestions fail. With JavaScript, its field also becomes a combobox (the
+WAI-ARIA "combobox with listbox popup" pattern), written for this page in plain JavaScript
+(no jQuery UI: its Tab-selects, English announcements and disabled menu ARIA would each need
+overriding, Gate A cycle llexb3k8p5 pass 1).
 
-Built on WordPress' own `jquery-ui-autocomplete` (registered by core, depends on `wp-a11y`,
-which announces the result count), as core's tag suggestions (`wp-admin/js/tags-suggest.js`)
-do: the input gets `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`,
-`aria-controls`/`aria-owns` on the list, items `role="option"` with `aria-selected` on the
-focused one. Suggestions are written with `textContent`, never HTML. A small stylesheet styles
-the list in the wp-admin look (DESIGN.md: `line` border, action colour for the focused item,
-no shadow beyond core's); script and style load on this settings page only.
+**Markup and ARIA.** The input keeps its label and gets `role="combobox"`,
+`aria-autocomplete="list"`, `aria-expanded` (`true` only while options are shown),
+`aria-controls` → a `<ul role="listbox">` right below it, labelled by the same label, and
+`aria-activedescendant` = the active option's id, removed whenever no option is active or the
+list closes. Each post is one `<li role="option" id="sfx-llms-opt-<n>">`, written with
+`textContent` only: the title, the § 2a details line, and for a left-out post "already left
+out" with `aria-disabled="true"`; the active option has `aria-selected="true"`. The listbox
+holds only posts: "No page found.", "More pages match; press Enter to see all." and the error
+text go into a status line below it, never into the list.
+
+**Requests.** Every `input` event increments a generation counter, closes the list and
+clears the active option at once, so nothing from an earlier term can be picked. Fewer than 2
+characters (trimmed): nothing more. Otherwise, after 300 ms without typing, one GET to
+`admin-ajax.php` (action, nonce, `q`). A response is applied only if its generation is still
+the latest; every request ends in exactly one of: options shown, "No page found.", or the error
+state. The error state (non-2xx such as the bare `-1`/403 of an expired nonce, a network
+error, a body without `success: true` and an `items` array) shows "The suggestions could not
+be loaded. Press Enter to search, or reload the page." and leaves no option to pick.
+
+**Keyboard and mouse.** ArrowDown/ArrowUp open the list (when options exist) and move the
+active option through all options, wrapping; Home/End are left to the text field. Enter with
+an active option that is not disabled leaves that post out (below); Enter otherwise (no active
+option, or a disabled one) is the native submit of the § 1 GET form. Escape closes the list and
+clears the active option (a second Escape clears the text, as browsers do for search fields).
+Tab and Shift+Tab move focus as usual and never write; leaving the field closes the list. A
+click (`mousedown`, so the field keeps focus) on an option that is not disabled leaves it out;
+on a disabled one does nothing.
+
+**Announcements.** Through core's `wp.a11y.speak()` (script `wp-a11y`, polite), with
+`sfxtheme` texts passed from PHP: "%d pages found." (`_n`, the count of posts in the list
+only), plus "More pages match; press Enter to see all." when `more`; "No page found."; the
+error text. Leaving out is announced by the page's notice after the reload.
+
+**The write.** The page renders one hidden form (`#sfx-llms-pick`) for the § 3 handler:
+`action`, `exclude=1`, `post_id`, `_wpnonce`, `sfx_llms_find`, `sfx_llms_find_page`,
+`sfx_llms_out_page`. On a pick the script sets `post_id` and `_wpnonce` from the item,
+`sfx_llms_find` to the field's current text and `sfx_llms_find_page` to 1 (the typed term may
+differ from the rendered view), keeps `sfx_llms_out_page`, and submits. The handler is § 3,
+unchanged; the redirect shows the notice and the typed term's results.
 
 **Read endpoint** `wp_ajax_sfx_markdown_llms_find` (logged-in only, GET, no `nopriv`):
-`check_ajax_referer('sfx_markdown_llms_find')`; `AccessControl::can_access_theme_settings()`
-and `manage_options`, else JSON error 403; the term through `search_term()`; fewer than 2
-characters → no query, empty list. Then `ExcludeField::search($term, 1)` (§ 1: listed types,
-both states, 20). Each item: `id`, `title` (plain text: tags stripped, entities decoded),
-`details` (the § 2a line, plain text), `left_out` (bool), and for a listed post the user may
-change (`can_edit`) `nonce` = `wp_create_nonce(toggle_action($id, true))`. A post the user may
-not change is left out of the response entirely, so the endpoint discloses nothing a user
-could not act on. `more` (bool) when a second page exists; then the list ends with a hint
-"More pages match; press Enter to see all." (unpickable).
+`check_ajax_referer('sfx_markdown_llms_find')` (a bad nonce ends with `-1` and 403, which the
+script treats as the error state); `AccessControl::can_access_theme_settings()` and
+`current_user_can('manage_options')`, else `wp_send_json_error` 403; the term through
+`search_term()`; fewer than 2 characters → `items: [], more: false` without a query. Then
+`ExcludeField::search($term, 1)` (§ 1: listed types, both states, 20). A post the user may not
+change (`can_edit`) is dropped from the response, so the endpoint discloses nothing the user
+could not act on. Each item: `id`, `title` (plain text: `wp_strip_all_tags` of
+`get_the_title`, entities decoded; empty → "(no title)"), `details` (the § 2a line as plain
+text), `left_out` (bool), and for a listed post `nonce` = `wp_create_nonce(toggle_action($id,
+true))`. `more` is `true` when the search has a second page.
 
-The pick submits a hidden form rendered with the page (action, `exclude=1`, the view's
-fields) after setting `post_id` and `_wpnonce` from the picked item. Stale suggestions: a
-response is applied only if it answers the latest request (counter), as the Redirects picker
-does.
+**Assets.** `inc/Markdown/assets/llms-exclude.js` and `.css`, enqueued only on this settings
+page (its `add_submenu_page` hook suffix), the script depending on `wp-a11y`, configured by
+`wp_localize_script` (ajax URL, nonce, texts). The style follows DESIGN.md: white list with a
+1px `line` border, square corners, 13px text with the details line in ink-3 12px, the active
+option in `--wp-admin-theme-color` with white text (as core's tag suggestions), a disabled
+option in ink-3, no shadow beyond core's focus ring, at most ~16 rows tall with scrolling.
 
 ### 2. "Include again" in the left-out list
 
@@ -199,9 +232,8 @@ release script. German labels: "Seite weglassen", "Suchen", "Weglassen", "Wieder
 
 ## Decisions
 
-- D1 GET search with a results list instead of live suggestions (AJAX/REST): fewer moving
-  parts, no new endpoint, works without JS; the owner's "type a title, pick a post" is met
-  with one extra click (Search). (Chosen by the implementing session, autonomous run.)
+- D1 ~~GET search with a results list instead of live suggestions (AJAX/REST)~~ — superseded
+  2026-12-05 by D7 (Daniel): the GET search stays only as the fallback and paging path (§ 1).
 - D2 One admin-post action with an absolute direction bound into the nonce, instead of two
   actions or a toggle: a stale or replayed request cannot flip the state.
 - D3 The handler checks the page's gate (`SFX_THEME_ADMINS`) in addition to the checkbox's
@@ -209,9 +241,10 @@ release script. German labels: "Seite weglassen", "Suchen", "Weglassen", "Wieder
 - D4 Search covers the types `/llms.txt` lists (owner: "a post of a listed type"); "Include
   again" covers every offered type, so a post left out under an earlier type selection can
   still be taken back.
-- D7 Combobox on core's `jquery-ui-autocomplete` (amendment 2026-12-05, Daniel): the
-  platform's own suggestion widget with its keyboard handling and `wp-a11y` announcements, as
-  core's tag box; less code and closer to wp-admin than a hand-written combobox.
+- D7 Combobox with suggestions (amendment 2026-12-05, Daniel), written in plain JavaScript on
+  the WAI-ARIA combobox pattern with core's `wp-a11y` for announcements, not on
+  `jquery-ui-autocomplete`: overriding its Tab selection, English live-region texts and
+  disabled menu ARIA would cost more than the widget itself (Gate A cycle llexb3k8p5 pass 1).
 - D6 Search shows both states and both lists page through all rows (Gate A pass 1 finding 1),
   instead of caps: a capped list could hide a post that a write just changed.
 - D5 Profile set by the implementing session without a question round (autonomous run,
@@ -232,8 +265,15 @@ release script. German labels: "Seite weglassen", "Suchen", "Weglassen", "Wieder
 - Endpoint tests: bad or missing nonce, no theme-settings access, no `manage_options` → 403
   and no items; short term → empty; items carry plain-text title/details, `left_out`, a nonce
   only for listed posts, and no post the user cannot edit; `more` from the page count.
-- Battery: `./quality.sh` (the JS has no unit test harness for jQuery UI; the browser run
-  covers it).
+- Battery: `./quality.sh`.
+- Browser run of the combobox (real Chrome, Playwright, German admin): suggestions after
+  typing; ArrowDown + Enter leaves the post out and returns to the typed term; Tab with an
+  active option writes nothing; an already-left-out option cannot be picked (Enter on it runs
+  the GET search); typing a new term while a slow response for the old one is pending, then
+  Enter, writes nothing from the old term (route delay); an expired nonce (route answering
+  `-1`/403) shows the error text and Enter still runs the GET search; the accessibility tree
+  shows combobox, listbox, options with details, `aria-activedescendant` following the arrows;
+  the announcements are German and count only posts.
 - Browser run on the local DDEV demo site (AC-7): type in the combobox, see suggestions,
   pick with the keyboard, leave out, see the page gone from
   `/llms.txt` and the checkbox ticked on its edit screen, include again, see it back.
@@ -241,15 +281,21 @@ release script. German labels: "Seite weglassen", "Suchen", "Weglassen", "Wieder
 ## Sources and impact boundary
 
 Read: `inc/Markdown/{ExcludeField,AdminPage,Settings,LlmsTxt,Controller}.php`,
-`inc/AccessControl.php`, the curation design, AGENTS.md, `.claude/review-gates.md`.
+`inc/AccessControl.php`, the curation design, AGENTS.md, DESIGN.md, `.claude/review-gates.md`,
+`inc/Redirects/AdminPage.php` (`handle_search`) and `inc/Redirects/assets/redirects-admin.js`
+(the house pattern for a nonce-checked admin-ajax picker and its stale-response guard).
 Context7: WordPress reference (`/websites/developer_wordpress_reference_classes`, current
 reference, not version-pinned): `WP_Query` `search_columns` (since 6.2, unsupported columns
 ignored). The versioned Context7 library (`/wordpress/wordpress-develop/6.9.12`) had no match
 for the other calls, so, per CLAUDE.md's fallback, read in the installed sources on the local
-DDEV site: WordPress 7.1.5 `wp-includes/functions.php` `add_query_arg` ("Values are expected to
-be encoded appropriately with urlencode() or rawurlencode()"), `wp-includes/meta.php`
-`update_metadata` (false when unchanged); Polylang 3.9.2 `src/api.php` `pll_get_post_language(
-$post_id, $field)` (returns the language object's prop, or `false`/`null` when the post has no
-language). Floor: the theme declares WP 6.1; `search_columns` degrades as stated in § 1.
-Impact: the Markdown settings page and `ExcludeField`; no front-end change (`LlmsTxt` reads the
-same meta).
+DDEV site (WordPress 7.1.5): `wp-includes/functions.php` `add_query_arg` ("Values are expected
+to be encoded appropriately with urlencode() or rawurlencode()"); `wp-includes/meta.php`
+`update_metadata` (false when unchanged); `wp-includes/pluggable.php` `check_ajax_referer`
+(bad nonce: `wp_die(-1, 403)` for AJAX); `wp-includes/js/dist/a11y.js` `speak(message,
+ariaLive)` (polite by default) and `wp-includes/script-loader.php` (handle `wp-a11y`);
+`wp-admin/js/tags-suggest.js` and jQuery UI 1.14.2 `autocomplete.js` (read for D7, not used).
+Polylang 3.9.2 `src/api.php` `pll_get_post_language($post_id, $field)` (the language
+object's prop, or `false`/`null` without a language). Floor: the theme declares WP 6.1;
+`search_columns` degrades as stated in § 1; `wp-a11y` exists since WP 4.2.
+Impact: the Markdown settings page, `ExcludeField`, two new asset files; no front-end change
+(`LlmsTxt` reads the same meta).

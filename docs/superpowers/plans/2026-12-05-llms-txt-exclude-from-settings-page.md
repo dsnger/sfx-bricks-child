@@ -21,8 +21,8 @@
    `sfx_llms_done`. Tests in `tests/markdown-admin-page-test.php`: escaping of term, title,
    path; buttons only where `can_edit` holds; notice texts; paging links keep the term.
 2a. **Combobox** (spec § 1a, amendment 2026-12-05). Read endpoint in `ExcludeField`
-   (`handle_find`), page-only enqueue of `inc/Markdown/assets/llms-exclude.{js,css}` with
-   `jquery-ui-autocomplete`, hidden pick form. Tests in `tests/markdown-exclude-field-test.php`
+   (`handle_find`), page-only enqueue of `inc/Markdown/assets/llms-exclude.{js,css}` (plain
+   JS combobox, `wp-a11y`), hidden pick form. Tests in `tests/markdown-exclude-field-test.php`
    for the endpoint gates and item shape; the browser run covers the widget.
 3. **Text.** German translations in `languages/de_DE.po`, `msgfmt` to `de_DE.mo`.
    CHANGELOG `[Unreleased]`, README module paragraph.
@@ -44,6 +44,7 @@ exclusion flag toggled and restored (local test site, no human needed).
 ## Sources and impact boundary
 
 As in the spec's note (WordPress reference via Context7; installed WP 7.1.5 and Polylang
-3.9.2 sources for `add_query_arg`, `update_metadata`, `pll_get_post_language`). Impact:
-`inc/Markdown/ExcludeField.php`, `inc/Markdown/AdminPage.php`, their tests, `languages/`,
+3.9.2 sources for `add_query_arg`, `update_metadata`, `check_ajax_referer`, `wp.a11y.speak`,
+`pll_get_post_language`). Impact:
+`inc/Markdown/ExcludeField.php`, `inc/Markdown/AdminPage.php`, `inc/Markdown/assets/`, their tests, `languages/`,
 CHANGELOG, README.
