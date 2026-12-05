@@ -46,8 +46,7 @@ namespace {
     function untrailingslashit($s) { return rtrim($s, '/\\'); }
     $test_ssl = true;
     function is_ssl() { return $GLOBALS['test_ssl']; }
-    // As WordPress with no scheme given: the current request's.
-    function set_url_scheme($url, $scheme = null) { return preg_replace('#^\w+://#', (is_ssl() ? 'https' : 'http') . '://', $url); }
+    function set_url_scheme($url, $scheme = null) { return preg_replace('#^\w+://#', ($scheme ?? (is_ssl() ? 'https' : 'http')) . '://', $url); }
     function apply_filters($h, $v, ...$a) { return $v; }
     function is_wp_error($t) { return $t instanceof WP_Error; }
     function wp_remote_retrieve_response_code($r) { return is_array($r) ? ($r['response']['code'] ?? '') : ''; }
@@ -266,11 +265,24 @@ namespace SFX\Markdown {
     $GLOBALS['excluded'] = [];
 
     // 11. An HTTP home option on an HTTPS admin: the check and the example use HTTPS, as home_url() would.
+    $_GET = ['sfx_markdown_check' => '1', '_wpnonce' => 'good'];
     $test_options['home'] = 'http://site.test';
     $GLOBALS['requests'] = [];
+    $GLOBALS['queue'] = [res(404)];
     $html = render();
     has($html, '<code>https://site.test/llms.txt</code>', '11: example in the request scheme');
     hasnt($html, 'http://site.test/llms.txt', '11: no HTTP llms.txt address');
+    assert_true(($GLOBALS['requests'][0] ?? '') === 'https://site.test/llms.txt', '11: the check asks HTTPS');
+    // 11b. An HTTPS home option on an HTTP request keeps HTTPS, as home_url() does.
+    $test_options['home'] = 'https://site.test';
+    $GLOBALS['test_ssl'] = false;
+    $GLOBALS['requests'] = [];
+    $GLOBALS['queue'] = [res(404)];
+    $html = render();
+    has($html, '<code>https://site.test/llms.txt</code>', '11b: stored HTTPS kept');
+    assert_true(($GLOBALS['requests'][0] ?? '') === 'https://site.test/llms.txt', '11b: the check asks HTTPS');
+    $GLOBALS['test_ssl'] = true;
+    $_GET = [];
     unset($test_options['home']);
 
     // 10. Polylang note only when Polylang reports languages.
