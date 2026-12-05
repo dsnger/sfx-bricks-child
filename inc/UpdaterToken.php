@@ -32,19 +32,23 @@ final class UpdaterToken
 
     public static function get(): string
     {
-        $value = get_site_option(self::OPTION, false);
-        return is_array($value) && is_string($value['token'] ?? null) ? $value['token'] : '';
+        return self::usable(get_site_option(self::OPTION, false))['token'] ?? '';
     }
 
     public static function revision(): string
     {
-        $value = get_site_option(self::OPTION, false);
-        return is_array($value) && is_string($value['revision'] ?? null) && $value['revision'] !== '' ? $value['revision'] : 'none';
+        return self::usable(get_site_option(self::OPTION, false))['revision'] ?? 'none';
+    }
+
+    /** The stored record if it holds a token and a revision; anything else (absent, a plain string, a partial array) counts as no token. */
+    private static function usable($value): ?array
+    {
+        return is_array($value) && is_string($value['token'] ?? null) && is_string($value['revision'] ?? null) && $value['revision'] !== '' ? $value : null;
     }
 
     /**
-     * Revision straight from the database, past every cache. 'none' = row absent,
-     * null = the query failed or the row is unreadable (state unknown).
+     * Revision straight from the database, past every cache. 'none' = no usable record
+     * (row absent or malformed, as revision() reads it), null = the query failed (state unknown).
      */
     public static function revision_fresh(): ?string
     {
@@ -60,11 +64,7 @@ final class UpdaterToken
         if ($wpdb->last_error !== '') {
             return null;
         }
-        if ($raw === null) {
-            return 'none';
-        }
-        $value = maybe_unserialize($raw);
-        return is_array($value) && is_string($value['revision'] ?? null) && $value['revision'] !== '' ? $value['revision'] : null;
+        return self::usable($raw === null ? null : maybe_unserialize($raw))['revision'] ?? 'none';
     }
 
     public static function handle_post(): void
@@ -102,10 +102,9 @@ final class UpdaterToken
         $revision = bin2hex(random_bytes(8));
         // Fresh read-back, not the write's return value: a cached or swallowed failure must not count as saved.
         $value = ['token' => $token, 'revision' => $revision];
-        // Single site: a new option must not autoload (it would sit in every request's alloptions); update_option keeps the flag.
-        $create = !is_multisite() && self::revision_fresh() === 'none';
-        $written = self::guarded(static function () use ($value, $create): void {
-            $create ? add_option(self::OPTION, $value, '', 'no') : update_site_option(self::OPTION, $value);
+        // On a single site core's network option API stores with autoload 'no' (add_option and update_option alike).
+        $written = self::guarded(static function () use ($value): void {
+            update_site_option(self::OPTION, $value);
         });
         return $written && self::revision_fresh() === $revision ? 'saved' : 'failed';
     }

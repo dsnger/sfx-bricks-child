@@ -295,6 +295,12 @@ namespace {
     rejection('auth', 'rev1');
     $t_caps = [];
     check(notice() === '', 'user without the capability: no notice');
+    $t_caps = ['manage_options' => true];
+    $_GET = ['page' => 'theme-updater-debug'];
+    check(notice() === '', 'updater page itself: no global notice (the page shows its own fresh result)');
+    $_GET = ['page' => 'other-page'];
+    check(notice() !== '', 'other admin page: notice shown');
+    $_GET = [];
 
     reset_state(true);
     store_token($A, 'rev1');
@@ -305,6 +311,9 @@ namespace {
     $t_network_admin = true;
     $html = notice();
     check(strpos($html, 'https://main.test/wp-admin/themes.php?page=theme-updater-debug') !== false, 'multisite network admin: link to the main site updater page');
+    $_GET = ['page' => 'theme-updater-debug'];
+    check(notice() !== '', 'multisite network admin: the page query arg does not hide the notice there');
+    $_GET = [];
     $t_network_admin = false;
     $t_caps = ['manage_options' => true];
     check(notice() === '', 'multisite: site admin without manage_network_options sees no notice');

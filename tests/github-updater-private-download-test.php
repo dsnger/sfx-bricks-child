@@ -249,6 +249,15 @@ namespace {
     updater()->fetch_release();
     check(S::last_failure() === null && get_site_option(S::REJECTION_OPTION, false) === false, 'success clears failure and rejection');
 
+    // malformed_row_proceeds_without_token: a present row the normal read cannot use (e.g. `wp option update`)
+    foreach (['string' => 'plain-string', 'array without revision' => ['token' => $A]] as $label => $raw) {
+        reset_state();
+        update_site_option(T::OPTION, $raw);
+        respond_with(http_stub_response(200, release_json()));
+        $release = updater()->fetch_release();
+        check(is_object($release) && header_of($http_log[0] ?? ['args' => ['headers' => []]], 'Authorization') === null, "malformed row ({$label}): check proceeds without a token");
+    }
+
     // stale_revision_discards
     foreach ([200 => release_json(), 401 => '{"message":"Bad credentials"}'] as $code => $body) {
         reset_state();

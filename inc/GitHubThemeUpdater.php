@@ -560,10 +560,14 @@ class GitHubThemeUpdater
   /**
    * Warning on every admin screen while GitHub rejects the current token (auth, not_found,
    * forbidden). Transient failures show only on the updater page. On a network the link goes to the main site.
+   * Not on the updater page itself: its own fresh connection test is the current result.
    */
   public function rejection_notice(): void
   {
     if (!current_user_can(UpdaterToken::capability())) {
+      return;
+    }
+    if (!is_network_admin() && ($_GET['page'] ?? null) === 'theme-updater-debug') {
       return;
     }
     $revision = UpdaterToken::revision();

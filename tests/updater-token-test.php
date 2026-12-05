@@ -92,16 +92,13 @@ namespace {
         }
         return array_key_exists($k, $cache) ? $cache[$k] : $default;
     }
-    function add_option(string $k, $v, $deprecated = '', $autoload = 'yes'): bool
-    {
-        global $t_autoload;
-        $t_autoload[$k] = $autoload;
-        return update_site_option($k, $v);
-    }
     function update_site_option(string $k, $v): bool
     {
-        global $db, $cache, $notoptions, $wpdb, $t_fail_write, $t_throw_write, $t_autoload;
-        $t_autoload[$k] = $t_autoload[$k] ?? 'yes';
+        global $db, $cache, $notoptions, $wpdb, $t_fail_write, $t_throw_write, $t_autoload, $t_multisite;
+        // Like core 6.1: on a single site update_network_option() stores through add_option/update_option with autoload 'no'.
+        if (!$t_multisite) {
+            $t_autoload[$k] = 'no';
+        }
         if ($k === 'sfx_github_updater_token') {
             if ($t_throw_write) {
                 throw new RuntimeException('boom');
@@ -211,13 +208,24 @@ namespace {
     check(T::revision() === 'none' && T::get() === '', 'absent token: revision none, get empty');
     check(save($B) === 'saved' && !in_array(T::revision_fresh(), [$r1, $r2, 'none'], true), 'delete_then_save_new_revision');
 
-    // autoload: first single-site save is 'no'; multisite uses the network API
+    // autoload: a single-site save goes through the network option API, which stores autoload 'no'
     reset_state();
     save($A);
     check(($t_autoload['sfx_github_updater_token'] ?? '') === 'no', 'single-site first save stores autoload no');
     reset_state(true);
     save($A);
-    check(!isset($t_autoload['sfx_github_updater_token']) || $t_autoload['sfx_github_updater_token'] === 'yes', 'multisite save uses network option API');
+    check(!isset($t_autoload['sfx_github_updater_token']) && isset($db['m:sfx_github_updater_token']), 'multisite save uses network option API');
+
+    // malformed_row: a present row the normal read cannot use reads as 'none' both ways, and a save repairs it
+    foreach ([false, true] as $multi) {
+        foreach (['string' => 'plain-string', 'array without revision' => ['token' => $A], 'array without token' => ['revision' => 'r']] as $kind => $raw) {
+            $label = ($multi ? 'multisite' : 'single') . ", {$kind}";
+            reset_state($multi);
+            update_site_option(T::OPTION, $raw);
+            check(T::revision() === 'none' && T::revision_fresh() === 'none' && T::get() === '', "malformed_row ({$label}): revision and revision_fresh both none, no token");
+            check(save($B) === 'saved' && T::get() === $B && T::revision_fresh() === T::revision(), "malformed_row ({$label}): form save repairs it");
+        }
+    }
     reset_state();
     $_POST = ['sfx_github_updater_token_action' => '1', 'sfx_github_updater_token_input' => $A, '_wpnonce' => ['x']];
     try { T::handle_post(); } catch (Redirected $e) {}
