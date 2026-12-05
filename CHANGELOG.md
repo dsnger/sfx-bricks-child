@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Markdown for AI agents: on an HTTPS admin with an `http://` site address, the settings page showed and checked `http://…/llms.txt` and reported a redirect instead of checking the real page. It now uses the scheme of the current request, as WordPress' own links do.
+- Password protection: on Polylang sites with a language prefix (e.g. `/de/`), the path check behind the `/robots.txt` exception and the `/llms.txt` block used the language home instead of the site root. Where WordPress had not already matched the request, `/robots.txt` stayed behind the password. Both checks now use the site root.
+
 ## [0.42.0] - 2026-12-04
 
 ### Added

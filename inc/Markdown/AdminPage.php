@@ -43,7 +43,11 @@ class AdminPage
         $valid = $asked && is_string($nonce) && wp_verify_nonce(sanitize_text_field(wp_unslash($nonce)), 'sfx_markdown_check');
         $run = $on && $parser && $valid;
         $newest = LlmsTxt::newest_listed_url();
-        $llms_url = untrailingslashit((string) get_option('home')) . '/llms.txt'; // Not home_url(): see LlmsTxt::home_path().
+        // Not home_url(): see LlmsTxt::home_path(). Like home_url(): HTTPS on an HTTPS request, else the stored scheme.
+        $llms_url = untrailingslashit((string) get_option('home')) . '/llms.txt';
+        if (is_ssl()) {
+            $llms_url = set_url_scheme($llms_url, 'https');
+        }
         $excluded = ExcludeField::excluded_posts();
         ?>
         <div class="wrap sfx-markdown" style="padding: 0; font-size: 14px;">

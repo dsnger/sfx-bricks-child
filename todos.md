@@ -9,25 +9,30 @@ references an entry here must still be able to find it.
 ## Now
 
 ## Next
-- [ ] **llms.txt follow-ups (cycle llmspll7k2, 2026-12-03)** — collected, never iterated:
+- [x] **llms.txt follow-ups (cycle llmspll7k2, 2026-12-03)** — collected, never iterated:
       the settings page's llms.txt URL now comes from the `home` option without
       `set_url_scheme()`, so an HTTP home option on an HTTPS admin checks HTTP and, with
       redirects off in `LoopbackCheck`, reports a redirect instead of checking HTTPS (Codex MINOR).
       Same pattern, not changed: `PasswordProtected\Controller::request_path_is()` takes the
       site path from `home_url('/')`, which Polylang turns into `/de/` from theme code; that only
       keeps the gate active (fail-closed) and is reached only when `$wp` did not decide.
+      Done 2026-12-05 on `fix/llms-txt-followups`: the settings-page URL goes through
+      `set_url_scheme()`, and `request_path_is()` takes the site path from the `home` option
+      (tests: `tests/markdown-admin-page-test.php` 11, `tests/password-protected-predicates-test.php` 7d).
 - [x] **llms.txt curation, language sections, definition lists** — story
       [2026-12-03](docs/superpowers/stories/2026-12-03-llms-txt-curation-languages-definition-story.md)
       (conrizon wishes, decided by Daniel 2026-12-03, narrowed 2026-12-04: one file with
       language sections, exclude pages, intro text); spec
       [2026-12-04](docs/superpowers/specs/2026-12-04-llms-txt-curation-languages-definition-design.md),
       Gate A closed (cycle llcur4a7k2); merged in PR #114, released in v0.42.0.
-- [ ] **llms.txt spec source note (Gate A cycle llcur4a7k2 pass 2, MINOR, accepted)** — the spec's
+- [x] **llms.txt spec source note (Gate A cycle llcur4a7k2 pass 2, MINOR, accepted)** — the spec's
       WordPress source note cites an unversioned Context7 reference. The plan's "Sources and
       impact boundary" records what was actually read: the local site's WordPress 7.1.5 source
       for the post-meta and meta-query functions, with 6.7 compatibility INFERRED from their
       @since tags; no 6.7 copy was read. Open until someone reads the 6.7 sources or decides the
       inference is enough.
+      Closed 2026-12-05 as accepted inference (orchestrator, for Daniel): WordPress 6.7 is the
+      module's floor and the live sites run newer versions; no 6.7 copy was read.
 - [ ] **Markdown module follow-ups (final review triage, 2026-11-21)** — backlog, none leaks
       content: Accept parameters other than `q` are dropped (`text/html;level=1`);
       `Vary: *` becomes `*, Accept`; a memory/time limit during conversion (a PHP fatal error, which
