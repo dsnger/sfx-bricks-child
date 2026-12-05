@@ -2,14 +2,14 @@
 # This file is distributed under the same license as the Smilefx Bricks Child Theme theme.
 msgid ""
 msgstr ""
-"Project-Id-Version: Smilefx Bricks Child Theme 0.42.1\n"
+"Project-Id-Version: Smilefx Bricks Child Theme 0.43.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/sfx-bricks-child\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-05T09:32:46+00:00\n"
+"POT-Creation-Date: 2026-12-05T12:51:52+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: sfxtheme\n"
@@ -4572,161 +4572,261 @@ msgstr ""
 msgid "%d errors"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:24
-#: inc/Markdown/AdminPage.php:57
+#. translators: %d: number of pages found
+#: inc/Markdown/AdminPage.php:36
+msgid "%d page found."
+msgid_plural "%d pages found."
+msgstr[0] ""
+msgstr[1] ""
+
+#: inc/Markdown/AdminPage.php:37
+#: inc/Markdown/AdminPage.php:163
+msgid "No page found."
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:38
+msgid "More pages match; press Enter to see all."
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:39
+msgid "The suggestions could not be loaded. Press Enter to search, or reload the page."
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:40
+msgid "already left out"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:53
+#: inc/Markdown/AdminPage.php:92
 #: inc/Markdown/Controller.php:51
 #: inc/ThemeSettingsOverview/OverviewProvider.php:82
 msgid "Markdown for AI agents"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:25
+#: inc/Markdown/AdminPage.php:54
 msgid "Markdown"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:60
+#: inc/Markdown/AdminPage.php:95
 msgid "The Markdown front end needs WordPress 6.7 or newer. It stays off until then."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:63
+#: inc/Markdown/AdminPage.php:98
 msgid "The module is switched off in the general theme options. The checks run once it is on."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:76
+#: inc/Markdown/AdminPage.php:111
 msgid "Included post types"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:83
+#: inc/Markdown/AdminPage.php:118
 msgid "Only published pages are served. A page with a password is served only to visitors who have entered it, and is never listed in llms.txt."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:87
+#: inc/Markdown/AdminPage.php:122
 msgid "Intro text"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:90
+#: inc/Markdown/AdminPage.php:125
 msgid "Appears in llms.txt above the lists. Markdown is allowed, e.g. links and lists; close every code block you open. Leave empty for no intro."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:97
-msgid "Left out of llms.txt"
+#: inc/Markdown/AdminPage.php:133
+msgid "The page is left out of llms.txt."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:98
-msgid "Leave a page out with the checkbox on its edit screen. Its Markdown version stays available."
+#: inc/Markdown/AdminPage.php:135
+msgid "The page is no longer left out of llms.txt."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:100
-msgid "No page is left out. Use the checkbox on a page's edit screen."
+#: inc/Markdown/AdminPage.php:137
+msgid "The change could not be saved. Please try again."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:104
-msgid "(no title)"
-msgstr ""
-
-#: inc/Markdown/AdminPage.php:108
-msgid "More pages are left out than are listed here."
-msgstr ""
-
-#: inc/Markdown/AdminPage.php:112
-msgid "Addresses for this site"
-msgstr ""
-
-#: inc/Markdown/AdminPage.php:115
-msgid "Markdown of a page, by address:"
-msgstr ""
-
-#: inc/Markdown/AdminPage.php:117
-msgid "Markdown of any page, by request header:"
-msgstr ""
-
-#: inc/Markdown/AdminPage.php:118
-msgid "Index of all pages:"
-msgstr ""
-
-#: inc/Markdown/AdminPage.php:121
-msgid "llms.txt lists each language in its own section."
-msgstr ""
-
-#: inc/Markdown/AdminPage.php:128
-msgid "The checks ask this site for /llms.txt and for its newest listed page, to see whether the theme answers and whether a page cache gets in the way. They can take up to 20 seconds."
-msgstr ""
-
-#: inc/Markdown/AdminPage.php:130
-msgid "The checks did not run because the link is no longer valid. Please click \"Run checks\" again."
-msgstr ""
-
-#: inc/Markdown/AdminPage.php:136
-msgid "Run checks"
-msgstr ""
-
-#: inc/Markdown/AdminPage.php:141
-msgid "Check: /llms.txt"
+#: inc/Markdown/AdminPage.php:140
+msgid "Leave a page out"
 msgstr ""
 
 #: inc/Markdown/AdminPage.php:144
-msgid "Check: page cache"
+msgid "Page title"
 msgstr ""
 
 #: inc/Markdown/AdminPage.php:146
+#: inc/Redirects/AdminPage.php:1093
+msgid "Search"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:161
+msgid "No post type is listed in llms.txt."
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:176
+msgid "Left out of llms.txt"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:177
+msgid "Leave a page out here or with the checkbox on its edit screen. Its Markdown version stays available."
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:179
+msgid "No page is left out."
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:189
+msgid "Addresses for this site"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:192
+msgid "Markdown of a page, by address:"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:194
+msgid "Markdown of any page, by request header:"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:195
+msgid "Index of all pages:"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:198
+msgid "llms.txt lists each language in its own section."
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:205
+msgid "The checks ask this site for /llms.txt and for its newest listed page, to see whether the theme answers and whether a page cache gets in the way. They can take up to 20 seconds."
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:207
+msgid "The checks did not run because the link is no longer valid. Please click \"Run checks\" again."
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:213
+msgid "Run checks"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:218
+msgid "Check: /llms.txt"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:221
+msgid "Check: page cache"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:223
 msgid "No page to check."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:149
+#: inc/Markdown/AdminPage.php:226
 msgid "A CDN in front of the site often never sees a loopback request, so a clean result proves nothing about the CDN."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:162
+#: inc/Markdown/AdminPage.php:249
+#: inc/Markdown/ExcludeField.php:159
+msgid "(no title)"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:252
+msgid "Left out"
+msgstr ""
+
+#. translators: %s: page title
+#: inc/Markdown/AdminPage.php:257
+msgid "Leave out: %s"
+msgstr ""
+
+#. translators: %s: page title
+#: inc/Markdown/AdminPage.php:257
+msgid "Include again: %s"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:267
+msgctxt "llms.txt button"
+msgid "Leave out"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:267
+msgid "Include again"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:284
+msgid "Previous"
+msgstr ""
+
+#. translators: 1: current page, 2: number of pages
+#: inc/Markdown/AdminPage.php:287
+msgid "Page %1$d of %2$d"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:289
+msgid "Next"
+msgstr ""
+
+#: inc/Markdown/AdminPage.php:299
 msgid "The theme serves /llms.txt."
 msgstr ""
 
 #. translators: %s: redirect target
-#: inc/Markdown/AdminPage.php:166
+#: inc/Markdown/AdminPage.php:303
 msgid "/llms.txt redirects to %s."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:169
+#: inc/Markdown/AdminPage.php:306
 msgid "No llms.txt is served; check the Redirects rules for /llms.txt."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:172
+#: inc/Markdown/AdminPage.php:309
 msgid "An HTML page answers at /llms.txt."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:175
+#: inc/Markdown/AdminPage.php:312
 msgid "Another llms.txt answers, not the theme's. Switch it off so the theme's index can be served:"
 msgstr ""
 
 #. translators: %s: what came back
-#: inc/Markdown/AdminPage.php:183
+#: inc/Markdown/AdminPage.php:320
 msgid "Could not check /llms.txt (%s)."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:190
+#: inc/Markdown/AdminPage.php:327
 msgid "No page cache problem found."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:191
+#: inc/Markdown/AdminPage.php:328
 msgid "Your page cache answers Markdown requests by Accept header with HTML; the ?markdown=1 address still works."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:192
+#: inc/Markdown/AdminPage.php:329
 msgid "This page does not convert, so the check cannot run."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:193
+#: inc/Markdown/AdminPage.php:330
 msgid "Could not check."
 msgstr ""
 
-#: inc/Markdown/ExcludeField.php:35
+#: inc/Markdown/ExcludeField.php:41
 msgid "llms.txt"
 msgstr ""
 
-#: inc/Markdown/ExcludeField.php:46
+#: inc/Markdown/ExcludeField.php:52
 msgid "Leave out of llms.txt"
 msgstr ""
 
-#: inc/Markdown/ExcludeField.php:47
+#: inc/Markdown/ExcludeField.php:53
 msgid "The Markdown version of this page stays available."
+msgstr ""
+
+#: inc/Markdown/ExcludeField.php:108
+#: inc/Markdown/ExcludeField.php:121
+msgid "Invalid request."
+msgstr ""
+
+#: inc/Markdown/ExcludeField.php:114
+msgid "The link has expired. Please reload the page and try again."
+msgstr ""
+
+#: inc/Markdown/ExcludeField.php:117
+#: inc/Markdown/ExcludeField.php:143
+msgid "Sorry, you are not allowed to do that."
 msgstr ""
 
 #: inc/Markdown/LlmsTxt.php:106
@@ -5750,10 +5850,6 @@ msgstr ""
 
 #: inc/Redirects/AdminPage.php:1088
 msgid "Entry"
-msgstr ""
-
-#: inc/Redirects/AdminPage.php:1093
-msgid "Search"
 msgstr ""
 
 #: inc/Redirects/AdminPage.php:1094
