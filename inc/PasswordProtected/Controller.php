@@ -316,7 +316,8 @@ class Controller
     private static function request_path_is(string $file): bool
     {
         $path = trim(urldecode(explode('?', Settings::request_string($_SERVER, 'REQUEST_URI'), 2)[0]), '/');
-        $home = trim((string) wp_parse_url(home_url('/'), PHP_URL_PATH), '/');
+        // The stored option, not home_url(): Polylang turns home_url() called from theme files into the language home (/de/).
+        $home = trim((string) wp_parse_url((string) get_option('home'), PHP_URL_PATH), '/');
         if ($home !== '') {
             if (stripos($path, $home) !== 0) {
                 return false;

@@ -12,6 +12,9 @@ function get_option($name, $default = false)
 {
     global $test_options;
 
+    if ($name === 'home' && !array_key_exists($name, $test_options)) {
+        return rtrim($GLOBALS['test_home'], '/');
+    }
     return array_key_exists($name, $test_options) ? $test_options[$name] : $default;
 }
 
@@ -44,12 +47,13 @@ function is_robots()
 }
 
 $test_home = 'https://ex.test/';
+$test_lang = ''; // Polylang turns home_url() called from theme files into the language home (/de/).
 
 function home_url($path = '')
 {
-    global $test_home;
+    global $test_home, $test_lang;
 
-    return rtrim($test_home, '/') . '/' . ltrim((string) $path, '/');
+    return rtrim($test_home, '/') . '/' . $test_lang . ltrim((string) $path, '/');
 }
 
 $test_query_vars = [];
@@ -104,7 +108,7 @@ function configure(array $values): void
 
 function reset_request(): void
 {
-    global $test_caps, $test_logged_in, $test_is_feed, $test_is_robots, $test_home;
+    global $test_caps, $test_logged_in, $test_is_feed, $test_is_robots, $test_home, $test_lang;
 
     $test_caps = [];
     $test_logged_in = false;
@@ -114,6 +118,7 @@ function reset_request(): void
     $test_query_vars = [];
     unset($GLOBALS['wp'], $GLOBALS['wp_query']);
     $test_home = 'https://ex.test/';
+    $test_lang = '';
     $_SERVER['REQUEST_URI'] = '/';
     unset($_SERVER['REMOTE_ADDR']);
 }
@@ -239,6 +244,28 @@ $test_is_robots = true;
 assert_true(Controller::is_active(), '7b: subdirectory install, /sub/llms.txt?robots=1 is gated');
 $_SERVER['REQUEST_URI'] = '/sub/robots.txt';
 assert_true(!Controller::is_active(), '7b: subdirectory install, /sub/robots.txt stays exempt');
+
+// 7d. Polylang: home_url() from theme code is the language home (/de/); the site path
+// comes from the home option, so robots.txt keeps its exemption and llms.txt stays gated.
+reset_request();
+configure(['status' => true, 'password' => 'hashed:x']);
+$test_lang = 'de/';
+$_SERVER['REQUEST_URI'] = '/robots.txt';
+$test_is_robots = true;
+assert_true(!Controller::is_active(), '7d: Polylang language home, /robots.txt stays exempt');
+$_SERVER['REQUEST_URI'] = '/llms.txt?robots=1';
+assert_true(Controller::is_active(), '7d: Polylang language home, /llms.txt?robots=1 is gated');
+$_SERVER['REQUEST_URI'] = '/llms.txt';
+assert_true(Controller::is_active(), '7d: Polylang language home, /llms.txt is gated');
+$_SERVER['REQUEST_URI'] = '/de/robots.txt?robots=1';
+assert_true(Controller::is_active(), '7d: Polylang language home, /de/robots.txt is not the site robots.txt and is gated');
+$_SERVER['REQUEST_URI'] = '/de/';
+$test_is_robots = false;
+assert_true(Controller::is_active(), '7d: Polylang language home, /de/ is gated');
+$test_is_robots = true;
+$test_home = 'https://ex.test/sub/';
+$_SERVER['REQUEST_URI'] = '/sub/robots.txt';
+assert_true(!Controller::is_active(), '7d: Polylang in a subdirectory, /sub/robots.txt stays exempt');
 
 // 7c. PATH_INFO permalinks: /index.php/llms.txt still matches Rank Math's ^llms\.txt$ rule.
 reset_request();
