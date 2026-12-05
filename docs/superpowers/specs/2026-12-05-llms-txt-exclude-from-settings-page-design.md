@@ -30,8 +30,11 @@ form (`page=sfx-markdown`, text field `sfx_llms_find`, button "Search"). It is a
 not live suggestions: no JavaScript, no AJAX endpoint, and it works the same with and without
 Polylang. The admin types part of a title, presses Search, then picks one row.
 
-With a non-empty term (trimmed, `sanitize_text_field`, at most 100 characters), the page runs
-one `get_posts()`:
+**The term.** One normalisation for GET and POST, `ExcludeField::search_term($raw)`: only a
+string counts, `wp_unslash`, `sanitize_text_field`, then cut to 100 characters
+(`mb_substr`). Empty after that: no search.
+
+With a non-empty term, the page runs one `WP_Query` (it needs `found_posts` for paging):
 
 - `s` = the term, `search_columns` = `['post_title']` (WP 6.2+; on 6.1 WordPress ignores the
   argument and also matches content and excerpt, accepted);
@@ -39,30 +42,41 @@ one `get_posts()`:
   no query, the page says "No post type is listed in llms.txt.";
 - `post_status` = `any` (as the left-out list: no trash, no auto-draft), so a draft can be left
   out before it is published, like with the checkbox;
-- `meta_query` flag `NOT EXISTS` (already left-out posts are not offered again);
-  `post__not_in` = `LlmsTxt::index_ids()` (never listed anyway); with Polylang `lang` = `''`;
-- `orderby` title ASC, `numberposts` 21: 20 rows shown, a 21st means "More pages match;
-  type more of the title."
+- no meta filter: the results show left-out **and** listed posts, so every post of a listed
+  type is reachable here in either state, whatever the size of the left-out list;
+- `post__not_in` = `LlmsTxt::index_ids()` (never listed anyway); with Polylang `lang` = `''`;
+- `orderby` `['title' => 'ASC', 'ID' => 'ASC']`, 20 per page, `paged` from `sfx_llms_find_page`
+  (positive integer, default 1); below the rows, "Previous"/"Next" links when there are more
+  (the term kept, rawurlencoded).
 
-Each result row: the title (or "(no title)"), the post type's label, the status label when it
-is not `publish`, the language name with Polylang (`pll_get_post_language($id, 'name')`), and
-a "Leave out" button. Rows the current user cannot edit (`ExcludeField::can_edit`) get no
-button. No match: "No page found."
-
-The search runs only when `$_GET['sfx_llms_find']` is a non-empty string after sanitizing.
+Each result row (§ 2a) gets "Leave out" when the post is listed, "Include again" when it is
+left out (its state shown as "Left out"). No match: "No page found."
 
 ### 2. "Include again" in the left-out list
 
-Each row of the existing list (same query `ExcludeField::excluded_posts()`, same 500 cap)
-keeps its title link and gets an "Include again" button, when `can_edit` holds for that post.
+The existing list keeps its query (`ExcludeField::excluded_posts()`, offered types, any
+status, meta `EXISTS`, posts index left out, `lang => ''` with Polylang) but becomes a paged `WP_Query`: 100 per page, `orderby`
+`['date' => 'DESC', 'ID' => 'DESC']`, `paged` from `sfx_llms_out_page`, "Previous"/"Next"
+links. This replaces the 500-row cap and its "More pages are left out than are listed here."
+line, so every left-out post is on some page of the list. Each row gets "Include again".
 The intro sentence changes to "Leave a page out here or with the checkbox on its edit screen.
 Its Markdown version stays available." and the empty state to "No page is left out."
+
+### 2a. A row
+
+Both lists render rows the same way, so the administrator can tell same-titled posts apart:
+the title (or "(no title)"; in the left-out list linked to the edit screen as today), then in
+smaller text the post's path (`wp_make_link_relative(get_permalink())`, so `/ueber-uns/kontakt/`
+and `/team/kontakt/` differ, a draft shows `?page_id=<n>`), the post type's label, the status
+label when it is not `publish`, and with Polylang the language name
+(`pll_get_post_language($id, 'name')`; `false` → nothing). The button is shown only when
+`ExcludeField::can_edit($id)` holds.
 
 ### 3. The one write path
 
 Both buttons are their own small `<form method="post" action="admin-post.php">` with hidden
 `action=sfx_markdown_llms_exclude`, `post_id`, `exclude` (`1` leave out, `0` include again),
-`sfx_llms_find` (the current term, to return to it), and a nonce field whose action binds the
+`sfx_llms_find` and `sfx_llms_find_page` (the current search, to return to it), and a nonce field whose action binds the
 direction and the post: `sfx_markdown_llms_exclude_<exclude>_<post_id>`.
 
 `ExcludeField::handle_toggle()` on `admin_post_sfx_markdown_llms_exclude` (logged-in only;
@@ -77,11 +91,16 @@ no `nopriv` hook):
    `wp_die` 403.
 4. The post exists and its type is in `Settings::offered_post_types()` (the checkbox's scope;
    a revision, attachment or Bricks template is never offered); else `wp_die` 400.
-5. Write through `ExcludeField::set($id, bool)`: `update_post_meta($id, META, '1')` or
-   `delete_post_meta($id, META)`. `save()` (the checkbox) is changed to call the same
-   `set()`, so both paths write identically.
-6. `wp_safe_redirect` to `admin.php?page=sfx-markdown&sfx_llms_done=excluded|included`, plus
-   `sfx_llms_find` when one was posted (urlencoded via `add_query_arg`), then `exit`.
+5. Write through `ExcludeField::set($id, bool): bool`: `update_post_meta($id, META, '1')` or
+   `delete_post_meta($id, META)`, then success is the requested state read back
+   (`get_post_meta($id, META, true) === '1'` for leave out, `=== ''` for include), not the
+   write's return value — `update_post_meta` returns false for an unchanged value, so a repeat
+   submit is a success, and a real failure is caught. `save()` (the checkbox) is changed to call
+   the same `set()` and ignores its result, as today.
+6. `wp_safe_redirect` to `admin_url('admin.php?page=sfx-markdown')` with `sfx_llms_done` =
+   `excluded`, `included` or `failed`, plus, when posted, `sfx_llms_find` (normalised by
+   `search_term()`, then `rawurlencode`d, because `add_query_arg` expects encoded values) and
+   `sfx_llms_find_page`, then `exit`.
 
 Order matters: nothing is written before steps 1–4 pass. The action is absolute ("leave out"
 or "include", never "toggle"), so a repeated or stale submit only re-asserts the state of that
@@ -90,7 +109,8 @@ request has five fields.
 
 The settings page shows a success notice for `sfx_llms_done` = `excluded` ("The page is left
 out of llms.txt.") or `included` ("The page is no longer left out of llms.txt."); any other
-value shows nothing. The notice is fixed text, no title from the URL.
+value shows nothing; `failed` shows an error notice "The change could not be saved. Please try
+again.". Notices are fixed text, no title from the URL.
 
 ### 4. Data, purge, export
 
@@ -115,7 +135,12 @@ release script. German labels: "Seite weglassen", "Suchen", "Weglassen", "Wieder
 - An editor without `manage_options`: never reaches the page; a forged POST fails step 3.
 - An admin whom `SFX_THEME_ADMINS` does not cover: cannot open the page; a POST fails step 3.
   The edit-screen checkbox is still theirs (unchanged).
-- Search term with HTML or quotes: sanitized, and echoed back only through `esc_attr`.
+- Search term with HTML, quotes, `&`, `+`, `#`: normalised once, echoed back only through
+  `esc_attr`, and rawurlencoded into the redirect and paging links, so it round-trips.
+- A paging parameter past the last page: an empty page with the "Previous" link.
+- Untitled posts: a title search cannot find them (WP 6.2+); they stay reachable with the
+  edit-screen checkbox, and a left-out one appears in the left-out list as "(no title)" with
+  its path (accepted limit, Gate A pass 1 finding 3).
 - Polylang: the search sees all languages (`lang => ''`), and each row names its language,
   so two same-titled translations can be told apart.
 
@@ -131,6 +156,8 @@ release script. German labels: "Seite weglassen", "Suchen", "Weglassen", "Wieder
 - D4 Search covers the types `/llms.txt` lists (owner: "a post of a listed type"); "Include
   again" covers every offered type, so a post left out under an earlier type selection can
   still be taken back.
+- D6 Search shows both states and both lists page through all rows (Gate A pass 1 finding 1),
+  instead of caps: a capped list could hide a post that a write just changed.
 - D5 Profile set by the implementing session without a question round (autonomous run,
   Daniel talks only to the orchestrator): risk standard (behaviour change, no named trigger),
   security standard (touches an authorization-checked write without changing what it permits).
@@ -140,9 +167,12 @@ release script. German labels: "Seite weglassen", "Suchen", "Weglassen", "Wieder
 - Unit tests (`tests/markdown-exclude-field-test.php`, `tests/markdown-admin-page-test.php`):
   handler writes for valid input in both directions; writes nothing for a bad nonce, a nonce
   for the other direction or another post, a missing capability (each gate), an unoffered
-  type, a missing post, malformed input; `save()` still behaves as before; the search query
-  arguments (types listed, `NOT EXISTS`, `lang`, `search_columns`); the page escapes the
-  search term and titles, shows the buttons only where `can_edit` holds, renders the notices.
+  type, a missing post, malformed input; a write whose state does not read back redirects with
+  `failed`, a repeated submit with `excluded`/`included`; `save()` still behaves as before; the
+  search term round-trips `&`, `+`, `#` and `'` into the redirect; the query arguments (listed
+  types, both states, `lang`, `search_columns`, paging, ordering) of both lists; the page escapes
+  the term, titles and paths, shows the buttons only where `can_edit` holds and the button that
+  matches the state, renders the three notices and the paging links.
 - Battery: `./quality.sh`.
 - Browser run on the local DDEV demo site (AC-7): search, leave out, see the page gone from
   `/llms.txt` and the checkbox ticked on its edit screen, include again, see it back.
@@ -152,6 +182,13 @@ release script. German labels: "Seite weglassen", "Suchen", "Weglassen", "Wieder
 Read: `inc/Markdown/{ExcludeField,AdminPage,Settings,LlmsTxt,Controller}.php`,
 `inc/AccessControl.php`, the curation design, AGENTS.md, `.claude/review-gates.md`.
 Context7: WordPress reference (`/websites/developer_wordpress_reference_classes`, current
-reference, not version-pinned; theme requires WP 6.1): `WP_Query` `search_columns` (since 6.2,
-unsupported columns ignored). Impact: the Markdown settings page and `ExcludeField`; no
-front-end change (`LlmsTxt` reads the same meta).
+reference, not version-pinned): `WP_Query` `search_columns` (since 6.2, unsupported columns
+ignored). The versioned Context7 library (`/wordpress/wordpress-develop/6.9.12`) had no match
+for the other calls, so, per CLAUDE.md's fallback, read in the installed sources on the local
+DDEV site: WordPress 7.1.5 `wp-includes/functions.php` `add_query_arg` ("Values are expected to
+be encoded appropriately with urlencode() or rawurlencode()"), `wp-includes/meta.php`
+`update_metadata` (false when unchanged); Polylang 3.9.2 `src/api.php` `pll_get_post_language(
+$post_id, $field)` (returns the language object's prop, or `false`/`null` when the post has no
+language). Floor: the theme declares WP 6.1; `search_columns` degrades as stated in § 1.
+Impact: the Markdown settings page and `ExcludeField`; no front-end change (`LlmsTxt` reads the
+same meta).
