@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Theme updates from a private GitHub repository: the access token is entered under Appearance → Theme Updates (a fine-grained token for this repository only, Contents: Read-only); on a multisite network once, on the main site, as super admin. The page never shows the saved token. The release check and the download send it as `Bearer` with redirects off; the download fetches the release asset through the API, then the signed file without the token.
+- **`SFX_GITHUB_TOKEN` is no longer read.** The updater page shows a hint while the constant is still defined; remove it from `wp-config.php` after entering the token.
+- Theme Updates page: GitHub failures are stored and logged as status code and category only, never with the response text. While GitHub rejects the current token (wrong, expired, no access), every admin screen shows administrators (on a network: super admins) a warning with a link to the page.
+- Data purge: on a multisite network the update token and its status are deleted only by a super admin purging on the main site; a subsite purge keeps them.
+
+### Rollout (manual steps before the repository goes private)
+
+1. Publish this release while the repository is still public.
+2. Create one fine-grained token: owner `dsnger`, only `dsnger/sfx-bricks-child`, Contents: Read-only; confirm both in GitHub's token settings.
+3. On every site: open Theme Updates; if it shows a failed connection, remove the `SFX_GITHUB_TOKEN` line and check again. Update to this release.
+4. On every site: enter the token, confirm "Token gespeichert" and a successful connection, remove the `SFX_GITHUB_TOKEN` line.
+5. On every network: confirm the child theme is the main site's theme; enter the token once there, as super admin.
+6. Only when steps 3–5 are done everywhere: make the repository private.
+7. On every site: open Theme Updates and confirm a successful connection with the latest version. Anything else: retry once, otherwise make the repository public again, fix that site, repeat from step 6.
+8. Revoke the old `wp-config.php` token only once nothing else uses it.
+
 ## [0.43.0] - 2026-12-05
 
 ### Added

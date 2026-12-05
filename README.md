@@ -88,15 +88,9 @@ When enabled, `SFX\Environment::is_dev_mode()` is true and the GitHub updater is
 
 ## GitHub updater authentication
 
-Shared hosting may hit GitHub’s unauthenticated API limit (60 requests/hour per IP). Set a token in `wp-config.php` for 5,000 requests/hour:
+The updater reads releases with a GitHub access token, so it also works when the repository is private. Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) with repository access to this repository only and Repository permissions → Contents: Read-only. Enter it under **Appearance → Theme Updates** (`/wp-admin/themes.php?page=theme-updater-debug`). On a multisite network, enter it once on the main site's page, as super admin; the child theme must be the main site's active theme.
 
-```php
-define('SFX_GITHUB_TOKEN', 'ghp_your_token_here');
-```
-
-Create a [classic personal access token](https://github.com/settings/tokens) with `public_repo` scope.
-
-Debug page: `/wp-admin/themes.php?page=theme-updater-debug`
+The page never shows the saved token; it can be replaced or deleted there. The `SFX_GITHUB_TOKEN` constant in `wp-config.php` is no longer read — remove it after entering the token.
 
 ## Release
 

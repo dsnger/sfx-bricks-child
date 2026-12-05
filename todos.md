@@ -7,6 +7,15 @@ move them to `## Done` — `docs/hardening-log.md` is append-only, so a row that
 references an entry here must still be able to find it.
 
 ## Now
+- [ ] **Private-repo updater (token form, private release download, multisite)** — story
+      [2026-12-05](docs/superpowers/stories/2026-12-05-private-repo-updater-story.md); spec
+      [2026-12-05](docs/superpowers/specs/2026-12-05-private-repo-updater-design.md); plan
+      [2026-12-05](docs/superpowers/plans/2026-12-05-private-repo-updater.md); branch
+      `feat/private-repo-updater`. Unit 1 (Tasks 1–6) built, counterfactual
+      [evidence](docs/superpowers/evidence/2026-12-05-private-repo-updater-counterfactual.md).
+      Pending, unit 2: live rehearsal against a private test repository (Task 7, needs Daniel's
+      GitHub actions), Gate B, pull request. Rollout checklist (AC-11) in the CHANGELOG's
+      `## [Unreleased]`.
 
 - [x] **llms.txt exclusion from the settings page** — story
       [2026-12-05](docs/superpowers/stories/2026-12-05-llms-txt-exclude-from-settings-page-story.md),
@@ -33,12 +42,19 @@ references an entry here must still be able to find it.
       needs it: an ID or address lookup next to the search.
 
 ## Next
-- [ ] **Private-repo updater: Gate A open Minors (cycle slva0k78f3 pass 3, accepted, not repaired)** — for the plan
+- [x] **Private-repo updater: Gate A open Minors (cycle slva0k78f3 pass 3, accepted, not repaired)** — for the plan
       of `docs/superpowers/specs/2026-12-05-private-repo-updater-design.md`: (1) a stale rejection written in the
       accepted D12 window survives later non-blocking failures; show and keep a rejection only while its revision
       matches the stored token's, and test final-read/save/stale-write followed by repeated transient failures;
       (2) the GitHub REST lookup is recorded against current docs, not explicitly API version `2022-11-28`; the
       plan records the version-specific source (or Context7's lack of it plus GitHub's own versioned material).
+      Done 2026-12-05 on `feat/private-repo-updater`: (1) `UpdaterStatus::record()` writes the rejection only for
+      blocking categories and `UpdaterStatus::blocking_rejection()` returns it only for the current token
+      revision (`tests/updater-status-test.php`: `stale_rejection_hidden`,
+      `concurrent_transient_writer_cannot_erase_rejection`, `transient_writer_never_deletes_rejection`);
+      (2) the plan's "Sources and impact boundary" records GitHub's OpenAPI description
+      `api.github.com.2022-11-28.json` at `b92256c` (Context7 serves current docs only); the live check with
+      the `2022-11-28` header is Task 7.
 - [x] **llms.txt follow-ups (cycle llmspll7k2, 2026-12-03)** — collected, never iterated:
       the settings page's llms.txt URL now comes from the `home` option without
       `set_url_scheme()`, so an HTTP home option on an HTTPS admin checks HTTP and, with
