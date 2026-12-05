@@ -12,6 +12,15 @@ references an entry here must still be able to find it.
       [2026-12-05](docs/superpowers/stories/2026-12-05-llms-txt-exclude-from-settings-page-story.md),
       spec [2026-12-05](docs/superpowers/specs/2026-12-05-llms-txt-exclude-from-settings-page-design.md);
       building on `dsnger/llms-exclude-ui`.
+- [ ] **llms.txt settings-page follow-ups (Gate B cycle llexgb7r4t risk pass 3, MINOR, accepted, not
+      repaired at the cap)** — (1) the "Leave a page out" combobox reacts to ArrowUp/Down/Enter during
+      IME composition (`inc/Markdown/assets/llms-exclude.js`): ignore keys while `event.isComposing`,
+      drop pending suggestions on `compositionstart`; (2) after "Include again" removes the only row of
+      a later page of the left-out list, that page says "No page is left out." although earlier pages
+      hold entries (`inc/Markdown/AdminPage.php`): redirect to the last valid page or word the empty
+      page as such; (3) `ExcludeField::set()` treats an empty read-back as "absent" even when the
+      metadata read failed. Plus hardening owed by the same cycle: an automated test for the combobox's
+      blur, right-click and empty-with-more behaviour (browser-checked only; no DOM test harness yet).
 - [ ] **One combobox for page pickers (spec 2026-12-05 D8)** — the llms.txt "Leave a page
       out" combobox (`inc/Markdown/assets/llms-exclude.js`) and the Redirects target picker
       (`inc/Redirects/assets/redirects-admin.js`) solve similar problems with separate code;
