@@ -130,24 +130,20 @@ final class AdminPage
             return;
         }
 
-        $css = '/inc/Redirects/assets/redirects-admin.css';
-        wp_enqueue_style(
-            'sfx-redirects-admin',
-            get_stylesheet_directory_uri() . $css,
-            [],
-            (string) filemtime(get_stylesheet_directory() . $css)
-        );
+        $asset = static fn(string $file): array => [get_stylesheet_directory_uri() . $file, (string) filemtime(get_stylesheet_directory() . $file)];
+        // The form rows and the post picker are shared with the Markdown page's "Leave a page out".
+        [$url, $ver] = $asset('/assets/css/backend/post-picker.css');
+        wp_enqueue_style('sfx-post-picker', $url, [], $ver);
+        [$url, $ver] = $asset('/inc/Redirects/assets/redirects-admin.css');
+        wp_enqueue_style('sfx-redirects-admin', $url, ['sfx-post-picker'], $ver);
 
-        $file = '/inc/Redirects/assets/redirects-admin.js';
-        wp_enqueue_script(
-            'sfx-redirects-admin',
-            get_stylesheet_directory_uri() . $file,
-            [],
-            (string) filemtime(get_stylesheet_directory() . $file),
-            true
-        );
+        [$url, $ver] = $asset('/assets/js/backend/post-picker.js');
+        wp_enqueue_script('sfx-post-picker', $url, [], $ver, true);
+        [$url, $ver] = $asset('/inc/Redirects/assets/redirects-admin.js');
+        wp_enqueue_script('sfx-redirects-admin', $url, ['sfx-post-picker'], $ver, true);
         wp_localize_script('sfx-redirects-admin', 'sfxRedirectsPicker', [
             'ajaxUrl' => admin_url('admin-ajax.php'),
+            'action'  => 'sfx_redirects_search',
             'nonce'   => wp_create_nonce('sfx_redirects_search'),
             'searchThreshold' => self::PICKER_SEARCH_THRESHOLD,
             'i18n'    => [
@@ -1075,7 +1071,7 @@ final class AdminPage
                                 <?php // Shown by the script: without JavaScript the target is a plain text field. ?>
                                 <span id="sfx-redirects-picker" hidden>
                                     <label for="sfx-redirects-picker-type" class="screen-reader-text"><?php esc_html_e('Target type', 'sfxtheme'); ?></label>
-                                    <select id="sfx-redirects-picker-type">
+                                    <select id="sfx-redirects-picker-type" class="sfx-picker-type">
                                         <option value=""><?php esc_html_e('Custom URL', 'sfxtheme'); ?></option>
                                         <?php foreach (self::picker_post_types() as $name => $label) : ?>
                                             <option value="<?php echo esc_attr($name); ?>"><?php echo esc_html($label); ?></option>
@@ -1084,9 +1080,9 @@ final class AdminPage
                                     </select>
                                 </span>
                                 <input type="text" class="regular-text code" id="sfx-redirects-target" name="target" value="<?php echo esc_attr($form['target']); ?>" placeholder="/new-page/" />
-                                <span id="sfx-redirects-picker-search" hidden>
+                                <span id="sfx-redirects-picker-search" class="sfx-picker-search" hidden>
                                     <label for="sfx-redirects-picker-results" class="screen-reader-text"><?php esc_html_e('Entry', 'sfxtheme'); ?></label>
-                                    <select id="sfx-redirects-picker-results"></select>
+                                    <select id="sfx-redirects-picker-results" class="sfx-picker-results"></select>
                                 </span>
                             </div>
                             <div id="sfx-redirects-picker-filter" class="sfx-rf-inline" hidden>

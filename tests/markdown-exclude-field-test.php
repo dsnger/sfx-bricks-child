@@ -239,25 +239,25 @@ assert_same([
     'post__not_in' => [12],
 ], $test_get_posts[0], '9: query without Polylang');
 
-// 9b. Search: listed types only, title only, both states (no meta filter), by title, 20 a page.
+// 9b. Picker list: one listed type, by title, at most 200; a term searches titles only, both states (no meta filter).
 $test_get_posts = [];
-$test_options['sfx_markdown_options'] = ['post_types' => ['page']];
-assert_same([['result'], 3], ExcludeField::search('Kontakt', 1), '9b: posts and page count');
+$test_options['sfx_markdown_options'] = ['post_types' => ['page', 'post']];
+assert_same([['result'], true], ExcludeField::search('page'), '9b: posts, and more when cut');
 assert_same([
     'post_type' => ['page'],
-    's' => 'Kontakt',
-    'search_columns' => ['post_title'],
     'orderby' => ['title' => 'ASC', 'ID' => 'ASC'],
-    'posts_per_page' => 20,
+    'posts_per_page' => 200,
     'post_status' => 'any',
     'paged' => 1,
     'ignore_sticky_posts' => true,
     'post__not_in' => [12],
-], $test_get_posts[0], '9b: search query');
+], $test_get_posts[0], '9b: list query');
+ExcludeField::search('post', 'Kontakt');
+assert_same(['Kontakt', ['post_title'], ['post']], [$test_get_posts[1]['s'], $test_get_posts[1]['search_columns'], $test_get_posts[1]['post_type']], '9b: search query');
 $test_get_posts = [];
-assert_same([[], 0], ExcludeField::search('', 1), '9b: empty term, no query');
+assert_same([[], false], ExcludeField::search('attachment'), '9b: a type not listed, no query');
 $test_options['sfx_markdown_options'] = ['_present' => '1', 'post_types' => []];
-assert_same([[], 0], ExcludeField::search('Kontakt', 1), '9b: no listed type, no query');
+assert_same([[], false], ExcludeField::search('page', 'Kontakt'), '9b: no listed type, no query');
 assert_same([], $test_get_posts, '9b: nothing queried');
 unset($test_options['sfx_markdown_options']);
 
@@ -295,9 +295,9 @@ assert_same($base . '&sfx_llms_done=excluded&sfx_llms_out_page=1', toggle(['post
 assert_same('1', flag(), '11: flag still stored');
 $test_nonce_action = 'sfx_markdown_llms_exclude_0_5';
 assert_same(
-    $base . '&sfx_llms_done=included&sfx_llms_find=R%26D%20C%2B%2B%20%231%20it%27s&sfx_llms_find_page=2&sfx_llms_out_page=3',
-    toggle(['post_id' => '5', 'exclude' => '0', '_wpnonce' => 'good', 'sfx_llms_find' => 'R&D C++ #1 it\\\'s', 'sfx_llms_find_page' => '2', 'sfx_llms_out_page' => '3']),
-    '11: include again, the search kept and encoded'
+    $base . '&sfx_llms_done=included&sfx_llms_out_page=3',
+    toggle(['post_id' => '5', 'exclude' => '0', '_wpnonce' => 'good', 'sfx_llms_find' => 'x', 'sfx_llms_out_page' => '3']),
+    '11: include again keeps the list page, no search state'
 );
 assert_same(null, flag(), '11: flag deleted');
 assert_same($base . '&sfx_llms_done=included&sfx_llms_out_page=1', toggle(['post_id' => '5', 'exclude' => '0', '_wpnonce' => 'good']), '11: repeat include still succeeds (delete returns false)');
@@ -387,10 +387,15 @@ $j = find(['q' => 'Karten', '_ajax_nonce' => 'good']);
 assert_same([false, 403], [$j->ok, $j->status], '12: no manage_options');
 $test_role = 'administrator';
 $test_get_posts = [];
-$j = find(['q' => ' K ', '_ajax_nonce' => 'good']);
-assert_same([true, ['items' => [], 'more' => false]], [$j->ok, $j->data], '12: short term, empty');
-assert_same([], $test_get_posts, '12: short term, no query');
 $test_options['sfx_markdown_options'] = ['post_types' => ['page']];
+foreach (['no type' => [], 'type not listed' => ['type' => 'post'], 'type array' => ['type' => ['page']]] as $name => $get) {
+    $j = find($get + ['q' => 'Karten', '_ajax_nonce' => 'good']);
+    assert_same([false, 400], [$j->ok, $j->status], "12: {$name}");
+}
+assert_same([], $test_get_posts, '12: bad type, no query');
+$test_query = [[], 0];
+find(['type' => 'page', 'q' => ' K ', '_ajax_nonce' => 'good']);
+assert_same(false, isset(end($test_get_posts)['s']), '12: a short term lists the type');
 $a = new WP_Post(21, 'page'); $a->title = 'R&amp;D <b>Lab</b>'; $a->post_status = 'publish';
 $b = new WP_Post(22, 'page'); $b->title = ''; $b->post_status = 'draft';
 $c = new WP_Post(23, 'page'); $c->title = 'Hidden'; $c->post_status = 'publish';
@@ -399,7 +404,7 @@ $test_query = [[$a, $b, $c], 2];
 $test_role = 'administrator';
 // Post 23 is one the user may not edit.
 $GLOBALS['test_cannot_edit'] = [23];
-$j = find(['q' => 'La', '_ajax_nonce' => 'good']);
+$j = find(['type' => 'page', 'q' => 'La', '_ajax_nonce' => 'good']);
 assert_same(true, $j->ok, '12: success');
 assert_same([
     ['id' => 21, 'title' => 'R&D Lab', 'details' => '/p21/ · Pages', 'left_out' => false, 'nonce' => 'nonce:sfx_markdown_llms_exclude_1_21'],
@@ -420,7 +425,7 @@ assert_same('', $test_get_posts[0]['lang'] ?? null, '10: lang empty with Polylan
 assert_same([12, 13], $test_get_posts[0]['post__not_in'], '10: every translation of the posts index left out');
 $test_get_posts = [];
 $test_options['sfx_markdown_options'] = ['post_types' => ['page']];
-ExcludeField::search('x');
+ExcludeField::search('page', 'x');
 assert_same('', $test_get_posts[0]['lang'] ?? null, '10: search sees every language');
 
 echo "markdown-exclude-field-test: OK\n";

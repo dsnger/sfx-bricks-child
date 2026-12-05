@@ -99,6 +99,7 @@ namespace {
     function esc_html__($t, $d = null) { return htmlspecialchars(__($t), ENT_QUOTES); }
     function esc_html_x($t, $c, $d = null) { return htmlspecialchars(__($t), ENT_QUOTES); }
     function esc_html_e($t, $d = null) { echo htmlspecialchars(__($t), ENT_QUOTES); }
+    function esc_attr_e($t, $d = null) { echo htmlspecialchars(__($t), ENT_QUOTES); }
     function admin_url($p = '') { return 'https://site.test/wp-admin/' . $p; }
     function wp_nonce_field($action = -1, $name = '_wpnonce', $referer = true, $display = true) { echo '<input type="hidden" name="' . $name . '" value="nonce-for:' . $action . '" />'; }
     function wp_verify_nonce($nonce, $action = -1) { return $nonce === 'good' && $action === 'sfx_markdown_check' ? 1 : false; }
@@ -280,15 +281,14 @@ namespace SFX\Markdown {
     has($html, 'Appears in llms.txt above the lists. Markdown is allowed, e.g. links and lists; close every code block you open. Leave empty for no intro.', '6: intro description');
     assert_true(strpos($html, 'name="sfx_markdown_llms_intro"') < strpos($html, '</form>'), '6: intro inside the settings form');
 
-    // 7. Left out of llms.txt: none; the search form above it.
+    // 7. Left out of llms.txt: none; the picker above it.
     $html = render();
     has($html, 'Left out of llms.txt', '7: section title');
     has($html, 'No page is left out.', '7: none text');
     has($html, 'Leave a page out here or with the checkbox on its edit screen. Its Markdown version stays available.', '7: note');
     assert_true(strpos($html, 'Left out of llms.txt') > strpos($html, '</form>'), '7: section below the form');
-    has($html, 'Leave a page out</h2>', '7: search section');
-    has($html, 'name="sfx_llms_find" value=""', '7: empty search field');
-    hasnt($html, 'No page found', '7: no search without a term');
+    has($html, 'Leave a page out</h2>', '7: picker section');
+    has($html, '<tr class="no-items"><td colspan="3">No page is left out.</td></tr>', '7: none text inside the table');
     hasnt($html, 'Page 1 of', '7: no pager for one page');
     hasnt($html, 'notice-success', '7: no notice');
 
@@ -297,13 +297,15 @@ namespace SFX\Markdown {
     $GLOBALS['excluded'] = [$post(3, 'Imprint <i>'), $post(4, '', 'draft')];
     $GLOBALS['tr'] = ['(no title)' => '(no <title>)'];
     $html = render();
-    has($html, '<a href="https://site.test/wp-admin/post.php?post=3&amp;action=edit">Imprint &lt;i&gt;</a> <span class="description">/Imprint &lt;i&gt;/ · Pages</span>', '8: title linked, path and type, escaped');
+    has($html, '<table class="wp-list-table widefat fixed striped table-view-list sfx-llms-out">', '8: a list table');
+    has($html, '<td class="column-title has-row-actions"><strong><a class="row-title" href="https://site.test/wp-admin/post.php?post=3&amp;action=edit">Imprint &lt;i&gt;</a></strong>', '8: title linked, path and type in their columns, escaped');
     has($html, '(no &lt;title&gt;)', '8: untitled post, translated and escaped');
-    has($html, '· Draft &lt;x&gt;</span>', '8: status when not published, escaped');
+    has($html, '<td class="column-type">Pages · Draft &lt;x&gt;</td>', '8: status when not published, escaped');
     has($html, 'name="action" value="sfx_markdown_llms_exclude"', '8: posts to the action');
     has($html, 'name="post_id" value="3" /><input type="hidden" name="exclude" value="0" />', '8: include again for post 3');
     has($html, 'value="nonce-for:sfx_markdown_llms_exclude_0_3"', '8: nonce bound to direction and post');
-    has($html, 'aria-label="Include again: Imprint &lt;i&gt;">Include again</button>', '8: button labelled with the title');
+    has($html, '<button type="submit" class="button-link" aria-label="Include again: Imprint &lt;i&gt;">Include again</button></form></div></td><td class="column-address"><code>/Imprint &lt;i&gt;/</code></td><td class="column-type">Pages</td>', '8: row action under the title, labelled with it; path and type in their columns');
+    has($html, '<div class="row-actions"><form method="post"', '8: include again is a row action');
     hasnt($html, 'No page is left out', '8: no none text');
     $GLOBALS['cannot'] = [3];
     $html = render();
@@ -312,16 +314,14 @@ namespace SFX\Markdown {
     $GLOBALS['cannot'] = [];
     $GLOBALS['tr'] = [];
 
-    // 9. Paging of the left-out list, with the search kept.
+    // 9. Paging of the left-out list.
     $GLOBALS['excluded_pages'] = 3;
     $_GET = ['sfx_llms_out_page' => '2', 'sfx_llms_find' => 'R&D <b>'];
-    $GLOBALS['found'] = [[], 0];
     $html = render();
     has($html, 'Page 2 of 3', '9: page of pages');
-    has($html, 'href="https://site.test/wp-admin/admin.php?page=sfx-markdown&amp;sfx_llms_out_page=1&amp;sfx_llms_find=R%26D&amp;sfx_llms_find_page=1">Previous', '9: previous keeps the encoded search');
+    has($html, 'href="https://site.test/wp-admin/admin.php?page=sfx-markdown&amp;sfx_llms_out_page=1">Previous', '9: previous');
     has($html, 'sfx_llms_out_page=3', '9: next');
-    has($html, 'name="sfx_llms_find" value="R&amp;D"', '9: term echoed escaped and sanitised');
-    has($html, 'No page found.', '9: empty search result');
+    hasnt($html, 'sfx_llms_find', '9: no search state is carried any more');
     assert_true(($GLOBALS['queries'][count($GLOBALS['queries']) - 1]['paged'] ?? 0) === 2, '9: list asked for page 2');
     $GLOBALS['excluded'] = [];
     $GLOBALS['excluded_pages'] = 1;
@@ -343,31 +343,23 @@ namespace SFX\Markdown {
     $html = render();
     has($html, 'No page is left out.', '9a2: empty list said once');
     assert_true(!str_contains($html, 'sfx_llms_out_page=1"'), '9a2: no pager on an empty list');
+    // The list shrinks between the count on page 1 and the read of the last page (risk pass 3, Gate B llexfu4k8m):
+    // page 1's rows stay instead of "nothing left out".
+    $_GET = ['sfx_llms_out_page' => '3'];
+    $GLOBALS['excluded_pages'] = 2;
+    $GLOBALS['excluded_by_page'] = [3 => [], 1 => [$post(3, 'Imprint')], 2 => []];
+    $html = render();
+    has($html, 'Imprint', '9a2 race: page 1 rows kept');
+    hasnt($html, 'No page is left out.', '9a2 race: no claim that nothing is left out');
+    has($html, 'name="sfx_llms_out_page" value="1" />', '9a2 race: buttons carry page 1');
     $GLOBALS['excluded_by_page'] = [];
 
-    // 9b. Search results: both states, the matching button, the state shown.
-    $_GET = ['sfx_llms_find' => 'Kontakt'];
-    $GLOBALS['found'] = [[$post(7, 'Kontakt'), $post(8, 'Kontakt <2>')], 1];
-    $GLOBALS['meta'] = [8 => '1'];
-    $html = render();
-    has($html, 'name="post_id" value="7" /><input type="hidden" name="exclude" value="1" />', '9b: listed post gets leave out');
-    has($html, 'aria-label="Leave out: Kontakt">Leave out</button>', '9b: leave out label');
-    has($html, 'name="post_id" value="8" /><input type="hidden" name="exclude" value="0" />', '9b: left-out post gets include again');
-    has($html, '<strong>Left out</strong>', '9b: state shown');
-    has($html, 'name="sfx_llms_find" value="Kontakt" />', '9b: button carries the term back');
-    $GLOBALS['meta'] = [];
+    // 9b. No listed type: no picker, a plain note.
     $GLOBALS['test_options']['sfx_markdown_options'] = ['_present' => '1', 'post_types' => []];
-    has(render(), 'No post type is listed in llms.txt.', '9b: no listed type');
-    $GLOBALS['test_options']['sfx_markdown_options'] = ['post_types' => ['page']];
-    $GLOBALS['found'] = [[], 0];
-
-    // 9b2. A search page past the last one keeps the way back (Gate B llexgb7r4t pass 1).
-    $_GET = ['sfx_llms_find' => 'Kontakt', 'sfx_llms_find_page' => '3'];
-    $GLOBALS['found'] = [[], 2];
     $html = render();
-    has($html, 'No page found.', '9b2: empty page');
-    has($html, 'sfx_llms_find_page=2', '9b2: previous link to the last page');
-    $GLOBALS['found'] = [[], 0];
+    has($html, 'No post type is listed in llms.txt.', '9b: no listed type');
+    hasnt($html, 'id="sfx-llms-pick"', '9b: no picker');
+    $GLOBALS['test_options']['sfx_markdown_options'] = ['post_types' => ['page']];
 
     // 9c. Notices: fixed texts, nothing for other values.
     foreach (['excluded' => 'The page is left out of llms.txt.', 'included' => 'The page is no longer left out of llms.txt.', 'failed' => 'The change could not be saved. Please try again.'] as $done => $text) {
@@ -380,24 +372,39 @@ namespace SFX\Markdown {
     hasnt($html, '<script>', '9c: value never echoed');
     $_GET = ['sfx_markdown_check' => '1', '_wpnonce' => 'good'];
 
-    // 9d. Combobox: the pick form, and the assets on this page only.
+    // 9d. Picker: the Redirects picker's controls, the pick form, and the shared assets on this page only.
     $_GET = ['sfx_llms_out_page' => '2'];
     $GLOBALS['excluded_by_page'] = [2 => [$post(3, 'Imprint')]];
     $GLOBALS['excluded_pages'] = 2;
     $html = render();
     $GLOBALS['excluded_by_page'] = [];
     $GLOBALS['excluded_pages'] = 1;
-    has($html, '<form id="sfx-llms-pick" method="post" action="https://site.test/wp-admin/admin-post.php" hidden>', '9d: pick form');
+    has($html, '<form id="sfx-llms-pick" class="sfx-rf" method="post" action="https://site.test/wp-admin/admin-post.php">', '9d: pick form');
     has($html, 'name="action" value="sfx_markdown_llms_exclude" />', '9d: pick form posts to the one-post action');
     has($html, 'name="sfx_llms_out_page" value="2" />', '9d: pick form keeps the list page');
-    has($html, '<label id="sfx-llms-find-label" for="sfx-llms-find-term">', '9d: label the listbox refers to');
+    has($html, '<label for="sfx-llms-pick-results">Page</label>', '9d: the row label names the result list');
+    has($html, '<div id="sfx-llms-pick-controls" class="sfx-rf-inline" hidden>', '9d: controls shown by the script');
+    has($html, '<select id="sfx-llms-pick-type" class="sfx-picker-type">', '9d: type select');
+    assert_true(strpos($html, 'Leave a page out here or with the checkbox') > strpos($html, 'id="sfx-llms-pick-filter"') && strpos($html, 'Leave a page out here or with the checkbox') < strpos($html, '</td>', strpos($html, 'id="sfx-llms-pick-filter"')), '9d: the note sits under the field, in its cell');
+    has($html, '<option value="page">Pages</option>', '9d: a listed type offered');
+    hasnt($html, '<option value="post">', '9d: a type not listed is not offered');
+    has($html, '<select id="sfx-llms-pick-results" class="sfx-picker-results"></select>', '9d: result select');
+    has($html, '<div id="sfx-llms-pick-filter" class="sfx-rf-inline" hidden>', '9d: search box hidden until the list is long');
+    has($html, '<div id="sfx-llms-pick-submit" class="sfx-rf-inline" hidden>', '9d: leave out on its own line, shown by the script');
+    has($html, '<button type="submit" class="button">Leave out</button>', '9d: leave out button');
     AdminPage::enqueue_assets('toplevel_page_other');
     assert_true($GLOBALS['enqueued'] === [], '9d: nothing on another page');
     AdminPage::enqueue_assets('theme-settings_page_sfx-markdown');
-    assert_true(($GLOBALS['enqueued'][1][0] ?? '') === 'sfx-markdown-llms-exclude' && ($GLOBALS['enqueued'][1][2] ?? []) === ['wp-a11y'], '9d: script with wp-a11y');
-    $cfg = $GLOBALS['enqueued'][2][2] ?? [];
+    $handles = array_map(static fn(array $e): array => [$e[0], is_string($e[1]) ? basename($e[1]) : $e[1], $e[2]], array_slice($GLOBALS['enqueued'], 0, 4));
+    assert_true($handles === [
+        ['sfx-post-picker', 'post-picker.css', []],
+        ['sfx-markdown-llms-exclude', 'llms-exclude.css', ['sfx-post-picker']],
+        ['sfx-post-picker', 'post-picker.js', []],
+        ['sfx-markdown-llms-exclude', 'llms-exclude.js', ['sfx-post-picker']],
+    ], '9d: the shared picker assets, then this page\'s');
+    $cfg = $GLOBALS['enqueued'][4][2] ?? [];
     assert_true(($cfg['action'] ?? '') === 'sfx_markdown_llms_find' && ($cfg['nonce'] ?? '') === 'nonce:sfx_markdown_llms_find', '9d: endpoint and its nonce');
-    assert_true(($cfg['i18n']['found'][1] ?? '') === '1 page found.' && ($cfg['i18n']['found'][20] ?? '') === '20 pages found.' && count($cfg['i18n']['found']) === 21, '9d: a plural text per count 0-20');
+    assert_true(($cfg['i18n']['choose'] ?? '') === 'Choose a result' && ($cfg['i18n']['leftOut'] ?? '') === 'already left out', '9d: the Redirects picker texts and the left-out mark');
     $_GET = ['sfx_markdown_check' => '1', '_wpnonce' => 'good'];
 
     // 11. An HTTP home option on an HTTPS admin: the check and the example use HTTPS, as home_url() would.

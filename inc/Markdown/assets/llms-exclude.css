@@ -1,78 +1,58 @@
-/* Markdown settings: "Leave a page out" combobox (spec § 1a; DESIGN.md wp-admin native). */
-.sfx-llms-combo {
-	position: relative;
-	display: inline-block;
-	vertical-align: middle;
+/* llms.txt: "Leave a page out" uses the shared post picker (assets/css/backend/post-picker.css);
+   this file puts the page's labels above their fields and sizes the list of left-out pages. */
+
+.sfx-markdown .sfx-rf .form-table {
+	margin-top: 0;
 }
 
-.sfx-llms-combo input[type="search"] {
-	width: 22em;
-	max-width: 100%;
+/* Labels above their fields on this page (owner decision 2026-12-05): no wide empty label column. */
+.sfx-markdown .form-table,
+.sfx-markdown .form-table tbody,
+.sfx-markdown .form-table tr,
+.sfx-markdown .form-table th,
+.sfx-markdown .form-table td {
+	display: block;
+	width: auto;
 }
 
-.sfx-llms-combo-list {
-	position: absolute;
-	z-index: 100;
-	top: 100%;
-	left: 0;
-	box-sizing: border-box;
-	width: max(100%, 28em);
-	max-width: calc(100vw - 40px);
-	max-height: 26em;
-	margin: 2px 0 0;
-	padding: 0;
-	overflow-y: auto;
-	list-style: none;
-	background: #fff;
-	border: 1px solid #dcdcde;
+.sfx-markdown .form-table th {
+	padding: 16px 0 6px;
 }
 
-.sfx-llms-combo-list [role="option"] {
+.sfx-markdown .form-table td {
+	padding: 0 0 8px;
 	margin: 0;
-	padding: 6px 10px;
-	cursor: pointer;
-	font-size: 13px;
-	line-height: 1.4;
-	color: #1d2327;
 }
 
-.sfx-llms-combo-title {
-	font-weight: 600;
+/* Type and entry on one line, as on the Redirects page; a long entry is cut, the open list shows it whole. */
+.sfx-markdown #sfx-llms-pick-controls {
+	flex-wrap: nowrap;
 }
 
-.sfx-llms-combo-details {
-	font-size: 12px;
-	color: #646970;
+.sfx-markdown #sfx-llms-pick-controls .sfx-picker-search {
+	flex: 1 1 auto;
+	min-width: 0;
 }
 
-.sfx-llms-combo-list [role="option"][aria-selected="true"] {
-	background: var(--wp-admin-theme-color, #2271b1);
-	color: #fff;
-	/* Only visible in forced-colours mode */
-	outline: 2px solid transparent;
+.sfx-markdown #sfx-llms-pick-controls .sfx-picker-results {
+	width: 100%;
+	min-width: 0;
 }
 
-.sfx-llms-combo-list [role="option"][aria-selected="true"] .sfx-llms-combo-details {
-	color: #fff;
+.sfx-llms-out .column-type {
+	width: 30%;
 }
 
-.sfx-llms-combo-list [role="option"][aria-disabled="true"] {
-	cursor: default;
-	color: #646970;
+/* A path breaks at any character instead of overflowing its cell. */
+.sfx-llms-out td code {
+	overflow-wrap: anywhere;
 }
 
-.sfx-llms-combo-list [role="option"][aria-disabled="true"][aria-selected="true"] {
-	background: #f0f0f1;
-	color: #1d2327;
+.sfx-llms-out .row-actions form {
+	display: inline;
 }
 
-.sfx-llms-combo-list [role="option"][aria-disabled="true"][aria-selected="true"] .sfx-llms-combo-details {
-	color: #50575e;
-}
-
-@media screen and (max-width: 782px) {
-	.sfx-llms-combo,
-	.sfx-llms-combo input[type="search"] {
-		width: 100%;
-	}
+/* Keyboard: a focused "Include again" is shown, as core's common.js does for .has-row-actions. */
+.sfx-llms-out tr:focus-within .row-actions {
+	position: static;
 }

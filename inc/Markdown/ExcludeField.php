@@ -19,6 +19,8 @@ final class ExcludeField
     public const TOGGLE = 'sfx_markdown_llms_exclude';
     /** admin-ajax action and nonce action of the combobox's suggestions (spec § 1a). */
     public const FIND = 'sfx_markdown_llms_find';
+    /** Entries the picker lists at once, as on the Redirects picker. */
+    public const PICKER_LIMIT = 200;
 
     public static function register(): void
     {
@@ -130,19 +132,14 @@ final class ExcludeField
         }
 
         $args = ['sfx_llms_done' => self::set($id, $exclude) ? ($exclude ? 'excluded' : 'included') : 'failed'];
-        $term = self::search_term($_POST['sfx_llms_find'] ?? null);
-        if ($term !== '') {
-            $args['sfx_llms_find'] = $term;
-            $args['sfx_llms_find_page'] = self::page_number($_POST['sfx_llms_find_page'] ?? null);
-        }
         $args['sfx_llms_out_page'] = self::page_number($_POST['sfx_llms_out_page'] ?? null);
         wp_safe_redirect(AdminPage::url($args));
         exit;
     }
 
     /**
-     * Suggestions for the combobox (spec § 1a): posts of the listed types whose title matches, only
-     * those the user may change, each leave-out with its own nonce.
+     * Entries for the "Leave a page out" picker (spec § 1a): posts of one listed type, all of them or
+     * those whose title matches, only those the user may change, each leave-out with its own nonce.
      */
     public static function handle_find(): void
     {
@@ -150,11 +147,13 @@ final class ExcludeField
         if (!\SFX\AccessControl::can_access_theme_settings() || !current_user_can('manage_options')) {
             wp_send_json_error(['message' => __('Sorry, you are not allowed to do that.', 'sfxtheme')], 403);
         }
-        $term = self::search_term($_GET['q'] ?? null);
-        if (mb_strlen($term) < 2) {
-            wp_send_json_success(['items' => [], 'more' => false]);
+        $type = $_GET['type'] ?? null;
+        if (!is_string($type) || !in_array($type, Settings::get()['post_types'], true)) {
+            wp_send_json_error(['message' => __('Unknown content type.', 'sfxtheme')], 400);
         }
-        [$posts, $pages] = self::search($term, 1);
+        $term = self::search_term($_GET['q'] ?? null);
+        // Fewer than two characters list the type's entries, as on the Redirects picker.
+        [$posts, $more] = self::search($type, mb_strlen($term) < 2 ? '' : $term);
         $items = [];
         foreach ($posts as $p) {
             if (!self::can_edit($p->ID)) {
@@ -173,11 +172,21 @@ final class ExcludeField
             }
             $items[] = $item;
         }
-        wp_send_json_success(['items' => $items, 'more' => $pages > 1]);
+        wp_send_json_success(['items' => $items, 'more' => $more]);
     }
 
     /** What tells same-titled posts apart (spec § 2a): path, type, status unless published, language. Plain text. */
     public static function details(\WP_Post $p): string
+    {
+        return implode(' · ', self::detail_parts($p));
+    }
+
+    /**
+     * The same details as a list: the path first, then type, status and language.
+     *
+     * @return string[]
+     */
+    public static function detail_parts(\WP_Post $p): array
     {
         $details = [wp_make_link_relative((string) get_permalink($p)), Settings::offered_post_types()[$p->post_type] ?? $p->post_type];
         if ($p->post_status !== 'publish') {
@@ -191,7 +200,7 @@ final class ExcludeField
             }
         }
 
-        return implode(' · ', $details);
+        return $details;
     }
 
     /**
@@ -211,24 +220,28 @@ final class ExcludeField
     }
 
     /**
-     * One page of posts of the listed types whose title matches, left out or not (spec § 1).
+     * Posts of one listed type for the picker, by title: all of them, or those whose title matches
+     * (spec § 1a). At most PICKER_LIMIT; "more" says the list was cut.
      *
-     * @return array{0: \WP_Post[], 1: int} the posts and the number of pages
+     * @return array{0: \WP_Post[], 1: bool} the posts and whether more exist
      */
-    public static function search(string $term, int $page = 1): array
+    public static function search(string $type, string $term = ''): array
     {
-        $types = Settings::get()['post_types'];
-        if ($term === '' || $types === []) {
-            return [[], 0];
+        if (!in_array($type, Settings::get()['post_types'], true)) {
+            return [[], false];
         }
-
-        return self::paged([
-            'post_type' => $types,
-            's' => $term,
-            'search_columns' => ['post_title'], // WP 6.2+; older versions also match content (spec § 1)
+        $args = [
+            'post_type' => [$type],
             'orderby' => ['title' => 'ASC', 'ID' => 'ASC'],
-            'posts_per_page' => 20,
-        ], $page);
+            'posts_per_page' => self::PICKER_LIMIT,
+        ];
+        if ($term !== '') {
+            $args['s'] = $term;
+            $args['search_columns'] = ['post_title']; // WP 6.2+; older versions also match content (spec § 1)
+        }
+        [$posts, $pages] = self::paged($args, 1);
+
+        return [$posts, $pages > 1];
     }
 
     /** @return array{0: \WP_Post[], 1: int} */

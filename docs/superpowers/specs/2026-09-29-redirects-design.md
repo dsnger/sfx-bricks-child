@@ -1079,7 +1079,10 @@ stale (stated).
 - A read, not a write — invariant 2 does not apply, but the capability + nonce pair is
   used anyway: the endpoint discloses titles and paths.
 - Plain JavaScript (`inc/Redirects/assets/redirects-admin.js`), enqueued only on the
-  Redirects page; no library. Searches are debounced (300 ms) and a response is only
+  Redirects page; no library. (Since 2026-12-05 the list, search and stale-answer logic and
+  the form-row CSS live in the shared `assets/js/backend/post-picker.js` and
+  `assets/css/backend/post-picker.css`, also used by the Markdown page's "Leave a page out";
+  behaviour unchanged.) Searches are debounced (300 ms) and a response is only
   applied if it answers the latest request (a request counter), so a slow earlier answer
   cannot overwrite newer results; a failed request shows a short message in the select. Without JavaScript the target is a plain text field, as
   now (progressive enhancement). All strings through `wp_localize_script` in
