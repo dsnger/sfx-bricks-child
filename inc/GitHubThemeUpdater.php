@@ -19,7 +19,7 @@ class GitHubThemeUpdater
   private ?object $github_response = null;
   private ?string $github_username = null;
   private ?string $github_repo = null;
-  private ?string $authorize_token = null;
+  private ?string $response_revision = null; // token revision $github_response was fetched with
   private bool $debug = false;
 
   public function __construct()
@@ -27,12 +27,6 @@ class GitHubThemeUpdater
     // Enable debug mode if debug_updater=1 parameter is present and the user is an administrator
     if (isset($_GET['debug_updater']) && $_GET['debug_updater'] === '1' && current_user_can('manage_options')) {
       $this->debug = true;
-    }
-
-    // Load GitHub token from wp-config.php constant if defined
-    // To set this, add to wp-config.php: define('SFX_GITHUB_TOKEN', 'your_token_here');
-    if (defined('SFX_GITHUB_TOKEN') && !empty(SFX_GITHUB_TOKEN)) {
-      $this->authorize_token = SFX_GITHUB_TOKEN;
     }
 
     // Extract username and repo from GitHub URL
@@ -55,7 +49,6 @@ class GitHubThemeUpdater
     $this->debug_log('Initialized for ' . $this->theme_name . ' (v' . $this->theme_version . ')');
     $this->debug_log('GitHub URL: ' . $this->github_url);
     $this->debug_log('GitHub User/Repo: ' . $this->github_username . '/' . $this->github_repo);
-    $this->debug_log('GitHub Token: ' . ($this->authorize_token ? 'Configured ✓' : 'Not configured (rate limits may apply)'));
   }
 
   /**
@@ -164,78 +157,110 @@ class GitHubThemeUpdater
     $this->debug_log('Debug logs cleared');
   }
 
-  private function get_repository_info(): void
+  /**
+   * The latest release, validated, or null. The token is read when the request is built
+   * (no copy is kept). A result that arrives after the token changed is discarded unrecorded.
+   */
+  public function fetch_release(): ?object
   {
-    if (is_null($this->github_response)) {
-      $request_uri = sprintf('https://api.github.com/repos/%s/%s/releases/latest', $this->github_username, $this->github_repo);
-      $args = [
-        'headers' => [
-          'User-Agent' => 'WordPress/' . get_bloginfo('version')
-        ],
-        'timeout' => 30
-      ];
-      if ($this->authorize_token) {
-        // Classic tokens use 'token', fine-grained tokens use 'Bearer'
-        // For backwards compatibility, use 'token' for classic PATs (starting with ghp_)
-        $auth_type = str_starts_with($this->authorize_token, 'ghp_') ? 'token' : 'Bearer';
-        $args['headers']['Authorization'] = "{$auth_type} {$this->authorize_token}";
-      }
-
-      $this->debug_log('Requesting: ' . $request_uri);
-
-      $response = wp_remote_get($request_uri, $args);
-      if (is_wp_error($response)) {
-        $error_message = 'GitHub API Error: ' . $response->get_error_message();
-        $this->debug_log($error_message);
-        error_log($error_message);
-        return;
-      }
-
-      $response_code = wp_remote_retrieve_response_code($response);
-      $response_body = wp_remote_retrieve_body($response);
-
-      $this->debug_log('Response code: ' . $response_code);
-
-      if ($response_code !== 200) {
-        $error_message = 'GitHub API Error: Response code ' . $response_code;
-        $this->debug_log($error_message);
-        $this->debug_log('Response body: ' . substr($response_body, 0, 500) . '...');
-        error_log($error_message . ' - Response: ' . $response_body);
-        
-        // Store the last error for display in debug page
-        update_option('sfx_github_updater_last_error', [
-          'code' => $response_code,
-          'message' => $response_body,
-          'time' => current_time('mysql')
-        ]);
-        
-        return;
-      }
-      
-      // Clear last error on success
-      delete_option('sfx_github_updater_last_error');
-
-      $this->github_response = json_decode($response_body);
-
-      // Check for JSON decode errors
-      if (json_last_error() !== JSON_ERROR_NONE) {
-        $error_message = 'GitHub API Error: Invalid JSON response - ' . json_last_error_msg();
-        $this->debug_log($error_message);
-        $this->debug_log('Response body: ' . substr($response_body, 0, 500));
-        error_log($error_message);
-        return;
-      }
-
-      if (empty($this->github_response->tag_name)) {
-        $error_message = 'GitHub API Error: tag_name missing in response';
-        $this->debug_log($error_message);
-        $this->debug_log('Full response: ' . print_r($this->github_response, true));
-        error_log($error_message . ' - Full response: ' . print_r($this->github_response, true));
-        return;
-      }
-
-      $this->debug_log('GitHub response received. Tag: ' . $this->github_response->tag_name);
+    $revision = UpdaterToken::revision();
+    if ($this->github_response !== null && $this->response_revision === $revision) {
+      return $this->github_response;
     }
+    $this->github_response = null;
+
+    $token = UpdaterToken::get();
+    $request_uri = sprintf('https://api.github.com/repos/%s/%s/releases/latest', $this->github_username, $this->github_repo);
+    $args = [
+      'headers' => [
+        'User-Agent' => 'WordPress/' . get_bloginfo('version'),
+        'Accept' => 'application/vnd.github+json',
+        'X-GitHub-Api-Version' => '2022-11-28',
+      ],
+      'timeout' => 30,
+      'redirection' => 0, // a 3xx is a failure; never follow it with the token
+    ];
+    if ($token !== '') {
+      $args['headers']['Authorization'] = 'Bearer ' . $token;
+    }
+
+    $this->debug_log('Requesting: ' . $request_uri);
+    $response = wp_remote_get($request_uri, $args);
+
+    if (UpdaterToken::revision_fresh() !== $revision) {
+      $this->debug_log('Token changed during the check - result discarded');
+      return null;
+    }
+    if (is_wp_error($response)) {
+      return $this->release_failure('transport', 0, $revision);
+    }
+
+    $code = (int) wp_remote_retrieve_response_code($response);
+    $this->debug_log('Response code: ' . $code);
+    if ($code < 200 || $code > 299) {
+      $headers = wp_remote_retrieve_headers($response);
+      $headers = is_object($headers) && method_exists($headers, 'getAll') ? $headers->getAll() : (array) $headers;
+      // A repeated header arrives as an array; classify() compares strings.
+      $headers = array_map(static fn($value) => is_array($value) ? implode(', ', $value) : (string) $value, $headers);
+      return $this->release_failure(UpdaterStatus::classify($code, $headers, wp_remote_retrieve_body($response)), $code, $revision);
+    }
+
+    $release = $this->validate_release(wp_remote_retrieve_body($response));
+    if ($release === null) {
+      return $this->release_failure('invalid_response', $code, $revision);
+    }
+
+    UpdaterStatus::clear();
+    $this->debug_log('GitHub response received. Tag: ' . $release->tag_name);
+    $this->response_revision = $revision;
+    return $this->github_response = $release;
+  }
+
+  /** Records and logs code + category only; the body and any transport message are dropped here. */
+  private function release_failure(string $category, int $code, string $revision): ?object
+  {
+    UpdaterStatus::record($category, $code, $revision);
+    UpdaterStatus::log($category, $code);
+    $this->debug_log('GitHub check failed: HTTP ' . $code . ', ' . $category);
+    return null;
+  }
+
+  /** A JSON object with a version tag and a usable package; display fields default to ''. */
+  private function validate_release(string $body): ?object
+  {
+    $release = json_decode($body);
+    if (!is_object($release) || !is_string($release->tag_name ?? null)
+      || preg_match('/^v?\d+(\.\d+)*(-[0-9A-Za-z.-]+)?$/D', $release->tag_name) !== 1) {
+      return null;
+    }
+    $release->published_at = is_string($release->published_at ?? null) ? $release->published_at : '';
+    $release->body = is_string($release->body ?? null) ? $release->body : '';
+    return $this->package_for($release) !== '' ? $release : null;
+  }
+
+  /** First .zip asset whose name, url and browser_download_url are all strings. */
+  private function zip_asset(object $release): ?object
+  {
+    foreach (is_array($release->assets ?? null) ? $release->assets : [] as $asset) {
+      if (is_object($asset) && is_string($asset->name ?? null) && is_string($asset->url ?? null)
+        && is_string($asset->browser_download_url ?? null) && str_ends_with(strtolower($asset->name), '.zip')) {
+        return $asset;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Package URL for a release, '' when none is usable: with a token the asset's API url
+   * (downloaded by download_package), without one its public download URL, else the zipball.
+   */
+  public function package_for(object $release): string
+  {
+    $asset = $this->zip_asset($release);
+    if ($asset !== null) {
+      return UpdaterToken::get() !== '' ? $asset->url : $asset->browser_download_url;
+    }
+    return is_string($release->zipball_url ?? null) ? $release->zipball_url : '';
   }
 
   public function initialize(): void
@@ -244,7 +269,7 @@ class GitHubThemeUpdater
 
     add_filter('pre_set_site_transient_update_themes', [$this, 'modify_transient'], 10, 1);
     add_filter('themes_api', [$this, 'theme_popup'], 10, 3);
-    add_filter('upgrader_pre_download', [$this, 'download_package'], 10, 3);
+    add_filter('upgrader_pre_download', [$this, 'download_package'], 10, 4);
 
     // Add admin menu for debugging
     add_action('admin_menu', [$this, 'add_debug_menu']);
@@ -292,6 +317,8 @@ class GitHubThemeUpdater
     $current_version = $this->theme_version;
     
     if ($stored_version !== $current_version) {
+      // Entries from before this version may hold raw GitHub response bodies.
+      delete_option('github_theme_updater_debug');
       $this->debug_log('Theme version changed from ' . $stored_version . ' to ' . $current_version . ' - clearing update transient');
       delete_site_transient('update_themes');
       update_option('sfx_theme_version_stored', $current_version);
@@ -356,7 +383,7 @@ class GitHubThemeUpdater
     echo '<tr><th>GitHub Username</th><td>' . esc_html($this->github_username) . '</td></tr>';
     echo '<tr><th>GitHub Repo</th><td>' . esc_html($this->github_repo) . '</td></tr>';
     echo '<tr><th>GitHub Token</th><td>';
-    if ($this->authorize_token) {
+    if (UpdaterToken::get() !== '') {
       echo '<span style="color: green;">✓ Configured</span> (5,000 requests/hour)';
     } else {
       echo '<span style="color: orange;">✗ Not configured</span> (60 requests/hour - shared IP limit)';
@@ -366,7 +393,7 @@ class GitHubThemeUpdater
     echo '</table>';
 
     // Show token setup instructions if not configured
-    if (!$this->authorize_token) {
+    if (UpdaterToken::get() === '') {
       echo '<div class="notice notice-warning">';
       echo '<p><strong>⚠️ GitHub Token Not Configured</strong></p>';
       echo '<p>Without a token, GitHub limits API requests to 60/hour per IP. On shared hosting, this limit is shared with other sites.</p>';
@@ -395,7 +422,7 @@ class GitHubThemeUpdater
     // Test GitHub connection
     echo '<h2>GitHub Connection Test</h2>';
     $this->github_response = null; // Reset to force fresh request
-    $this->get_repository_info();
+    $this->fetch_release();
 
     if ($this->github_response) {
       echo '<div class="notice notice-success"><p><strong>✓ Successfully connected to GitHub!</strong></p></div>';
@@ -438,29 +465,12 @@ class GitHubThemeUpdater
       echo '<div class="notice notice-error"><p><strong>✗ Failed to connect to GitHub</strong></p></div>';
       
       // Show last error details
-      $last_error = get_option('sfx_github_updater_last_error');
+      $last_error = UpdaterStatus::last_failure();
       if ($last_error) {
         echo '<div style="background: #fff5f5; border: 1px solid #c00; padding: 15px; margin: 10px 0; border-radius: 4px;">';
-        echo '<p><strong>Last Error (at ' . esc_html($last_error['time']) . '):</strong></p>';
-        echo '<p>Response Code: <code>' . esc_html($last_error['code']) . '</code></p>';
-        
-        $error_data = json_decode($last_error['message']);
-        if ($error_data && isset($error_data->message)) {
-          echo '<p>Message: ' . esc_html($error_data->message) . '</p>';
-          
-          // Specific help for rate limiting
-          if ($last_error['code'] == 403 && strpos($error_data->message, 'rate limit') !== false) {
-            echo '<div style="background: #fffbcc; padding: 10px; margin-top: 10px; border-radius: 4px;">';
-            echo '<p><strong>🔧 Rate Limit Solution:</strong></p>';
-            echo '<p>Your server IP has exceeded GitHub\'s rate limit (60 requests/hour for unauthenticated requests).</p>';
-            echo '<p>Add a GitHub Personal Access Token to get 5,000 requests/hour:</p>';
-            echo '<pre style="background: #1d2327; color: #50c878; padding: 10px; border-radius: 4px;">define(\'SFX_GITHUB_TOKEN\', \'ghp_your_token_here\');</pre>';
-            echo '<p>Add this to your <code>wp-config.php</code> file.</p>';
-            echo '</div>';
-          }
-        } else {
-          echo '<p>Raw Response: <code>' . esc_html(substr($last_error['message'], 0, 500)) . '</code></p>';
-        }
+        echo '<p><strong>Last Error (at ' . esc_html(gmdate('Y-m-d H:i:s', (int) $last_error['time'])) . ' UTC):</strong></p>';
+        echo '<p>Response Code: <code>' . esc_html((string) $last_error['code']) . '</code></p>';
+        echo '<p>Message: ' . esc_html(UpdaterStatus::message((string) $last_error['category'])) . '</p>';
         echo '</div>';
       }
     }
@@ -520,13 +530,13 @@ class GitHubThemeUpdater
 
     $this->debug_log('Checking for updates. Current version: ' . $this->theme_version);
 
-    $this->get_repository_info();
-    if (is_null($this->github_response)) {
+    $release = $this->fetch_release();
+    if ($release === null) {
       $this->debug_log('No GitHub response available - cannot check for updates');
       return $transient;
     }
 
-    $latest_version = ltrim($this->github_response->tag_name, 'v');
+    $latest_version = ltrim($release->tag_name, 'v');
     $current_version = $this->theme_version;
 
     $this->debug_log('Comparing versions - Current: ' . $current_version . ', Latest: ' . $latest_version);
@@ -535,19 +545,8 @@ class GitHubThemeUpdater
     if ($doUpdate) {
       $this->debug_log('Update available! ' . $current_version . ' → ' . $latest_version);
 
-      $package = $this->github_response->zipball_url;
-      // Use custom release asset (zip) if available
-      if (!empty($this->github_response->assets) && is_array($this->github_response->assets)) {
-        foreach ($this->github_response->assets as $asset) {
-          if (isset($asset->name) && str_ends_with($asset->name, '.zip') && isset($asset->browser_download_url)) {
-            $package = $asset->browser_download_url;
-            $this->debug_log('Using custom asset: ' . $asset->name);
-            break;
-          }
-        }
-      }
-      // Note: Token authentication is handled via wp_remote_get headers during download
-      // Adding access_token to URL is deprecated by GitHub
+      $package = $this->package_for($release);
+      $this->debug_log('Package: ' . $package);
       $obj = [
         'theme' => $this->theme_slug,
         'new_version' => $latest_version,
@@ -563,40 +562,84 @@ class GitHubThemeUpdater
   }
 
   /**
-   * Handle package download with authentication
+   * Private release asset download in two steps: the API asset URL with the token and
+   * redirects off, then the signed location it redirects to, without the token.
+   * Every failure is the updater's own WP_Error; no GitHub message or body passes through.
    */
-  public function download_package($reply, $package, $upgrader)
+  public function download_package($reply, $package, $upgrader, $hook_extra = [])
   {
-    // Only this theme's repo: a substring match on "github.com" sent the token to other packages too.
-    if (!$this->is_own_package((string) $package)) {
+    if ($reply !== false || !is_string($package) || !$this->is_own_asset_url($package)) {
       return $reply;
     }
-
-    if (!$this->authorize_token) {
-      return $reply;
+    $token = UpdaterToken::get();
+    if ($token === '') {
+      return new \WP_Error('sfx_updater_no_token', __('The GitHub access token for theme updates is missing. Enter it on the theme updater page and check for updates again.', 'sfxtheme'));
     }
 
-    $this->debug_log('Downloading package with authentication: ' . $package);
+    $this->debug_log('Downloading release asset: ' . $package);
+    $response = wp_safe_remote_get($package, [
+      'timeout' => 300,
+      'redirection' => 0, // the token must not follow the redirect to the CDN
+      'headers' => [
+        'Authorization' => 'Bearer ' . $token,
+        'Accept' => 'application/octet-stream',
+        'X-GitHub-Api-Version' => '2022-11-28',
+        'User-Agent' => 'WordPress/' . get_bloginfo('version'),
+      ],
+    ]);
+    if (is_wp_error($response)) {
+      $this->debug_log('Asset request failed: transport');
+      return new \WP_Error('sfx_updater_download_transport', __('GitHub could not be reached for the theme update.', 'sfxtheme'));
+    }
 
-    // Add authentication header to download request
-    add_filter('http_request_args', function($args, $url) use ($package) {
-      if ($url === $package) {
-        $auth_type = str_starts_with($this->authorize_token, 'ghp_') ? 'token' : 'Bearer';
-        $args['headers']['Authorization'] = "{$auth_type} {$this->authorize_token}";
-        $this->debug_log('Added authentication header to download request');
-      }
-      return $args;
-    }, 10, 2);
+    $code = (int) wp_remote_retrieve_response_code($response);
+    $this->debug_log('Asset response code: ' . $code);
+    if ($code === 200) {
+      return $this->write_temp_zip(wp_remote_retrieve_body($response));
+    }
+    if (!in_array($code, [301, 302, 303, 307, 308], true)) {
+      /* translators: %d: HTTP status code. */
+      return new \WP_Error('sfx_updater_download_http', sprintf(__('GitHub refused the theme update download (HTTP %d). Check that the token can read the theme repository.', 'sfxtheme'), $code));
+    }
+    $location = wp_remote_retrieve_header($response, 'location');
+    if (!is_string($location) || $location === '') {
+      return new \WP_Error('sfx_updater_download_no_location', __('GitHub did not return a download location for the theme update.', 'sfxtheme'));
+    }
 
-    return $reply;
+    $file = download_url($location);
+    if (is_wp_error($file)) {
+      $data = $file->get_error_data();
+      $status = is_array($data) && is_int($data['code'] ?? null) ? $data['code'] : 0;
+      $this->debug_log('Release file download failed: HTTP ' . $status);
+      return $status > 0
+        /* translators: %d: HTTP status code. */
+        ? new \WP_Error('sfx_updater_download_file_http', sprintf(__('The theme update file could not be downloaded (HTTP %d).', 'sfxtheme'), $status))
+        : new \WP_Error('sfx_updater_download_file', __('The theme update file could not be downloaded.', 'sfxtheme'));
+    }
+    return $file;
   }
 
-  private function is_own_package(string $package): bool
+  /** Writes a release body GitHub sent directly (instead of a redirect) to a temp file. */
+  private function write_temp_zip(string $body)
   {
-    $repo = strtolower($this->github_username . '/' . $this->github_repo . '/');
-    $package = strtolower($package);
+    if ($body === '') {
+      return new \WP_Error('sfx_updater_download_empty', __('GitHub returned an empty theme update file.', 'sfxtheme'));
+    }
+    $tmp = wp_tempnam('sfx-bricks-child-update.zip');
+    if (!$tmp || file_put_contents($tmp, $body) === false) {
+      if ($tmp && is_file($tmp)) {
+        unlink($tmp);
+      }
+      return new \WP_Error('sfx_updater_download_write', __('The theme update could not be written to a temporary file.', 'sfxtheme'));
+    }
+    return $tmp;
+  }
+
+  /** https://api.github.com/repos/<owner>/<repo>/releases/assets/<digits> of $github_url's repository. */
+  public function is_own_asset_url(string $url): bool
+  {
     // A dot segment (in any encoding) would let the HTTP client normalise the path into another repository.
-    $path = (string) parse_url($package, PHP_URL_PATH);
+    $path = (string) parse_url($url, PHP_URL_PATH);
     do {
       $previous = $path;
       $path = rawurldecode($path);
@@ -604,8 +647,8 @@ class GitHubThemeUpdater
     if (array_intersect(preg_split('#[/\\\\]#', $path), ['.', '..'])) {
       return false;
     }
-    return str_starts_with($package, 'https://api.github.com/repos/' . $repo)
-      || str_starts_with($package, 'https://github.com/' . $repo);
+    $repo = preg_quote($this->github_username . '/' . $this->github_repo, '#');
+    return preg_match('#^https://api\.github\.com/repos/' . $repo . '/releases/assets/\d+$#iD', $url) === 1;
   }
 
   public function theme_popup($result, $action, $args)
@@ -619,13 +662,13 @@ class GitHubThemeUpdater
 
     $this->debug_log('Theme popup requested for ' . $this->theme_slug);
 
-    $this->get_repository_info();
-    if (is_null($this->github_response)) {
+    $release = $this->fetch_release();
+    if ($release === null) {
       return $result;
     }
 
     $theme = wp_get_theme($this->theme_slug);
-    $release_body = $this->github_response->body;
+    $release_body = $release->body;
 
     // If Parsedown class exists, convert markdown to HTML
     if (class_exists('\Parsedown')) {
@@ -633,31 +676,20 @@ class GitHubThemeUpdater
       $release_body = $parsedown->text($release_body);
     }
 
-    // Use custom asset download link if available, otherwise zipball
-    $download_link = $this->github_response->zipball_url;
-    if (!empty($this->github_response->assets) && is_array($this->github_response->assets)) {
-      foreach ($this->github_response->assets as $asset) {
-        if (isset($asset->name) && str_ends_with($asset->name, '.zip') && isset($asset->browser_download_url)) {
-          $download_link = $asset->browser_download_url;
-          break;
-        }
-      }
-    }
-
     $info = [
       'name' => $theme->get('Name'),
       'slug' => $this->theme_slug,
-      'version' => ltrim($this->github_response->tag_name, 'v'),
+      'version' => ltrim($release->tag_name, 'v'),
       'author' => $theme->get('Author'),
       'author_profile' => $theme->get('AuthorURI'),
-      'last_updated' => $this->github_response->published_at,
+      'last_updated' => $release->published_at,
       'homepage' => $theme->get('ThemeURI'),
       'short_description' => $theme->get('Description'),
       'sections' => [
         'description' => $theme->get('Description'),
         'changelog' => $release_body,
       ],
-      'download_link' => $download_link,
+      'download_link' => $this->package_for($release),
       'tested' => '6.7.1',
     ];
     return (object) $info;
