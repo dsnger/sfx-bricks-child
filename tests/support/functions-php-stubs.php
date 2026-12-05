@@ -12,5 +12,6 @@ function add_filter(string $hook, $cb, int $prio = 10, int $args = 1): bool { re
 function get_stylesheet_directory(): string { return $GLOBALS['sfx_theme_dir']; }
 function get_stylesheet(): string { return 'sfx-bricks-child'; }
 function is_admin(): bool { return false; }
+function is_multisite(): bool { return false; }
 class WP_Theme { public function get(string $k): string { return '0.0.0'; } }
 function wp_get_theme($s = null): WP_Theme { return new WP_Theme(); }

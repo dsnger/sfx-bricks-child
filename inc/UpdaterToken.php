@@ -134,10 +134,15 @@ final class UpdaterToken
         }
     }
 
+    /** The updater page; on multisite always the main site's, where the form lives. */
+    public static function page_url(): string
+    {
+        return is_multisite() ? get_admin_url(get_main_site_id(), self::PAGE) : admin_url(self::PAGE);
+    }
+
     private static function finish(string $result): void
     {
-        $base = is_multisite() ? get_admin_url(get_main_site_id(), self::PAGE) : admin_url(self::PAGE);
-        wp_safe_redirect(add_query_arg('sfx_token_result', $result, $base));
+        wp_safe_redirect(add_query_arg('sfx_token_result', $result, self::page_url()));
         exit;
     }
 }

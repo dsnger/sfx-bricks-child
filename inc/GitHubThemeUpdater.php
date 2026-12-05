@@ -276,6 +276,13 @@ class GitHubThemeUpdater
 
     // Add admin notice for updates
     add_action('admin_notices', [$this, 'update_admin_notice']);
+    add_action('admin_notices', [$this, 'rejection_notice']);
+    add_action('network_admin_notices', [$this, 'rejection_notice']);
+
+    // Token save/delete: before any output and before the page's connection test. On a network only the main site's page holds the form.
+    if (!is_multisite() || is_main_site()) {
+      add_action('admin_init', [UpdaterToken::class, 'handle_post']);
+    }
 
     // Clear update transient when theme is updated
     add_action('upgrader_process_complete', [$this, 'clear_update_transient'], 10, 2);
@@ -336,14 +343,14 @@ class GitHubThemeUpdater
    */
   public function add_debug_menu(): void
   {
-    if (!current_user_can('manage_options')) {
+    if (!current_user_can(UpdaterToken::capability())) {
       return;
     }
 
     add_theme_page(
-      'Theme Updater Debug',
-      'Theme Updater Debug',
-      'manage_options',
+      __('Theme Updates', 'sfxtheme'),
+      __('Theme Updates', 'sfxtheme'),
+      UpdaterToken::capability(),
       'theme-updater-debug',
       [$this, 'debug_page']
     );
@@ -354,8 +361,13 @@ class GitHubThemeUpdater
    */
   public function debug_page(): void
   {
-    if (!current_user_can('manage_options')) {
+    if (!current_user_can(UpdaterToken::capability())) {
       return;
+    }
+
+    $result = $this->token_result_notice();
+    if ($result !== null) {
+      echo '<div class="notice notice-' . esc_attr($result[0]) . '"><p>' . esc_html($result[1]) . '</p></div>';
     }
 
     // Handle actions with nonce verification
@@ -378,7 +390,9 @@ class GitHubThemeUpdater
     }
 
     echo '<div class="wrap">';
-    echo '<h1>Theme Updater Debug</h1>';
+    echo '<h1>' . esc_html__('Theme Updates', 'sfxtheme') . '</h1>';
+
+    $this->token_section();
 
     // Current status
     echo '<h2>Current Status</h2>';
@@ -388,33 +402,8 @@ class GitHubThemeUpdater
     echo '<tr><th>GitHub URL</th><td><a href="' . esc_url($this->github_url) . '" target="_blank">' . esc_html($this->github_url) . '</a></td></tr>';
     echo '<tr><th>GitHub Username</th><td>' . esc_html($this->github_username) . '</td></tr>';
     echo '<tr><th>GitHub Repo</th><td>' . esc_html($this->github_repo) . '</td></tr>';
-    echo '<tr><th>GitHub Token</th><td>';
-    if (UpdaterToken::get() !== '') {
-      echo '<span style="color: green;">✓ Configured</span> (5,000 requests/hour)';
-    } else {
-      echo '<span style="color: orange;">✗ Not configured</span> (60 requests/hour - shared IP limit)';
-    }
-    echo '</td></tr>';
     echo '<tr><th>Debug Mode</th><td>' . ($this->debug ? 'Enabled' : 'Disabled') . '</td></tr>';
     echo '</table>';
-
-    // Show token setup instructions if not configured
-    if (UpdaterToken::get() === '') {
-      echo '<div class="notice notice-warning">';
-      echo '<p><strong>⚠️ GitHub Token Not Configured</strong></p>';
-      echo '<p>Without a token, GitHub limits API requests to 60/hour per IP. On shared hosting, this limit is shared with other sites.</p>';
-      echo '<p><strong>To fix rate limiting issues:</strong></p>';
-      echo '<ol>';
-      echo '<li>Go to <a href="https://github.com/settings/tokens" target="_blank">GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic)</a></li>';
-      echo '<li>Click "Generate new token (classic)"</li>';
-      echo '<li>Give it a name like "WordPress Theme Updater"</li>';
-      echo '<li>Select scope: <code>public_repo</code> (for public repos) or <code>repo</code> (for private repos)</li>';
-      echo '<li>Generate and copy the token</li>';
-      echo '<li>Add this line to your <code>wp-config.php</code>:</li>';
-      echo '</ol>';
-      echo '<pre style="background: #1d2327; color: #50c878; padding: 15px; border-radius: 4px;">define(\'SFX_GITHUB_TOKEN\', \'ghp_your_token_here\');</pre>';
-      echo '</div>';
-    }
 
     // Action buttons
     echo '<h2>Actions</h2>';
@@ -428,9 +417,9 @@ class GitHubThemeUpdater
     // Test GitHub connection
     echo '<h2>GitHub Connection Test</h2>';
     $this->github_response = null; // Reset to force fresh request
-    $this->fetch_release();
+    $release = $this->fetch_release();
 
-    if ($this->github_response) {
+    if ($release !== null) {
       echo '<div class="notice notice-success"><p><strong>✓ Successfully connected to GitHub!</strong></p></div>';
       echo '<p><strong>Latest Release:</strong> ' . esc_html($this->github_response->tag_name) . '</p>';
       echo '<p><strong>Published:</strong> ' . esc_html($this->github_response->published_at) . '</p>';
@@ -495,6 +484,93 @@ class GitHubThemeUpdater
     }
 
     echo '</div>';
+  }
+
+  /**
+   * Token status and form on a single site or the network's main site; on a subsite only
+   * where the form is. Prints neither the token nor anything derived from it.
+   */
+  private function token_section(): void
+  {
+    echo '<h2>' . esc_html__('GitHub access token', 'sfxtheme') . '</h2>';
+
+    if (is_multisite() && !is_main_site()) {
+      if (get_blog_option(get_main_site_id(), 'stylesheet') !== $this->theme_slug) {
+        echo '<div class="notice notice-warning inline"><p>' . esc_html__('The main site of this network uses a different theme. Updates for this theme are only checked where it is active, so the main site should use it too.', 'sfxtheme') . '</p></div>';
+      }
+      echo '<p>' . esc_html__('The access token is managed on the main site.', 'sfxtheme') . ' <a href="' . esc_url(UpdaterToken::page_url()) . '">' . esc_html__('Open the theme updates page of the main site', 'sfxtheme') . '</a></p>';
+      return;
+    }
+
+    // Only whether the old constant exists matters; its value is never read (spec D8).
+    if (defined('SFX_GITHUB_TOKEN')) {
+      echo '<div class="notice notice-warning inline"><p>' . esc_html__('The SFX_GITHUB_TOKEN constant in wp-config.php is no longer read. Enter the token in the form below, then remove the constant from wp-config.php.', 'sfxtheme') . '</p></div>';
+    }
+
+    $stored = UpdaterToken::get() !== '';
+    echo '<p>' . esc_html__('The theme is updated from a private GitHub repository. The updater needs an access token that can read it.', 'sfxtheme') . '</p>';
+    /* translators: 1: GitHub account, 2: repository as owner/name. */
+    echo '<p class="description">' . esc_html(sprintf(__('Create a fine-grained token on GitHub: resource owner %1$s, repository access only %2$s, permission "Contents: Read-only". Choose no expiry, or note the renewal date.', 'sfxtheme'), $this->github_username, $this->github_username . '/' . $this->github_repo));
+    echo ' <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">' . esc_html__('Create a token on GitHub', 'sfxtheme') . '</a></p>';
+
+    echo '<form method="post" action="' . esc_url(UpdaterToken::page_url()) . '">';
+    wp_nonce_field(UpdaterToken::nonce_action());
+    echo '<input type="hidden" name="sfx_github_updater_token_action" value="1">';
+    echo '<table class="form-table" role="presentation">';
+    echo '<tr><th scope="row">' . esc_html__('Status', 'sfxtheme') . '</th><td>' . ($stored ? esc_html__('Token saved.', 'sfxtheme') : esc_html__('No token saved.', 'sfxtheme')) . '</td></tr>';
+    echo '<tr><th scope="row"><label for="sfx-github-updater-token">' . ($stored ? esc_html__('New token', 'sfxtheme') : esc_html__('Token', 'sfxtheme')) . '</label></th><td>';
+    echo '<input type="password" id="sfx-github-updater-token" name="sfx_github_updater_token_input" value="" autocomplete="off" spellcheck="false" class="regular-text">';
+    if ($stored) {
+      echo '<p class="description">' . esc_html__('The saved token is never shown. Enter a new one to replace it.', 'sfxtheme') . '</p>';
+    }
+    echo '</td></tr></table>';
+    echo '<p class="submit"><button type="submit" class="button button-primary">' . esc_html__('Save token', 'sfxtheme') . '</button>';
+    if ($stored) {
+      echo ' <button type="submit" name="sfx_github_updater_token_delete" value="1" class="button">' . esc_html__('Delete token', 'sfxtheme') . '</button>';
+    }
+    echo '</p></form>';
+  }
+
+  /** [notice type, message] for a known sfx_token_result value, else null. The value itself is never printed. */
+  private function token_result_notice(): ?array
+  {
+    switch (is_string($_GET['sfx_token_result'] ?? null) ? $_GET['sfx_token_result'] : '') {
+      case 'saved':
+        return ['success', __('The access token was saved.', 'sfxtheme')];
+      case 'deleted':
+        return ['success', __('The access token was deleted.', 'sfxtheme')];
+      case 'unchanged':
+        return ['info', __('This token is already saved. Nothing changed.', 'sfxtheme')];
+      case 'empty':
+        return ['info', __('No token entered. Nothing changed.', 'sfxtheme')];
+      case 'invalid':
+        return ['error', __('This does not look like a GitHub access token. Nothing was saved.', 'sfxtheme')];
+      case 'failed':
+        return ['error', __('The change could not be confirmed. Check the token status and try again.', 'sfxtheme')];
+      case 'denied':
+        return ['error', __('The security check failed. Nothing changed.', 'sfxtheme')];
+      default:
+        return null;
+    }
+  }
+
+  /**
+   * Warning on every admin screen while GitHub rejects the current token (auth, not_found,
+   * forbidden). Transient failures show only on the updater page. Never on a network's subsite.
+   */
+  public function rejection_notice(): void
+  {
+    if (!current_user_can(UpdaterToken::capability()) || (is_multisite() && !is_main_site())) {
+      return;
+    }
+    $revision = UpdaterToken::revision();
+    $rejection = UpdaterStatus::blocking_rejection($revision);
+    if ($rejection === null) {
+      return;
+    }
+    $cause = $revision === 'none' ? __('No GitHub access token is saved.', 'sfxtheme') : UpdaterStatus::message((string) $rejection['category']);
+    echo '<div class="notice notice-warning"><p><strong>' . esc_html__('Theme updates are blocked.', 'sfxtheme') . '</strong> ' . esc_html($cause)
+      . ' <a href="' . esc_url(UpdaterToken::page_url()) . '">' . esc_html__('Check the access token', 'sfxtheme') . '</a></p></div>';
   }
 
   /**
