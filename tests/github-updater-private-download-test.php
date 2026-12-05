@@ -73,7 +73,23 @@ namespace {
     function __(string $text, string $domain = 'default'): string { return $text; }
     function add_action(string $hook, $callback, $priority = 10, $accepted_args = 1): bool { return true; }
     function maybe_unserialize($v) { return @unserialize($v); }
-    function get_site_option(string $k, $default = false) { return array_key_exists($k, $GLOBALS['cache']) ? $GLOBALS['cache'][$k] : $default; }
+    function get_site_option(string $k, $default = false)
+    {
+        // An evicted key is read from the database once more, as core does after wp_cache_delete().
+        if (!array_key_exists($k, $GLOBALS['cache']) && isset($GLOBALS['t_evicted'][$k], $GLOBALS['db'][$k])) {
+            $GLOBALS['cache'][$k] = unserialize($GLOBALS['db'][$k]);
+        }
+        return array_key_exists($k, $GLOBALS['cache']) ? $GLOBALS['cache'][$k] : $default;
+    }
+    function wp_cache_delete($key, $group = ''): bool
+    {
+        $k = preg_replace('/^\d+:/', '', (string) $key);
+        unset($GLOBALS['cache'][$k]);
+        $GLOBALS['t_evicted'][$k] = true;
+        return true;
+    }
+    function wp_cache_get($key, $group = '') { return false; }
+    function wp_cache_set($key, $data, $group = '', $expire = 0): bool { return true; }
     function update_site_option(string $k, $v): bool
     {
         $GLOBALS['db'][$k] = serialize($v);
@@ -110,8 +126,8 @@ namespace {
 
     function reset_state(): void
     {
-        global $db, $cache, $t_logged, $t_fail_read, $t_warnings, $http_log, $http_responder, $http_filters, $t_can_manage;
-        $db = $cache = $t_logged = $t_warnings = $http_log = $http_filters = [];
+        global $db, $cache, $t_logged, $t_fail_read, $t_warnings, $http_log, $http_responder, $http_filters, $t_can_manage, $t_evicted;
+        $db = $cache = $t_logged = $t_warnings = $http_log = $http_filters = $t_evicted = [];
         $http_responder = null;
         $t_fail_read = $GLOBALS['t_multisite'] = false;
         $t_can_manage = true;
@@ -293,6 +309,39 @@ namespace {
     });
     check(!isset(updater()->modify_transient(transient())->response), 'revision_fresh null on success: no package');
 
+    // stale_cache_recovers: a cache left on the old token by a concurrent save is dropped on the mismatch,
+    // so the next check uses the token in the database instead of discarding every result.
+    reset_state();
+    store_token($A, 'rev1');
+    concurrent_store($B, 'rev2');
+    respond_with(http_stub_response(200, release_json()));
+    check(updater()->fetch_release() === null, 'stale cache: first check discarded');
+    check(is_object(updater()->fetch_release()) && header_of(end($http_log), 'Authorization') === 'Bearer ' . $B, 'stale cache: next check uses the saved token');
+    reset_state();
+    store_token($A, 'rev1');
+    respond_with(static function () {
+        $GLOBALS['t_fail_read'] = true;
+        return http_stub_response(200, release_json());
+    });
+    updater()->fetch_release();
+    check(T::get() === $A && $t_evicted === [], 'failed read: cache kept');
+
+    // cached_result_rechecks_revision: a result held from earlier in the request is not reused after another request's save
+    reset_state();
+    store_token($A, 'rev1');
+    respond_with(http_stub_response(200, release_json(['tag_name' => 'v9.0.0'])));
+    $u = updater();
+    check(is_object($u->fetch_release()), 'cached: first check succeeds');
+    concurrent_store($B, 'rev2');
+    check(!isset($u->modify_transient(transient())->response), 'cached: no package after a concurrent save');
+
+    // only_200_is_success
+    reset_state();
+    store_token($A, 'rev1');
+    S::record('auth', 401, 'rev1');
+    respond_with(http_stub_response(206, release_json()));
+    check(updater()->fetch_release() === null && S::blocking_rejection('rev1') !== null, 'HTTP 206 with a valid body: failure, rejection kept');
+
     // package_choice
     reset_state();
     $u = updater();
@@ -432,18 +481,16 @@ namespace {
     updater(true)->check_version_change();
     check(!leaks(serialize(get_option('github_theme_updater_debug')), $A), 'legacy debug log deleted on version change (debug on)');
 
-    // theme_popup: download_link is a page a person can open, never the API asset URL
-    reset_state();
-    store_token($A, 'rev1');
-    $html = 'https://github.com/dsnger/sfx-bricks-child/releases/tag/v1.2.3';
-    respond_with(http_stub_response(200, release_json(['html_url' => $html])));
-    $info = updater()->theme_popup(false, 'theme_information', (object) ['slug' => 'sfx-bricks-child']);
-    check(is_object($info) && $info->download_link === $html, 'popup: download_link is the release html_url');
+    // theme_popup: download_link is the same package as the update (spec "Package choice")
     reset_state();
     store_token($A, 'rev1');
     respond_with(http_stub_response(200, release_json()));
     $info = updater()->theme_popup(false, 'theme_information', (object) ['slug' => 'sfx-bricks-child']);
-    check(is_object($info) && $info->download_link === '', 'popup: no html_url → empty download_link, not the asset URL');
+    check(is_object($info) && $info->download_link === ASSET, 'popup with token: download_link is the asset API URL');
+    reset_state();
+    respond_with(http_stub_response(200, release_json()));
+    $info = updater()->theme_popup(false, 'theme_information', (object) ['slug' => 'sfx-bricks-child']);
+    check(is_object($info) && $info->download_link === BROWSER, 'popup without token: download_link is the public asset URL');
 
     // legacy_last_error_record_cleared
     $old = ['code' => 401, 'message' => '{"message":"Bad credentials ' . $A . '"}', 'time' => 'x'];

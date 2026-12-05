@@ -268,6 +268,21 @@ namespace {
     reset_state();
     check(strpos(page(), 'Successfully connected') !== false, 'valid release: success shown');
 
+    // page_keeps_rejection_after_transient_failure: a rejection followed by a timeout or a rate limit stays visible on the page
+    foreach ([429 => 'rate_limited', 500 => 'unexpected'] as $code => $category) {
+        reset_state();
+        store_token($A, 'rev1');
+        rejection('auth', 'rev1');
+        respond_with(http_stub_response($code, '{}'));
+        $html = page();
+        check(strpos($html, 'Theme updates are blocked.') !== false && strpos($html, S::message('auth')) !== false && strpos($html, S::message($category)) !== false, "page after auth then {$category}: blocking rejection still shown");
+    }
+    reset_state();
+    store_token($A, 'rev2');
+    rejection('auth', 'rev1');
+    respond_with(http_stub_response(500, '{}'));
+    check(strpos(page(), 'Theme updates are blocked.') === false, 'page: rejection of another revision not shown');
+
     // notice_cases
     foreach (['auth', 'not_found', 'forbidden'] as $category) {
         reset_state();

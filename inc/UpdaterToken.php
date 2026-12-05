@@ -67,6 +67,18 @@ final class UpdaterToken
         return self::usable($raw === null ? null : maybe_unserialize($raw))['revision'] ?? 'none';
     }
 
+    /** Drops this option from the object cache (value and "not an option" entry), so the next read goes to the database. */
+    public static function forget_cached(): void
+    {
+        [$group, $prefix] = is_multisite() ? ['site-options', get_current_network_id() . ':'] : ['options', ''];
+        wp_cache_delete($prefix . self::OPTION, $group);
+        $notoptions = wp_cache_get($prefix . 'notoptions', $group);
+        if (is_array($notoptions) && isset($notoptions[self::OPTION])) {
+            unset($notoptions[self::OPTION]);
+            wp_cache_set($prefix . 'notoptions', $notoptions, $group);
+        }
+    }
+
     public static function handle_post(): void
     {
         if (!isset($_POST['sfx_github_updater_token_action'])) {

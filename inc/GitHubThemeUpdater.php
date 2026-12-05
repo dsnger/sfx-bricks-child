@@ -164,7 +164,7 @@ class GitHubThemeUpdater
   public function fetch_release(): ?object
   {
     $revision = UpdaterToken::revision();
-    if ($this->github_response !== null && $this->response_revision === $revision) {
+    if ($this->github_response !== null && $this->response_revision === $revision && $this->revision_still($revision)) {
       return $this->github_response;
     }
     $this->github_response = null;
@@ -187,7 +187,7 @@ class GitHubThemeUpdater
     $this->debug_log('Requesting: ' . $request_uri);
     $response = wp_remote_get($request_uri, $args);
 
-    if (UpdaterToken::revision_fresh() !== $revision) {
+    if (!$this->revision_still($revision)) {
       $this->debug_log('Token changed during the check - result discarded');
       return null;
     }
@@ -197,7 +197,7 @@ class GitHubThemeUpdater
 
     $code = (int) wp_remote_retrieve_response_code($response);
     $this->debug_log('Response code: ' . $code);
-    if ($code < 200 || $code > 299) {
+    if ($code !== 200) {
       $headers = wp_remote_retrieve_headers($response);
       $headers = is_object($headers) && method_exists($headers, 'getAll') ? $headers->getAll() : (array) $headers;
       // A repeated header arrives as an array; classify() compares strings.
@@ -214,6 +214,19 @@ class GitHubThemeUpdater
     $this->debug_log('GitHub response received. Tag: ' . $release->tag_name);
     $this->response_revision = $revision;
     return $this->github_response = $release;
+  }
+
+  /**
+   * Whether the database still holds $revision. On a mismatch the cached token is dropped, so a
+   * cache left stale by a concurrent save cannot discard every later check; a failed read changes nothing.
+   */
+  private function revision_still(string $revision): bool
+  {
+    $fresh = UpdaterToken::revision_fresh();
+    if ($fresh !== null && $fresh !== $revision) {
+      UpdaterToken::forget_cached();
+    }
+    return $fresh === $revision;
   }
 
   /** Records and logs code + category only; the body and any transport message are dropped here. */
@@ -471,6 +484,11 @@ class GitHubThemeUpdater
         echo '<p>Message: ' . esc_html(UpdaterStatus::message((string) $last_error['category'])) . '</p>';
         echo '</div>';
       }
+      // A timeout after a rejection does not lift it; this page is where the notice links to.
+      $blocked = $this->blocked_text();
+      if ($blocked !== null) {
+        echo '<div class="notice notice-warning inline"><p><strong>' . esc_html__('Theme updates are blocked.', 'sfxtheme') . '</strong> ' . esc_html($blocked) . '</p></div>';
+      }
     }
 
     // Debug logs
@@ -570,14 +588,23 @@ class GitHubThemeUpdater
     if (!is_network_admin() && ($_GET['page'] ?? null) === 'theme-updater-debug') {
       return;
     }
+    $cause = $this->blocked_text();
+    if ($cause === null) {
+      return;
+    }
+    echo '<div class="notice notice-warning"><p><strong>' . esc_html__('Theme updates are blocked.', 'sfxtheme') . '</strong> ' . esc_html($cause)
+      . ' <a href="' . esc_url(UpdaterToken::page_url()) . '">' . esc_html__('Check the access token', 'sfxtheme') . '</a></p></div>';
+  }
+
+  /** Why updates are blocked for the current token, or null while no blocking rejection applies to it. */
+  private function blocked_text(): ?string
+  {
     $revision = UpdaterToken::revision();
     $rejection = UpdaterStatus::blocking_rejection($revision);
     if ($rejection === null) {
-      return;
+      return null;
     }
-    $cause = $revision === 'none' ? __('No GitHub access token is saved.', 'sfxtheme') : UpdaterStatus::message((string) $rejection['category']);
-    echo '<div class="notice notice-warning"><p><strong>' . esc_html__('Theme updates are blocked.', 'sfxtheme') . '</strong> ' . esc_html($cause)
-      . ' <a href="' . esc_url(UpdaterToken::page_url()) . '">' . esc_html__('Check the access token', 'sfxtheme') . '</a></p></div>';
+    return $revision === 'none' ? __('No GitHub access token is saved.', 'sfxtheme') : UpdaterStatus::message((string) $rejection['category']);
   }
 
   /**
@@ -781,7 +808,7 @@ class GitHubThemeUpdater
         'description' => $theme->get('Description'),
         'changelog' => $release_body,
       ],
-      'download_link' => is_string($release->html_url ?? null) ? $release->html_url : '', // a page a person can open, never the API asset URL
+      'download_link' => $this->package_for($release), // the same package as the update; an own asset URL is fetched by download_package()
       'tested' => '6.7.1',
     ];
     return (object) $info;
