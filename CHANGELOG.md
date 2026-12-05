@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.1] - 2026-12-05
+
 ### Fixed
 
 - Markdown for AI agents: on an HTTPS admin with an `http://` site address, the settings page showed and checked `http://…/llms.txt` and reported a redirect instead of checking the real page. It now uses the scheme of the current request, as WordPress' own links do.
