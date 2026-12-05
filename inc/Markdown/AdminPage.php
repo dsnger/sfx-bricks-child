@@ -83,6 +83,15 @@ class AdminPage
         $view['sfx_llms_out_page'] = ExcludeField::page_number($_GET['sfx_llms_out_page'] ?? null);
         [$found, $found_pages] = ExcludeField::search($view['sfx_llms_find'], $view['sfx_llms_find_page']);
         [$excluded, $excluded_pages] = ExcludeField::excluded_posts($view['sfx_llms_out_page']);
+        if ($excluded === [] && $view['sfx_llms_out_page'] > 1) {
+            // Past the end, e.g. the last row of this page was just included again: show the last page with rows.
+            // WordPress counts no pages for an empty page, so the count comes from page 1.
+            [$excluded, $excluded_pages] = ExcludeField::excluded_posts(1);
+            if ($excluded_pages > 1) {
+                [$excluded, $excluded_pages] = ExcludeField::excluded_posts($excluded_pages);
+            }
+            $view['sfx_llms_out_page'] = max(1, $excluded_pages);
+        }
         $done = $_GET['sfx_llms_done'] ?? '';
         ?>
         <div class="wrap sfx-markdown" style="padding: 0; font-size: 14px;">

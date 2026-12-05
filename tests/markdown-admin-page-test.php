@@ -66,7 +66,11 @@ namespace {
         public function __construct(array $args)
         {
             $GLOBALS['queries'][] = $args;
-            [$this->posts, $this->max_num_pages] = isset($args['s']) ? $GLOBALS['found'] : [$GLOBALS['excluded'], $GLOBALS['excluded_pages']];
+            [$this->posts, $this->max_num_pages] = isset($args['s']) ? $GLOBALS['found']
+                : [$GLOBALS['excluded_by_page'][$args['paged']] ?? $GLOBALS['excluded'], $GLOBALS['excluded_pages']];
+            if (isset($GLOBALS['excluded_by_page'][$args['paged']]) && $this->posts === []) {
+                $this->max_num_pages = 0; // like WordPress: an empty page counts no pages
+            }
         }
     }
     $queries = [];
@@ -322,6 +326,25 @@ namespace SFX\Markdown {
     $GLOBALS['excluded'] = [];
     $GLOBALS['excluded_pages'] = 1;
 
+    // 9a2. A list page past the end (its last row just included again) shows the last page with rows (risk 3):
+    // 201 -> 200 left out, page 3 emptied, page 2 is the last page with rows.
+    $_GET = ['sfx_llms_out_page' => '3', 'sfx_llms_done' => 'included'];
+    $GLOBALS['excluded_pages'] = 2;
+    $GLOBALS['excluded_by_page'] = [3 => [], 1 => [$post(3, 'Imprint')], 2 => [$post(4, 'Privacy')]];
+    $html = render();
+    has($html, 'Privacy', '9a2: last page with rows shown');
+    assert_true(!str_contains($html, 'Imprint') && !str_contains($html, 'No page is left out.'), '9a2: not page 1, no claim that nothing is left out');
+    has($html, 'name="sfx_llms_out_page" value="2" />', '9a2: buttons carry the shown page');
+    has($html, 'Page 2 of 2', '9a2: pager names the shown page');
+    // Every row gone: page 1, nothing left out.
+    $_GET = ['sfx_llms_out_page' => '2'];
+    $GLOBALS['excluded_pages'] = 1;
+    $GLOBALS['excluded_by_page'] = [2 => [], 1 => []];
+    $html = render();
+    has($html, 'No page is left out.', '9a2: empty list said once');
+    assert_true(!str_contains($html, 'sfx_llms_out_page=1"'), '9a2: no pager on an empty list');
+    $GLOBALS['excluded_by_page'] = [];
+
     // 9b. Search results: both states, the matching button, the state shown.
     $_GET = ['sfx_llms_find' => 'Kontakt'];
     $GLOBALS['found'] = [[$post(7, 'Kontakt'), $post(8, 'Kontakt <2>')], 1];
@@ -359,7 +382,11 @@ namespace SFX\Markdown {
 
     // 9d. Combobox: the pick form, and the assets on this page only.
     $_GET = ['sfx_llms_out_page' => '2'];
+    $GLOBALS['excluded_by_page'] = [2 => [$post(3, 'Imprint')]];
+    $GLOBALS['excluded_pages'] = 2;
     $html = render();
+    $GLOBALS['excluded_by_page'] = [];
+    $GLOBALS['excluded_pages'] = 1;
     has($html, '<form id="sfx-llms-pick" method="post" action="https://site.test/wp-admin/admin-post.php" hidden>', '9d: pick form');
     has($html, 'name="action" value="sfx_markdown_llms_exclude" />', '9d: pick form posts to the one-post action');
     has($html, 'name="sfx_llms_out_page" value="2" />', '9d: pick form keeps the list page');
