@@ -178,9 +178,10 @@ no `nopriv` hook):
 4. The post exists and its type is in `Settings::offered_post_types()` (the checkbox's scope;
    a revision, attachment or Bricks template is never offered); else `wp_die` 400.
 5. Write through `ExcludeField::set($id, bool): bool`: `update_post_meta($id, META, '1')` or
-   `delete_post_meta($id, META)`, then success is the requested state read back
-   (`get_post_meta($id, META, true) === '1'` for leave out, `=== ''` for include), not the
-   write's return value — `update_post_meta` returns false for an unchanged value, so a repeat
+   `delete_post_meta($id, META)`, then success is the requested state read back from the
+   database (one `$wpdb` read of the post's rows for that key: all `'1'` for leave out, none for
+   include; a failed read is a failure, because `get_post_meta()` answers `''` for that too —
+   changed 2026-12-05 after Gate B cycle llexgb7r4t risk pass 3), not the write's return value — `update_post_meta` returns false for an unchanged value, so a repeat
    submit is a success, and a real failure is caught. `save()` (the checkbox) is changed to call
    the same `set()` and ignores its result, as today.
 6. `wp_safe_redirect` to `admin_url('admin.php?page=sfx-markdown')` with `sfx_llms_done` =
@@ -223,7 +224,10 @@ release script. German labels: "Seite weglassen", "Suchen", "Weglassen", "Wieder
   The edit-screen checkbox is still theirs (unchanged).
 - Search term with HTML, quotes, `&`, `+`, `#`: normalised once, echoed back only through
   `esc_attr`, and rawurlencoded into the redirect and paging links, so it round-trips.
-- A paging parameter past the last page: an empty page with the "Previous" link.
+- A paging parameter past the last page: the search shows an empty page with the "Previous"
+  link; the left-out list shows its last page with rows instead (so including the last row of a
+  later page lands on the page before), or "No page is left out." when none is (changed
+  2026-12-05 after Gate B cycle llexgb7r4t risk pass 3).
 - Untitled posts: a title search cannot find them (WP 6.2+); they stay reachable with the
   edit-screen checkbox, and a left-out one appears in the left-out list as "(no title)" with
   its path (accepted limit, Gate A pass 1 finding 3).
