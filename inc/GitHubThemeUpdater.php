@@ -319,6 +319,12 @@ class GitHubThemeUpdater
     if ($stored_version !== $current_version) {
       // Entries from before this version may hold raw GitHub response bodies.
       delete_option('github_theme_updater_debug');
+      // The pre-UpdaterStatus record held a raw response body. On multisite the blog option is never
+      // the current record (that lives in sitemeta); on a single site keep a current-format record.
+      $legacy = get_option(UpdaterStatus::FAILURE_OPTION, false);
+      if ($legacy !== false && (is_multisite() || !is_array($legacy) || !isset($legacy['category']))) {
+        delete_option(UpdaterStatus::FAILURE_OPTION);
+      }
       $this->debug_log('Theme version changed from ' . $stored_version . ' to ' . $current_version . ' - clearing update transient');
       delete_site_transient('update_themes');
       update_option('sfx_theme_version_stored', $current_version);
@@ -576,9 +582,25 @@ class GitHubThemeUpdater
       return new \WP_Error('sfx_updater_no_token', __('The GitHub access token for theme updates is missing. Enter it on the theme updater page and check for updates again.', 'sfxtheme'));
     }
 
+    $tmp = wp_tempnam('sfx-bricks-child-update.zip');
+    if (!$tmp) {
+      return new \WP_Error('sfx_updater_download_write', __('The theme update could not be written to a temporary file.', 'sfxtheme'));
+    }
+    $result = $this->download_asset($package, $token, $tmp);
+    if ($result !== $tmp && is_file($tmp)) {
+      unlink($tmp);
+    }
+    return $result;
+  }
+
+  /** Both download steps; a 200 on step 1 is streamed into $tmp. Returns $tmp, another file or a WP_Error. */
+  private function download_asset(string $package, string $token, string $tmp)
+  {
     $this->debug_log('Downloading release asset: ' . $package);
     $response = wp_safe_remote_get($package, [
       'timeout' => 300,
+      'stream' => true,
+      'filename' => $tmp,
       'redirection' => 0, // the token must not follow the redirect to the CDN
       'headers' => [
         'Authorization' => 'Bearer ' . $token,
@@ -595,7 +617,10 @@ class GitHubThemeUpdater
     $code = (int) wp_remote_retrieve_response_code($response);
     $this->debug_log('Asset response code: ' . $code);
     if ($code === 200) {
-      return $this->write_temp_zip(wp_remote_retrieve_body($response));
+      clearstatcache(true, $tmp);
+      return filesize($tmp) > 0
+        ? $tmp
+        : new \WP_Error('sfx_updater_download_empty', __('GitHub returned an empty theme update file.', 'sfxtheme'));
     }
     if (!in_array($code, [301, 302, 303, 307, 308], true)) {
       /* translators: %d: HTTP status code. */
@@ -617,22 +642,6 @@ class GitHubThemeUpdater
         : new \WP_Error('sfx_updater_download_file', __('The theme update file could not be downloaded.', 'sfxtheme'));
     }
     return $file;
-  }
-
-  /** Writes a release body GitHub sent directly (instead of a redirect) to a temp file. */
-  private function write_temp_zip(string $body)
-  {
-    if ($body === '') {
-      return new \WP_Error('sfx_updater_download_empty', __('GitHub returned an empty theme update file.', 'sfxtheme'));
-    }
-    $tmp = wp_tempnam('sfx-bricks-child-update.zip');
-    if (!$tmp || file_put_contents($tmp, $body) === false) {
-      if ($tmp && is_file($tmp)) {
-        unlink($tmp);
-      }
-      return new \WP_Error('sfx_updater_download_write', __('The theme update could not be written to a temporary file.', 'sfxtheme'));
-    }
-    return $tmp;
   }
 
   /** https://api.github.com/repos/<owner>/<repo>/releases/assets/<digits> of $github_url's repository. */
@@ -689,7 +698,7 @@ class GitHubThemeUpdater
         'description' => $theme->get('Description'),
         'changelog' => $release_body,
       ],
-      'download_link' => $this->package_for($release),
+      'download_link' => is_string($release->html_url ?? null) ? $release->html_url : '', // a page a person can open, never the API asset URL
       'tested' => '6.7.1',
     ];
     return (object) $info;

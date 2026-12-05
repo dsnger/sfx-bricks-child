@@ -64,7 +64,10 @@ namespace {
     function get_stylesheet_directory(): string { return sys_get_temp_dir() . '/sfx-updater-test-no-theme'; }
     function current_user_can(string $cap): bool { return $GLOBALS['t_can_manage']; }
     function is_admin(): bool { return false; }
-    function is_multisite(): bool { return false; }
+    $t_multisite = false;
+    function is_multisite(): bool { return $GLOBALS['t_multisite']; }
+    /** On multisite a blog option is a different row from the network option of the same name. */
+    function blog_key(string $k): string { return $GLOBALS['t_multisite'] ? 'blog:' . $k : $k; }
     function current_time(string $type): string { return '2026-12-05 00:00:00'; }
     function get_bloginfo(string $k): string { return '6.7'; }
     function __(string $text, string $domain = 'default'): string { return $text; }
@@ -82,9 +85,9 @@ namespace {
         unset($GLOBALS['db'][$k], $GLOBALS['cache'][$k]);
         return true;
     }
-    function get_option(string $k, $default = false) { return get_site_option($k, $default); }
-    function update_option(string $k, $v): bool { return update_site_option($k, $v); }
-    function delete_option(string $k): bool { return delete_site_option($k); }
+    function get_option(string $k, $default = false) { return get_site_option(blog_key($k), $default); }
+    function update_option(string $k, $v): bool { return update_site_option(blog_key($k), $v); }
+    function delete_option(string $k): bool { return delete_site_option(blog_key($k)); }
     function delete_site_transient(string $k): bool { return true; }
 
     require dirname(__DIR__) . '/inc/UpdaterStatus.php';
@@ -110,7 +113,7 @@ namespace {
         global $db, $cache, $t_logged, $t_fail_read, $t_warnings, $http_log, $http_responder, $http_filters, $t_can_manage;
         $db = $cache = $t_logged = $t_warnings = $http_log = $http_filters = [];
         $http_responder = null;
-        $t_fail_read = false;
+        $t_fail_read = $GLOBALS['t_multisite'] = false;
         $t_can_manage = true;
         $_GET = [];
     }
@@ -203,7 +206,13 @@ namespace {
         store_token($A, 'rev1');
         respond_with(http_stub_response(302, '', ['Location' => $location]));
         check(updater()->fetch_release() === null && category() === 'unexpected' && count($http_log) === 1, "latest 302 to {$location}: null, unexpected, one request");
+        check(!in_array($location, array_column($http_log, 'url'), true), "latest 302 to {$location}: Location never requested");
     }
+    // The adapter itself follows a redirect while redirection > 0, re-sending the headers (as Requests does).
+    reset_state();
+    respond_with(static fn($url) => $url === LATEST ? http_stub_response(302, '', ['Location' => 'https://evil.example/x']) : http_stub_response(200, 'x'));
+    wp_remote_get(LATEST, ['redirection' => 1, 'headers' => ['Authorization' => 'Bearer t']]);
+    check(count($http_log) === 2 && $http_log[1]['url'] === 'https://evil.example/x' && header_of($http_log[1], 'Authorization') === 'Bearer t', 'adapter follows a redirect when redirection > 0 (self-check)');
 
     // release_validation
     $bad = [
@@ -302,6 +311,7 @@ namespace {
     $s2 = $http_log[1] ?? ['args' => ['headers' => []], 'url' => ''];
     check(count($http_log) === 2 && $s1['url'] === ASSET && $s2['url'] === SIGNED, 'two-step: asset URL then the signed location');
     check(header_of($s1, 'Authorization') === 'Bearer ' . $A && header_of($s1, 'Accept') === 'application/octet-stream' && $s1['args']['redirection'] === 0, 'two-step step 1: Bearer, octet-stream, redirection 0');
+    check(array_filter($http_log, static fn($e) => $e['url'] === SIGNED && header_of($e, 'Authorization') !== null) === [], 'two-step: step 1 redirect not followed with the token');
     check(header_of($s2, 'Authorization') === null && strpos(serialize($s2['args']), substr($A, 11, 8)) === false, 'two-step step 2: no Authorization after filters');
     check(($http_filters['http_request_args'] ?? []) === [], 'no http_request_args filter registered');
 
@@ -310,6 +320,7 @@ namespace {
     respond_with(http_stub_response(200, 'DIRECTBYTES'));
     $file = updater()->download_package(false, ASSET, null, []);
     check(is_string($file) && file_get_contents($file) === 'DIRECTBYTES' && count($http_log) === 1, 'two-step: 200 on step 1 → temp file with that body');
+    check($http_log[0]['args']['stream'] === true && $http_log[0]['args']['filename'] === $file, 'two-step: step 1 streams into the returned temp file');
 
     $error_cases = [
         'missing Location' => static fn($url) => http_stub_response(302, ''),
@@ -323,7 +334,10 @@ namespace {
         reset_state();
         store_token($A, 'rev1');
         respond_with($responder);
+        $files_before = count($http_temp_files);
         $res = updater()->download_package(false, ASSET, null, []);
+        $left = array_filter(array_slice($http_temp_files, $files_before), 'is_file');
+        check($left === [], "two-step {$label}: no temp file left behind");
         $own = $res instanceof WP_Error && strpos($res->get_error_code(), 'sfx_') === 0 && $res->get_error_data() === null
             && strpos($res->get_error_message(), 'cURL') === false && $res->get_error_message() !== '';
         check($own && $t_warnings === [], "two-step {$label} → updater's own WP_Error");
@@ -408,6 +422,45 @@ namespace {
     update_option('sfx_theme_version_stored', '0.9.0');
     updater(true)->check_version_change();
     check(!leaks(serialize(get_option('github_theme_updater_debug')), $A), 'legacy debug log deleted on version change (debug on)');
+
+    // theme_popup: download_link is a page a person can open, never the API asset URL
+    reset_state();
+    store_token($A, 'rev1');
+    $html = 'https://github.com/dsnger/sfx-bricks-child/releases/tag/v1.2.3';
+    respond_with(http_stub_response(200, release_json(['html_url' => $html])));
+    $info = updater()->theme_popup(false, 'theme_information', (object) ['slug' => 'sfx-bricks-child']);
+    check(is_object($info) && $info->download_link === $html, 'popup: download_link is the release html_url');
+    reset_state();
+    store_token($A, 'rev1');
+    respond_with(http_stub_response(200, release_json()));
+    $info = updater()->theme_popup(false, 'theme_information', (object) ['slug' => 'sfx-bricks-child']);
+    check(is_object($info) && $info->download_link === '', 'popup: no html_url → empty download_link, not the asset URL');
+
+    // legacy_last_error_record_cleared
+    $old = ['code' => 401, 'message' => '{"message":"Bad credentials ' . $A . '"}', 'time' => 'x'];
+    $new = ['code' => 401, 'category' => 'auth', 'revision' => 'rev1', 'time' => 1];
+    reset_state();
+    update_option(S::FAILURE_OPTION, $old);
+    update_option('sfx_theme_version_stored', '0.9.0');
+    updater()->check_version_change();
+    check(get_option(S::FAILURE_OPTION) === false, 'single site: old-format last error deleted on version change');
+    reset_state();
+    update_option(S::FAILURE_OPTION, $new);
+    update_option('sfx_theme_version_stored', '0.9.0');
+    updater()->check_version_change();
+    check(get_option(S::FAILURE_OPTION) === $new, 'single site: current-format last error kept');
+    reset_state();
+    $t_multisite = true;
+    update_option(S::FAILURE_OPTION, $old);
+    update_site_option(S::FAILURE_OPTION, $new);
+    update_option('sfx_theme_version_stored', '0.9.0');
+    updater()->check_version_change();
+    check(get_option(S::FAILURE_OPTION) === false && get_site_option(S::FAILURE_OPTION) === $new, 'multisite: blog-option legacy record deleted, network record kept');
+    update_option(S::FAILURE_OPTION, $new);
+    update_option('sfx_theme_version_stored', '0.9.0');
+    updater()->check_version_change();
+    check(get_option(S::FAILURE_OPTION) === false && get_site_option(S::FAILURE_OPTION) === $new, 'multisite: any blog-option record is stale (the current one lives in sitemeta) and is deleted');
+    $t_multisite = false;
 
     // constant_ignored (last: a constant cannot be undefined)
     reset_state();

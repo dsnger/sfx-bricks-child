@@ -5,7 +5,9 @@ declare(strict_types=1);
 // HTTP adapter for the updater tests. Like WP_Http::request it merges the caller's
 // arguments over the defaults and runs every registered http_request_args filter,
 // then records the EFFECTIVE url and arguments and returns a canned response from
-// $http_responder (callable(string $url, array $args): array|WP_Error).
+// $http_responder (callable(string $url, array $args): array|WP_Error). Like Requests it
+// follows a 3xx Location while `redirection` > 0, re-sending the same headers, and with
+// `stream` + `filename` it writes the body to that file and returns an empty body.
 // Global namespace on purpose: the updater calls these as WordPress core functions.
 
 $http_filters = [];
@@ -74,9 +76,28 @@ function http_stub_request(string $fn, string $url, array $args)
     foreach ($GLOBALS['http_filters']['http_request_args'] ?? [] as [$callback, $accepted]) {
         $r = $accepted >= 2 ? $callback($r, $url) : $callback($r);
     }
+    return http_stub_send($fn, $url, $r);
+}
+
+function http_stub_send(string $fn, string $url, array $r)
+{
     $GLOBALS['http_log'][] = ['fn' => $fn, 'url' => $url, 'args' => $r];
     $responder = $GLOBALS['http_responder'];
-    return $responder ? $responder($url, $r) : new WP_Error('http_request_failed', 'no canned response');
+    $response = $responder ? $responder($url, $r) : new WP_Error('http_request_failed', 'no canned response');
+    if (is_wp_error($response)) {
+        return $response;
+    }
+    $code = wp_remote_retrieve_response_code($response);
+    $location = wp_remote_retrieve_header($response, 'location');
+    if ($code >= 300 && $code < 400 && is_string($location) && $location !== '' && $r['redirection'] > 0) {
+        $r['redirection']--;
+        return http_stub_send($fn, $location, $r);
+    }
+    if ($r['stream'] && $r['filename']) {
+        file_put_contents($r['filename'], $response['body']);
+        $response['body'] = '';
+    }
+    return $response;
 }
 
 function wp_remote_get($url, $args = [])
@@ -108,10 +129,10 @@ function download_url($url, $timeout = 300, $signature_verification = false)
     }
     $code = wp_remote_retrieve_response_code($response);
     if ($code !== 200) {
+        $body = (string) file_get_contents($tmp, false, null, 0, 1024);
         unlink($tmp);
-        return new WP_Error('http_404', trim(wp_remote_retrieve_response_message($response)), ['code' => $code, 'body' => substr(wp_remote_retrieve_body($response), 0, 1024)]);
+        return new WP_Error('http_404', trim(wp_remote_retrieve_response_message($response)), ['code' => $code, 'body' => $body]);
     }
-    file_put_contents($tmp, wp_remote_retrieve_body($response));
     return $tmp;
 }
 
