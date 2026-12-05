@@ -5,6 +5,24 @@
 **Gate A:** runs — risk standard; security standard; evidence battery+check (lean mode: security is not `none`)
 **Builds on:** [llms.txt curation design](2026-12-04-llms-txt-curation-languages-definition-design.md) (D1 per-post exclusion, settings-page overview)
 
+**Changed 2026-12-05 — change of direction.** Decided by Daniel, in this session's chat at 11:57 CET ("Die UI muss aber schon ein bisschen besser sein … so eine Combo-Box mit Suchvorschlägen und Auto-Suggestions für die Seiten, also nicht so eine billige UI"). Baseline: fb6f9f4 (Gate A cycle llexa7q2m4 closed). The "Leave a page out" field becomes a combobox with suggestions while typing; picking a suggestion leaves that post out at once. The GET search of § 1 stays as the path without JavaScript and for paging through many matches.
+
+| Earlier condition | Fate | AC operation |
+|---|---|---|
+| D1 "GET search with a results list instead of live suggestions (AJAX/REST) … no new endpoint" | dropped — per the decision: "so eine Combo-Box mit Suchvorschlägen und Auto-Suggestions" | none |
+| § 1 GET search form and results list | kept (path without JavaScript, paging) | none |
+| Anti-goal "a new public endpoint (REST/AJAX)" | moved → § 1a: one logged-in admin-ajax read endpoint, nonce and capability checked, no `nopriv` | none |
+| Non-goal "a live (as-you-type) suggestion list" | dropped — per the decision quoted above | none |
+| § 3 the one write path | kept: picking a suggestion submits the same admin-post form | none |
+
+- **Added without an earlier condition:** § 1a (combobox and its read endpoint); D7 → per the decision: "Combo-Box mit Suchvorschlägen und Auto-Suggestions".
+- **Unaccounted:** none.
+- **Intervening changes:** the build of § 1–3 (uncommitted at the time of this change) → kept; § 1a is built on top.
+- **Scope boundary:** in: combobox on the settings page; out: changes to the write path, the left-out list, the checkbox.
+- **Open questions:** none.
+- **Dependent artifacts:** docs/superpowers/plans/2026-12-05-llms-txt-exclude-from-settings-page.md → updated in this change; story → unchanged (AC-1 "search by title, see matching posts … and leave one of them out" still holds).
+- **Reviews already run:** Gate A cycle llexa7q2m4 → it reviewed the GET design; the new read endpoint is security-relevant, so a new Gate A cycle reviews this amended spec, per `.claude/review-gates.md` ("Gate A … reviews a spec … at … security not `none`").
+
 ## Intent
 
 Bricks sites rarely open the WordPress edit screen, so the per-post checkbox "Leave out of
@@ -16,10 +34,10 @@ checklist: 500-post display cap, `max_input_vars` truncation, stale-tab overwrit
 ## Goals and non-goals
 
 - **Goals:** story AC-1 … AC-7.
-- **Non-goals:** bulk actions; a live (as-you-type) suggestion list; changing the per-post
+- **Non-goals:** bulk actions; changing the per-post
   checkbox; exporting exclusions; a new option key.
 - **Anti-goals:** any request that carries more than one post; a write path weaker than the
-  checkbox's; a new public endpoint (REST/AJAX).
+  checkbox's; an endpoint reachable without login, nonce or the write path's capabilities.
 
 ## Design
 
@@ -51,6 +69,41 @@ With a non-empty term, the page runs one `WP_Query` (it needs `found_posts` for 
 
 Each result row (§ 2a) gets "Leave out" when the post is listed, "Include again" when it is
 left out (its state shown as "Left out"). No match: "No page found."
+
+### 1a. Combobox with suggestions (amendment 2026-12-05)
+
+With JavaScript, the field of § 1 becomes a combobox: typing at least 2 characters shows up
+to 20 suggestions below it after a short pause (300 ms), each with the title and the details
+line of § 2a; arrow keys move, Enter or a click picks, Escape closes. Picking a post that is
+listed submits the leave-out form of § 3 for it at once (one post, the same handler). A post
+that is already left out is shown with "already left out" and cannot be picked. "No page
+found." shows as the only, unpickable suggestion. Pressing Enter without a picked suggestion
+runs the GET search of § 1 (results list, paging). Without JavaScript the page is § 1
+unchanged.
+
+Built on WordPress' own `jquery-ui-autocomplete` (registered by core, depends on `wp-a11y`,
+which announces the result count), as core's tag suggestions (`wp-admin/js/tags-suggest.js`)
+do: the input gets `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`,
+`aria-controls`/`aria-owns` on the list, items `role="option"` with `aria-selected` on the
+focused one. Suggestions are written with `textContent`, never HTML. A small stylesheet styles
+the list in the wp-admin look (DESIGN.md: `line` border, action colour for the focused item,
+no shadow beyond core's); script and style load on this settings page only.
+
+**Read endpoint** `wp_ajax_sfx_markdown_llms_find` (logged-in only, GET, no `nopriv`):
+`check_ajax_referer('sfx_markdown_llms_find')`; `AccessControl::can_access_theme_settings()`
+and `manage_options`, else JSON error 403; the term through `search_term()`; fewer than 2
+characters → no query, empty list. Then `ExcludeField::search($term, 1)` (§ 1: listed types,
+both states, 20). Each item: `id`, `title` (plain text: tags stripped, entities decoded),
+`details` (the § 2a line, plain text), `left_out` (bool), and for a listed post the user may
+change (`can_edit`) `nonce` = `wp_create_nonce(toggle_action($id, true))`. A post the user may
+not change is left out of the response entirely, so the endpoint discloses nothing a user
+could not act on. `more` (bool) when a second page exists; then the list ends with a hint
+"More pages match; press Enter to see all." (unpickable).
+
+The pick submits a hidden form rendered with the page (action, `exclude=1`, the view's
+fields) after setting `post_id` and `_wpnonce` from the picked item. Stale suggestions: a
+response is applied only if it answers the latest request (counter), as the Redirects picker
+does.
 
 ### 2. "Include again" in the left-out list
 
@@ -156,6 +209,9 @@ release script. German labels: "Seite weglassen", "Suchen", "Weglassen", "Wieder
 - D4 Search covers the types `/llms.txt` lists (owner: "a post of a listed type"); "Include
   again" covers every offered type, so a post left out under an earlier type selection can
   still be taken back.
+- D7 Combobox on core's `jquery-ui-autocomplete` (amendment 2026-12-05, Daniel): the
+  platform's own suggestion widget with its keyboard handling and `wp-a11y` announcements, as
+  core's tag box; less code and closer to wp-admin than a hand-written combobox.
 - D6 Search shows both states and both lists page through all rows (Gate A pass 1 finding 1),
   instead of caps: a capped list could hide a post that a write just changed.
 - D5 Profile set by the implementing session without a question round (autonomous run,
@@ -173,8 +229,13 @@ release script. German labels: "Seite weglassen", "Suchen", "Weglassen", "Wieder
   types, both states, `lang`, `search_columns`, paging, ordering) of both lists; the page escapes
   the term, titles and paths, shows the buttons only where `can_edit` holds and the button that
   matches the state, renders the three notices and the paging links.
-- Battery: `./quality.sh`.
-- Browser run on the local DDEV demo site (AC-7): search, leave out, see the page gone from
+- Endpoint tests: bad or missing nonce, no theme-settings access, no `manage_options` → 403
+  and no items; short term → empty; items carry plain-text title/details, `left_out`, a nonce
+  only for listed posts, and no post the user cannot edit; `more` from the page count.
+- Battery: `./quality.sh` (the JS has no unit test harness for jQuery UI; the browser run
+  covers it).
+- Browser run on the local DDEV demo site (AC-7): type in the combobox, see suggestions,
+  pick with the keyboard, leave out, see the page gone from
   `/llms.txt` and the checkbox ticked on its edit screen, include again, see it back.
 
 ## Sources and impact boundary
