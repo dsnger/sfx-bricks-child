@@ -152,10 +152,19 @@ const flush = async () => { for (let i = 0; i < 3; i++) { await new Promise((r) 
   assert.equal(timers.size, 0, 'the waiting search is dropped when the composition starts');
   o.query.value = 'Alteか';
   o.query.dispatch('input', { isComposing: true });
+  assert.equal(requests.length, 1, 'nothing was searched for the unfinished text');
+}
+
+// An answer still in flight when a composition starts (no typing in between) is not shown.
+{
+  const { o, requests, run } = setup();
+  o.query.value = 'Alt';
+  o.query.dispatch('input');
+  run();
+  o.query.dispatch('compositionstart');
   requests[0].resolve(ok([{ id: 1, t: 'Alt' }]));
   await flush();
   assert.equal(o.results.children.length, 0, 'the answer in flight is not shown during the composition');
-  assert.equal(requests.length, 1, 'nothing was searched for the unfinished text');
 }
 
 console.log('PASS: shared post picker search box');
