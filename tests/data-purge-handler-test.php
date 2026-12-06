@@ -255,6 +255,40 @@ $notice = render_notice(array_map('strval', $GLOBALS['test_redirect_args']));
 assert_true(strpos($notice['message'], 'scheduled task') !== false, 'Case 16b: the notice names the scheduled task left behind');
 assert_same('warning', $notice['type'], 'Case 16c: partial → warning');
 
+// ------------------------------- the network-token sentence in the confirmation
+
+$network_sentence = 'This also deletes the GitHub access token for theme updates for all sites of the network.';
+$single_sentence = 'This also deletes the GitHub access token for theme updates.';
+
+function danger_zone_html(): string
+{
+    $render = new ReflectionMethod(AdminPage::class, 'render_danger_zone');
+    if (PHP_VERSION_ID < 80100) {
+        $render->setAccessible(true);
+    }
+    $_GET = [];
+    ob_start();
+    $render->invoke(null);
+
+    return (string) ob_get_clean();
+}
+
+// [multisite, main site, network cap, network sentence shown, single-site sentence shown]
+foreach ([
+    'Case 17a: main site, super admin' => [true, true, true, true, false],
+    'Case 17b: subsite, super admin' => [true, false, true, false, false],
+    'Case 17c: main site, no network capability' => [true, true, false, false, false],
+    'Case 17d: single site' => [false, true, true, false, true],
+] as $label => [$multisite, $main, $cap, $expected, $expected_single]) {
+    test_gates_reset();
+    $GLOBALS['test_multisite']   = $multisite;
+    $GLOBALS['test_main_site']   = $main;
+    $GLOBALS['test_network_cap'] = $cap;
+    $html = danger_zone_html();
+    assert_same($expected, strpos($html, $network_sentence) !== false, "{$label}: the network-token sentence " . ($expected ? 'is shown' : 'is absent'));
+    assert_same($expected_single, strpos($html, $single_sentence) !== false, "{$label}: the single-site token sentence " . ($expected_single ? 'is shown' : 'is absent'));
+}
+
 // ------------------------------------------------------------- epilogue
 
 global $failures;

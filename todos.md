@@ -7,6 +7,17 @@ move them to `## Done` — `docs/hardening-log.md` is append-only, so a row that
 references an entry here must still be able to find it.
 
 ## Now
+- [ ] **Private-repo updater (token form, private release download, multisite)** — story
+      [2026-12-05](docs/superpowers/stories/2026-12-05-private-repo-updater-story.md); spec
+      [2026-12-05](docs/superpowers/specs/2026-12-05-private-repo-updater-design.md); plan
+      [2026-12-05](docs/superpowers/plans/2026-12-05-private-repo-updater.md); branch
+      `feat/private-repo-updater`. Unit 1 (Tasks 1–6) built, counterfactual
+      [evidence](docs/superpowers/evidence/2026-12-05-private-repo-updater-counterfactual.md).
+      Unit 2 done: live rehearsal passed, public and private phase
+      ([evidence](docs/superpowers/evidence/2026-12-05-private-repo-updater-rehearsal.md)); Gate B
+      cycle updr7k2m9q closed; PR #122. Open: Daniel's merge "ja", then release and the rollout
+      checklist (AC-11) in the CHANGELOG's `## [Unreleased]`; after the merge decision delete
+      `dsnger/sfx-updater-rehearsal` and revoke T-ok / T-other.
 
 - [x] **llms.txt exclusion from the settings page** — story
       [2026-12-05](docs/superpowers/stories/2026-12-05-llms-txt-exclude-from-settings-page-story.md),
@@ -50,6 +61,10 @@ references an entry here must still be able to find it.
       `PICKER_LIMIT` 200); only more than 200 untitled posts of one type would hide some.
 
 ## Next
+- [ ] **Updater purge: report a token row the purge could not delete** — Gate B cycle updr7k2m9q risk pass 3 finding 1 (MINOR, accepted, not repaired): `inc/DataPurge.php` counts a failed `delete_site_option` of `sfx_github_updater_token` like an absent row, so a purge on a failing database reports success while the token stays stored. Same class as the purge's unverified option deletes; fix both with an authoritative read-back and a partial-purge warning, with tests.
+- [ ] **Danger Zone preview: count the updater rows on a single site** — Gate B cycle updr7k2m9q quality pass 1 finding 3 (MINOR, accepted, not repaired): `DataPurge::option_names()` feeds the preview count and omits `sfx_github_updater_token` and `sfx_github_updater_rejection`, so a single site's preview undercounts by up to two (the purge deletes and reports them).
+- [ ] **Token field autocomplete** — spec pins `autocomplete=off`; password managers ignore it — consider
+      `autocomplete=new-password` (spec amendment, Daniel decides).
 - [x] **llms.txt follow-ups (cycle llmspll7k2, 2026-12-03)** — collected, never iterated:
       the settings page's llms.txt URL now comes from the `home` option without
       `set_url_scheme()`, so an HTTP home option on an HTTPS admin checks HTTP and, with
@@ -196,6 +211,19 @@ references an entry here must still be able to find it.
       A `worker crashed` answer from `index_repository` can be a refusal or a technical failure; it is no evidence that any boundary works.
 
 ## Done
+- [x] **Private-repo updater: Gate A open Minors (cycle slva0k78f3 pass 3, accepted, not repaired)** — for the plan
+      of `docs/superpowers/specs/2026-12-05-private-repo-updater-design.md`: (1) a stale rejection written in the
+      accepted D12 window survives later non-blocking failures; show and keep a rejection only while its revision
+      matches the stored token's, and test final-read/save/stale-write followed by repeated transient failures;
+      (2) the GitHub REST lookup is recorded against current docs, not explicitly API version `2022-11-28`; the
+      plan records the version-specific source (or Context7's lack of it plus GitHub's own versioned material).
+      Done 2026-12-05 on `feat/private-repo-updater`: (1) `UpdaterStatus::record()` writes the rejection only for
+      blocking categories and `UpdaterStatus::blocking_rejection()` returns it only for the current token
+      revision (`tests/updater-status-test.php`: `stale_rejection_hidden`,
+      `concurrent_transient_writer_cannot_erase_rejection`, `transient_writer_never_deletes_rejection`);
+      (2) the plan's "Sources and impact boundary" records GitHub's OpenAPI description
+      `api.github.com.2022-11-28.json` at `b92256c` (Context7 serves current docs only); the live check with
+      the `2022-11-28` header is Task 7.
 - [x] **Markdown: two risk-pass Minors of cycle mdrd5v2n8q** (accepted, not repaired at the cap):
       (1) `inc/Markdown/Response.php` cleanup loop retries a non-removable buffer forever when an
       error handler turns ob_end_clean()'s notice into an exception; (2) `inc/Markdown/Converter.php`

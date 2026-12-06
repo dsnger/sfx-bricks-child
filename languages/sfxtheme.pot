@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-05T12:51:52+00:00\n"
+"POT-Creation-Date: 2026-12-05T16:18:56+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: sfxtheme\n"
@@ -657,6 +657,7 @@ msgstr ""
 
 #: inc/ContactInfos/PostType.php:686
 #: inc/CustomScriptsManager/PostType.php:706
+#: inc/GitHubThemeUpdater.php:523
 #: inc/SocialMediaAccounts/PostType.php:358
 msgid "Status"
 msgstr ""
@@ -3164,7 +3165,7 @@ msgid "%d scheduled task(s) of the Sicherheits-Check could not be removed. Run t
 msgstr ""
 
 #: inc/GeneralThemeOptions/AdminPage.php:468
-#: inc/GeneralThemeOptions/AdminPage.php:559
+#: inc/GeneralThemeOptions/AdminPage.php:561
 msgid "Danger Zone"
 msgstr ""
 
@@ -3193,24 +3194,32 @@ msgstr ""
 msgid "It also removes the llms.txt intro text and the \"Leave out of llms.txt\" marks on your pages."
 msgstr ""
 
+#: inc/GeneralThemeOptions/AdminPage.php:486
+msgid "This also deletes the GitHub access token for theme updates for all sites of the network."
+msgstr ""
+
 #: inc/GeneralThemeOptions/AdminPage.php:487
+msgid "This also deletes the GitHub access token for theme updates."
+msgstr ""
+
+#: inc/GeneralThemeOptions/AdminPage.php:489
 msgid "Will be kept:"
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:488
+#: inc/GeneralThemeOptions/AdminPage.php:490
 msgid "your content. Contact infos (apart from their structured-data fields named above), social accounts, custom scripts, posts, pages and media files all stay as they are — and so do the copyright notices on your media, unless you tick the box below."
 msgstr ""
 
 #. translators: %s: the exact phrase the user must type
-#: inc/GeneralThemeOptions/AdminPage.php:500
+#: inc/GeneralThemeOptions/AdminPage.php:502
 msgid "Type %s to enable the button:"
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:514
+#: inc/GeneralThemeOptions/AdminPage.php:516
 msgid "Also delete the copyright and AI markings stored on my media files. These were typed by an editor and may matter legally — they are kept unless you tick this."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:520
+#: inc/GeneralThemeOptions/AdminPage.php:522
 msgid "Delete all theme data now"
 msgstr ""
 
@@ -3405,6 +3414,147 @@ msgstr ""
 #: inc/SiteCheck/AdminPage.php:212
 #: inc/SiteCheck/AdminPage.php:441
 msgid "Copy"
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:353
+#: inc/GitHubThemeUpdater.php:354
+#: inc/GitHubThemeUpdater.php:395
+msgid "Theme Updates"
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:498
+msgid "GitHub access token"
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:502
+msgid "The main site of this network uses a different theme. Updates for this theme are only checked where it is active, so the main site should use it too."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:504
+msgid "The access token is managed on the main site."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:504
+msgid "Open the theme updates page of the main site"
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:510
+msgid "The SFX_GITHUB_TOKEN constant in wp-config.php is no longer read. Enter the token in the form below, then remove the constant from wp-config.php."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:514
+msgid "The theme is updated from a private GitHub repository. The updater needs an access token that can read it."
+msgstr ""
+
+#. translators: 1: GitHub account, 2: repository as owner/name.
+#: inc/GitHubThemeUpdater.php:516
+msgid "Create a fine-grained token on GitHub: resource owner %1$s, repository access only %2$s, permission \"Contents: Read-only\". Choose no expiry, or note the renewal date."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:517
+msgid "Create a token on GitHub"
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:523
+msgid "Token saved."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:523
+msgid "No token saved."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:524
+msgid "New token"
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:524
+msgid "Token"
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:527
+msgid "The saved token is never shown. Enter a new one to replace it."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:530
+msgid "Save token"
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:532
+msgid "Delete token"
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:542
+msgid "The access token was saved."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:544
+msgid "The access token was deleted."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:546
+msgid "This token is already saved. Nothing changed."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:548
+msgid "No token entered. Nothing changed."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:550
+msgid "This does not look like a GitHub access token. Nothing was saved."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:552
+msgid "The change could not be confirmed. Check the token status and try again."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:554
+msgid "The security check failed. Nothing changed."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:578
+msgid "No GitHub access token is saved."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:579
+msgid "Theme updates are blocked."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:580
+msgid "Check the access token"
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:665
+msgid "The GitHub access token for theme updates is missing. Enter it on the theme updater page and check for updates again."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:670
+msgid "The theme update could not be written to a temporary file."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:697
+msgid "GitHub could not be reached for the theme update."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:706
+msgid "GitHub returned an empty theme update file."
+msgstr ""
+
+#. translators: %d: HTTP status code.
+#: inc/GitHubThemeUpdater.php:710
+msgid "GitHub refused the theme update download (HTTP %d). Check that the token can read the theme repository."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:714
+msgid "GitHub did not return a download location for the theme update."
+msgstr ""
+
+#. translators: %d: HTTP status code.
+#: inc/GitHubThemeUpdater.php:724
+msgid "The theme update file could not be downloaded (HTTP %d)."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:725
+msgid "The theme update file could not be downloaded."
 msgstr ""
 
 #: inc/ImageOptimizer/AdminPage.php:20
@@ -4580,7 +4730,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: inc/Markdown/AdminPage.php:37
-#: inc/Markdown/AdminPage.php:163
+#: inc/Markdown/AdminPage.php:172
 msgid "No page found."
 msgstr ""
 
@@ -4597,7 +4747,7 @@ msgid "already left out"
 msgstr ""
 
 #: inc/Markdown/AdminPage.php:53
-#: inc/Markdown/AdminPage.php:92
+#: inc/Markdown/AdminPage.php:101
 #: inc/Markdown/Controller.php:51
 #: inc/ThemeSettingsOverview/OverviewProvider.php:82
 msgid "Markdown for AI agents"
@@ -4607,199 +4757,199 @@ msgstr ""
 msgid "Markdown"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:95
+#: inc/Markdown/AdminPage.php:104
 msgid "The Markdown front end needs WordPress 6.7 or newer. It stays off until then."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:98
+#: inc/Markdown/AdminPage.php:107
 msgid "The module is switched off in the general theme options. The checks run once it is on."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:111
+#: inc/Markdown/AdminPage.php:120
 msgid "Included post types"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:118
+#: inc/Markdown/AdminPage.php:127
 msgid "Only published pages are served. A page with a password is served only to visitors who have entered it, and is never listed in llms.txt."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:122
+#: inc/Markdown/AdminPage.php:131
 msgid "Intro text"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:125
+#: inc/Markdown/AdminPage.php:134
 msgid "Appears in llms.txt above the lists. Markdown is allowed, e.g. links and lists; close every code block you open. Leave empty for no intro."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:133
+#: inc/Markdown/AdminPage.php:142
 msgid "The page is left out of llms.txt."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:135
+#: inc/Markdown/AdminPage.php:144
 msgid "The page is no longer left out of llms.txt."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:137
+#: inc/Markdown/AdminPage.php:146
 msgid "The change could not be saved. Please try again."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:140
+#: inc/Markdown/AdminPage.php:149
 msgid "Leave a page out"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:144
+#: inc/Markdown/AdminPage.php:153
 msgid "Page title"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:146
+#: inc/Markdown/AdminPage.php:155
 #: inc/Redirects/AdminPage.php:1093
 msgid "Search"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:161
+#: inc/Markdown/AdminPage.php:170
 msgid "No post type is listed in llms.txt."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:176
+#: inc/Markdown/AdminPage.php:185
 msgid "Left out of llms.txt"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:177
+#: inc/Markdown/AdminPage.php:186
 msgid "Leave a page out here or with the checkbox on its edit screen. Its Markdown version stays available."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:179
+#: inc/Markdown/AdminPage.php:188
 msgid "No page is left out."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:189
+#: inc/Markdown/AdminPage.php:198
 msgid "Addresses for this site"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:192
+#: inc/Markdown/AdminPage.php:201
 msgid "Markdown of a page, by address:"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:194
+#: inc/Markdown/AdminPage.php:203
 msgid "Markdown of any page, by request header:"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:195
+#: inc/Markdown/AdminPage.php:204
 msgid "Index of all pages:"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:198
+#: inc/Markdown/AdminPage.php:207
 msgid "llms.txt lists each language in its own section."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:205
+#: inc/Markdown/AdminPage.php:214
 msgid "The checks ask this site for /llms.txt and for its newest listed page, to see whether the theme answers and whether a page cache gets in the way. They can take up to 20 seconds."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:207
+#: inc/Markdown/AdminPage.php:216
 msgid "The checks did not run because the link is no longer valid. Please click \"Run checks\" again."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:213
+#: inc/Markdown/AdminPage.php:222
 msgid "Run checks"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:218
+#: inc/Markdown/AdminPage.php:227
 msgid "Check: /llms.txt"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:221
+#: inc/Markdown/AdminPage.php:230
 msgid "Check: page cache"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:223
+#: inc/Markdown/AdminPage.php:232
 msgid "No page to check."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:226
+#: inc/Markdown/AdminPage.php:235
 msgid "A CDN in front of the site often never sees a loopback request, so a clean result proves nothing about the CDN."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:249
-#: inc/Markdown/ExcludeField.php:159
+#: inc/Markdown/AdminPage.php:258
+#: inc/Markdown/ExcludeField.php:167
 msgid "(no title)"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:252
+#: inc/Markdown/AdminPage.php:261
 msgid "Left out"
 msgstr ""
 
 #. translators: %s: page title
-#: inc/Markdown/AdminPage.php:257
+#: inc/Markdown/AdminPage.php:266
 msgid "Leave out: %s"
 msgstr ""
 
 #. translators: %s: page title
-#: inc/Markdown/AdminPage.php:257
+#: inc/Markdown/AdminPage.php:266
 msgid "Include again: %s"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:267
+#: inc/Markdown/AdminPage.php:276
 msgctxt "llms.txt button"
 msgid "Leave out"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:267
+#: inc/Markdown/AdminPage.php:276
 msgid "Include again"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:284
+#: inc/Markdown/AdminPage.php:293
 msgid "Previous"
 msgstr ""
 
 #. translators: 1: current page, 2: number of pages
-#: inc/Markdown/AdminPage.php:287
+#: inc/Markdown/AdminPage.php:296
 msgid "Page %1$d of %2$d"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:289
+#: inc/Markdown/AdminPage.php:298
 msgid "Next"
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:299
+#: inc/Markdown/AdminPage.php:308
 msgid "The theme serves /llms.txt."
 msgstr ""
 
 #. translators: %s: redirect target
-#: inc/Markdown/AdminPage.php:303
+#: inc/Markdown/AdminPage.php:312
 msgid "/llms.txt redirects to %s."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:306
+#: inc/Markdown/AdminPage.php:315
 msgid "No llms.txt is served; check the Redirects rules for /llms.txt."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:309
+#: inc/Markdown/AdminPage.php:318
 msgid "An HTML page answers at /llms.txt."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:312
+#: inc/Markdown/AdminPage.php:321
 msgid "Another llms.txt answers, not the theme's. Switch it off so the theme's index can be served:"
 msgstr ""
 
 #. translators: %s: what came back
-#: inc/Markdown/AdminPage.php:320
+#: inc/Markdown/AdminPage.php:329
 msgid "Could not check /llms.txt (%s)."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:327
+#: inc/Markdown/AdminPage.php:336
 msgid "No page cache problem found."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:328
+#: inc/Markdown/AdminPage.php:337
 msgid "Your page cache answers Markdown requests by Accept header with HTML; the ?markdown=1 address still works."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:329
+#: inc/Markdown/AdminPage.php:338
 msgid "This page does not convert, so the check cannot run."
 msgstr ""
 
-#: inc/Markdown/AdminPage.php:330
+#: inc/Markdown/AdminPage.php:339
 msgid "Could not check."
 msgstr ""
 
@@ -4815,17 +4965,17 @@ msgstr ""
 msgid "The Markdown version of this page stays available."
 msgstr ""
 
-#: inc/Markdown/ExcludeField.php:108
-#: inc/Markdown/ExcludeField.php:121
+#: inc/Markdown/ExcludeField.php:116
+#: inc/Markdown/ExcludeField.php:129
 msgid "Invalid request."
 msgstr ""
 
-#: inc/Markdown/ExcludeField.php:114
+#: inc/Markdown/ExcludeField.php:122
 msgid "The link has expired. Please reload the page and try again."
 msgstr ""
 
-#: inc/Markdown/ExcludeField.php:117
-#: inc/Markdown/ExcludeField.php:143
+#: inc/Markdown/ExcludeField.php:125
+#: inc/Markdown/ExcludeField.php:151
 msgid "Sorry, you are not allowed to do that."
 msgstr ""
 
@@ -9534,6 +9684,34 @@ msgstr ""
 
 #: inc/ThemeSettingsOverview/SecurityHeaderStatusResolver.php:140
 msgid "Always sent when Security Header module is on"
+msgstr ""
+
+#: inc/UpdaterStatus.php:73
+msgid "GitHub rejected the access token. It may be wrong or expired."
+msgstr ""
+
+#: inc/UpdaterStatus.php:75
+msgid "The theme repository was not found or the token cannot see it."
+msgstr ""
+
+#: inc/UpdaterStatus.php:77
+msgid "The access token lacks permission to read the theme repository."
+msgstr ""
+
+#: inc/UpdaterStatus.php:79
+msgid "GitHub rate limit reached. The check is retried later."
+msgstr ""
+
+#: inc/UpdaterStatus.php:81
+msgid "GitHub returned a response the updater could not read."
+msgstr ""
+
+#: inc/UpdaterStatus.php:83
+msgid "GitHub could not be reached. The check is retried later."
+msgstr ""
+
+#: inc/UpdaterStatus.php:85
+msgid "GitHub returned an unexpected response."
 msgstr ""
 
 #: inc/WPOptimizer/AdminPage.php:147

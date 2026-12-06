@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-// The updater exposes no transient-clearing request outside the nonce-checked debug page,
-// and only a user with manage_options can switch its debug logging on.
+// The updater exposes no transient-clearing request outside the nonce-checked debug page and
+// the token form's handler (capability + nonce, main site only on a network), and only a user
+// with manage_options can switch its debug logging on.
 
 namespace {
     define('ABSPATH', dirname(__DIR__) . '/');
@@ -12,6 +13,8 @@ namespace {
     $actions = [];
     $can_manage = false;
     $options = [];
+    $multisite = false;
+    $main_site = true;
 
     function assert_same(mixed $expected, mixed $actual, string $message): void
     {
@@ -34,6 +37,8 @@ namespace {
     function get_stylesheet_directory(): string { return sys_get_temp_dir() . '/sfx-updater-test-no-theme'; }
     function current_user_can(string $cap): bool { global $can_manage; return $cap === 'manage_options' && $can_manage; }
     function is_admin(): bool { return false; }
+    function is_multisite(): bool { global $multisite; return $multisite; }
+    function is_main_site(): bool { global $main_site; return $main_site; }
     function current_time(string $type): string { return '2026-10-21 00:00:00'; }
     function get_option(string $name, $default = false) { global $options; return $options[$name] ?? $default; }
     function update_option(string $name, $value): bool { global $options; $options[$name] = $value; return true; }
@@ -46,6 +51,7 @@ namespace {
     }
     function add_filter(string $hook, $callback, $priority = 10, $accepted_args = 1): bool { return true; }
 
+    require dirname(__DIR__) . '/inc/UpdaterToken.php';
     require dirname(__DIR__) . '/inc/GitHubThemeUpdater.php';
 
     $debug_of = static function (\SFX\GitHubThemeUpdater $updater): bool {
@@ -74,8 +80,19 @@ namespace {
     $actions = [];
     $updater = new \SFX\GitHubThemeUpdater();
     $updater->initialize();
-    $admin_init = array_map(static fn($cb) => is_array($cb) ? $cb[1] : 'closure', $actions['admin_init'] ?? []);
-    assert_same(['check_version_change'], $admin_init, 'admin_init carries only the version-change check');
+    $admin_init = static function (): array {
+        $names = array_map(static fn($cb) => is_array($cb) ? (is_string($cb[0]) ? $cb[0] : get_class($cb[0])) . '::' . $cb[1] : 'closure', $GLOBALS['actions']['admin_init'] ?? []);
+        sort($names);
+        return $names;
+    };
+    assert_same(['SFX\\GitHubThemeUpdater::check_version_change', 'SFX\\UpdaterToken::handle_post'], $admin_init(), 'admin_init carries the version-change check and the token form handler');
+    $multisite = true;
+    $main_site = false;
+    $actions = [];
+    $updater->initialize();
+    assert_same(['SFX\\GitHubThemeUpdater::check_version_change'], $admin_init(), 'on a subsite admin_init carries only the version-change check');
+    $multisite = false;
+    $main_site = true;
     assert_same(false, method_exists($updater, 'force_check'), 'no force_check request handler exists');
 
     // The notice that announced the removed trigger is gone too.

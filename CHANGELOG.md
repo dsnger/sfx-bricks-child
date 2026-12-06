@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Theme updates from a private GitHub repository: the access token is entered under Appearance → Theme Updates (a fine-grained token for this repository only, Contents: Read-only); on a multisite network once, on the main site, as super admin. The page never shows the saved token. The release check and the download send it as `Bearer` with redirects off; the download fetches the release asset through the API, then the signed file without the token.
+- **`SFX_GITHUB_TOKEN` is no longer read.** The updater page shows a hint while the constant is still defined; remove it from `wp-config.php` after entering the token.
+- Theme Updates page: GitHub failures are stored and logged as status code and category only, never with the response text. While GitHub rejects the current token (wrong, expired, no access), every admin screen shows administrators (on a network: super admins) a warning with a link to the page.
+- Data purge: on a multisite network the update token and its status are deleted only by a super admin purging on the main site; a subsite purge keeps them.
 - Markdown for AI agents: "Leave a page out" on the settings page now works like the target picker on the Redirects page and shares its code: choose the post type, then the page from the list (already left-out pages are listed but greyed out), and press "Leave out"; a search box appears for long lists. The left-out pages are shown as a table (title, address, type) with "Include again" as a row action under each title. The page's labels now sit above their fields. The earlier search field with suggestions is gone; without JavaScript, use the checkbox on the page's edit screen.
 - Redirects: the target picker's list and search now come from a shared script used by both pages; its behaviour is unchanged.
 
@@ -18,6 +22,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Markdown for AI agents: when the left-out list shrinks while a later page of it is being opened, the settings page shows the first page instead of claiming that no page is left out.
 - Redirects and Markdown for AI agents: the page pickers' search box no longer searches while Japanese or Chinese text is still being composed; it searches the finished word.
+
+### Rollout (manual steps before the repository goes private)
+
+1. After merge and release: publish this bridge release while the repository is still public.
+2. Create one fine-grained token: owner `dsnger`, "Only select repositories" → `dsnger/sfx-bricks-child`, Contents: Read-only, no expiry (or a calendar reminder). Confirm the repository selection and the permission in GitHub's token settings by hand: while the repository is public, a check on the sites passes with any token and cannot see either. The same token goes on every site, so one check covers all.
+3. On every site: open the updater page (`themes.php?page=theme-updater-debug`; on the old version it is titled "Theme Updater Debug"). If it shows a failed connection while the repository is public, remove the `SFX_GITHUB_TOKEN` line (an expired or revoked old token blocks the old updater) and check again. Update to the bridge release.
+4. On every site: enter the token, confirm "Token gespeichert" and a successful connection (a wrong or mistyped token already fails here), remove the `SFX_GITHUB_TOKEN` line. The page's own connection test is the current result; it counts over any older warning.
+5. On every network: confirm the child theme is the main site's active theme (the updater page says so if not); enter the token once, as super admin, on the main site's updater page.
+6. Only when steps 3–5 are done on every site and network: make `dsnger/sfx-bricks-child` private.
+7. On every site: open the updater page (it runs a fresh check) and confirm a successful connection with the latest version number; note it per site. Anything else — a warning, a timeout, "unexpected" or "invalid response" — counts as not done: retry once; if it stays, make the repository public again (reversible), fix that site, repeat from step 6.
+8. The old `wp-config.php` token: before revoking it, check whether anything else uses it (SFX plugins read their own constant `SFX_FEEDBACK_GITHUB_TOKEN` and settings; other automation). Revoke it only once nothing else does.
 
 ## [0.43.0] - 2026-12-05
 

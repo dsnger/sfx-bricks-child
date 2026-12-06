@@ -10930,6 +10930,181 @@ msgstr "Seite %1$d von %2$d"
 msgid "already left out"
 msgstr "bereits weggelassen"
 
+#: inc/GeneralThemeOptions/AdminPage.php
+msgid "This also deletes the GitHub access token for theme updates for all sites of the network."
+msgstr "Außerdem wird das GitHub-Zugangstoken für Theme-Updates für alle Websites des Netzwerks gelöscht."
+
+#: inc/GeneralThemeOptions/AdminPage.php
+msgid "This also deletes the GitHub access token for theme updates."
+msgstr "Außerdem wird das GitHub-Zugangstoken für Theme-Updates gelöscht."
+
+#: inc/GitHubThemeUpdater.php
+msgid "Theme Updates"
+msgstr "Theme-Updates"
+
+#: inc/GitHubThemeUpdater.php
+msgid "GitHub access token"
+msgstr "GitHub-Zugangstoken"
+
+#: inc/GitHubThemeUpdater.php
+msgid "The main site of this network uses a different theme. Updates for this theme are only checked where it is active, so the main site should use it too."
+msgstr "Die Hauptseite dieses Netzwerks nutzt ein anderes Theme. Updates für dieses Theme werden nur dort gesucht, wo es aktiv ist. Die Hauptseite sollte es deshalb ebenfalls nutzen."
+
+#: inc/GitHubThemeUpdater.php
+msgid "The access token is managed on the main site."
+msgstr "Das Zugangstoken wird auf der Hauptseite verwaltet."
+
+#: inc/GitHubThemeUpdater.php
+msgid "Open the theme updates page of the main site"
+msgstr "Theme-Updates der Hauptseite öffnen"
+
+#: inc/GitHubThemeUpdater.php
+msgid "The SFX_GITHUB_TOKEN constant in wp-config.php is no longer read. Enter the token in the form below, then remove the constant from wp-config.php."
+msgstr "Die Konstante SFX_GITHUB_TOKEN in der wp-config.php wird nicht mehr gelesen. Das Token bitte unten im Formular eintragen und die Konstante danach aus der wp-config.php entfernen."
+
+#: inc/GitHubThemeUpdater.php
+msgid "The theme is updated from a private GitHub repository. The updater needs an access token that can read it."
+msgstr "Das Theme wird aus einem privaten GitHub-Repository aktualisiert. Dafür braucht der Updater ein Zugangstoken mit Lesezugriff."
+
+#. translators: 1: GitHub account, 2: repository as owner/name.
+#: inc/GitHubThemeUpdater.php
+msgid "Create a fine-grained token on GitHub: resource owner %1$s, repository access only %2$s, permission \"Contents: Read-only\". Choose no expiry, or note the renewal date."
+msgstr "Auf GitHub ein Fine-grained Token anlegen: Resource owner %1$s, Repository-Zugriff nur auf %2$s, Berechtigung „Contents: Read-only“. Kein Ablaufdatum wählen oder das Erneuerungsdatum notieren."
+
+#: inc/GitHubThemeUpdater.php
+msgid "Create a token on GitHub"
+msgstr "Token auf GitHub anlegen"
+
+#: inc/GitHubThemeUpdater.php
+msgid "Token saved."
+msgstr "Token gespeichert."
+
+#: inc/GitHubThemeUpdater.php
+msgid "No token saved."
+msgstr "Kein Token gespeichert."
+
+#: inc/GitHubThemeUpdater.php
+msgid "New token"
+msgstr "Neues Token"
+
+#: inc/GitHubThemeUpdater.php
+msgid "Token"
+msgstr "Token"
+
+#: inc/GitHubThemeUpdater.php
+msgid "The saved token is never shown. Enter a new one to replace it."
+msgstr "Das gespeicherte Token wird nie angezeigt. Ein neues Token ersetzt es."
+
+#: inc/GitHubThemeUpdater.php
+msgid "Save token"
+msgstr "Token speichern"
+
+#: inc/GitHubThemeUpdater.php
+msgid "Delete token"
+msgstr "Token löschen"
+
+#: inc/GitHubThemeUpdater.php
+msgid "The access token was saved."
+msgstr "Das Zugangstoken wurde gespeichert."
+
+#: inc/GitHubThemeUpdater.php
+msgid "The access token was deleted."
+msgstr "Das Zugangstoken wurde gelöscht."
+
+#: inc/GitHubThemeUpdater.php
+msgid "This token is already saved. Nothing changed."
+msgstr "Dieses Token ist bereits gespeichert. Nichts geändert."
+
+#: inc/GitHubThemeUpdater.php
+msgid "No token entered. Nothing changed."
+msgstr "Kein Token eingegeben. Nichts geändert."
+
+#: inc/GitHubThemeUpdater.php
+msgid "This does not look like a GitHub access token. Nothing was saved."
+msgstr "Das sieht nicht nach einem GitHub-Zugangstoken aus. Nichts gespeichert."
+
+#: inc/GitHubThemeUpdater.php
+msgid "The change could not be confirmed. Check the token status and try again."
+msgstr "Die Änderung konnte nicht bestätigt werden. Bitte den Token-Status prüfen und es erneut versuchen."
+
+#: inc/GitHubThemeUpdater.php
+msgid "The security check failed. Nothing changed."
+msgstr "Die Sicherheitsprüfung ist fehlgeschlagen. Nichts geändert."
+
+#: inc/GitHubThemeUpdater.php
+msgid "No GitHub access token is saved."
+msgstr "Es ist kein GitHub-Zugangstoken gespeichert."
+
+#: inc/GitHubThemeUpdater.php
+msgid "Theme updates are blocked."
+msgstr "Theme-Updates sind blockiert."
+
+#: inc/GitHubThemeUpdater.php
+msgid "Check the access token"
+msgstr "Zugangstoken prüfen"
+
+#: inc/GitHubThemeUpdater.php
+msgid "The GitHub access token for theme updates is missing. Enter it on the theme updater page and check for updates again."
+msgstr "Das GitHub-Zugangstoken für Theme-Updates fehlt. Bitte auf der Seite Theme-Updates eintragen und erneut nach Updates suchen."
+
+#: inc/GitHubThemeUpdater.php
+msgid "The theme update could not be written to a temporary file."
+msgstr "Das Theme-Update konnte nicht in eine temporäre Datei geschrieben werden."
+
+#: inc/GitHubThemeUpdater.php
+msgid "GitHub could not be reached for the theme update."
+msgstr "GitHub war für das Theme-Update nicht erreichbar."
+
+#: inc/GitHubThemeUpdater.php
+msgid "GitHub returned an empty theme update file."
+msgstr "GitHub hat eine leere Update-Datei für das Theme geliefert."
+
+#. translators: %d: HTTP status code.
+#: inc/GitHubThemeUpdater.php
+msgid "GitHub refused the theme update download (HTTP %d). Check that the token can read the theme repository."
+msgstr "GitHub hat den Download des Theme-Updates abgelehnt (HTTP %d). Bitte prüfen, ob das Token das Theme-Repository lesen darf."
+
+#: inc/GitHubThemeUpdater.php
+msgid "GitHub did not return a download location for the theme update."
+msgstr "GitHub hat keine Download-Adresse für das Theme-Update geliefert."
+
+#. translators: %d: HTTP status code.
+#: inc/GitHubThemeUpdater.php
+msgid "The theme update file could not be downloaded (HTTP %d)."
+msgstr "Die Update-Datei für das Theme konnte nicht heruntergeladen werden (HTTP %d)."
+
+#: inc/GitHubThemeUpdater.php
+msgid "The theme update file could not be downloaded."
+msgstr "Die Update-Datei für das Theme konnte nicht heruntergeladen werden."
+
+#: inc/UpdaterStatus.php
+msgid "GitHub rejected the access token. It may be wrong or expired."
+msgstr "GitHub hat das Zugangstoken abgelehnt. Es ist vermutlich falsch oder abgelaufen."
+
+#: inc/UpdaterStatus.php
+msgid "The theme repository was not found or the token cannot see it."
+msgstr "Das Theme-Repository wurde nicht gefunden, oder das Token hat keinen Zugriff darauf."
+
+#: inc/UpdaterStatus.php
+msgid "The access token lacks permission to read the theme repository."
+msgstr "Dem Zugangstoken fehlt die Berechtigung, das Theme-Repository zu lesen."
+
+#: inc/UpdaterStatus.php
+msgid "GitHub rate limit reached. The check is retried later."
+msgstr "GitHub-Anfragelimit erreicht. Die Prüfung wird später wiederholt."
+
+#: inc/UpdaterStatus.php
+msgid "GitHub returned a response the updater could not read."
+msgstr "GitHub hat eine Antwort geliefert, die der Updater nicht lesen kann."
+
+#: inc/UpdaterStatus.php
+msgid "GitHub could not be reached. The check is retried later."
+msgstr "GitHub war nicht erreichbar. Die Prüfung wird später wiederholt."
+
+#: inc/UpdaterStatus.php
+msgid "GitHub returned an unexpected response."
+msgstr "GitHub hat eine unerwartete Antwort geliefert."
+
 #: inc/Markdown/AdminPage.php
 msgid "Page"
 msgstr "Seite"
