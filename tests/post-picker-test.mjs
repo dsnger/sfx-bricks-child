@@ -109,4 +109,62 @@ const flush = async () => { for (let i = 0; i < 3; i++) { await new Promise((r) 
   assert.equal(o.query.dispatch('keydown', { key: 'a' }).defaultPrevented, false, 'other keys are left alone');
 }
 
+// While an input method composes, nothing is searched; the finished text is, once (todos.md,
+// Gate B cycle llexpb8w3v risk pass 3).
+{
+  const { o, requests, timers, run } = setup();
+  o.query.value = 'Ka';
+  o.query.dispatch('input');
+  run();
+  assert.equal(requests.length, 1, 'a search before the composition');
+  o.query.dispatch('compositionstart');
+  o.query.value = 'かい';
+  o.query.dispatch('input', { isComposing: true });
+  assert.equal(timers.size, 0, 'no search waits for unfinished text');
+  const enter = o.query.dispatch('keydown', { key: 'Enter', isComposing: true, keyCode: 229 });
+  assert.equal(enter.defaultPrevented, false, 'the Enter that confirms a candidate is left to the input method');
+  assert.equal(requests.length, 1, 'confirming a candidate does not search');
+  o.query.value = '会社';
+  o.query.dispatch('compositionend');
+  // Safari sends the confirming Enter after compositionend, marked only by keyCode 229.
+  o.query.dispatch('keydown', { key: 'Enter', isComposing: false, keyCode: 229 });
+  assert.equal(requests.length, 1, 'the late Safari Enter does not search');
+  assert.deepEqual(run(), [300], 'the finished text is searched once, after the pause');
+  assert.equal(requests.length, 2);
+  assert.match(requests[1].url, new RegExp('q=' + encodeURIComponent('会社') + '$'));
+  // An input without composition still searches.
+  o.query.value = 'Kontakt';
+  o.query.dispatch('input', { isComposing: false });
+  assert.equal(timers.size, 1);
+}
+
+// A composition that starts while a search waits or is in flight drops both (Gate B cycle
+// pkimeg7x2q pass 1): neither the unfinished text is searched nor an older answer shown.
+{
+  const { o, requests, timers, run } = setup();
+  o.query.value = 'Alt';
+  o.query.dispatch('input');
+  run();
+  o.query.value = 'Alte';
+  o.query.dispatch('input');
+  assert.equal(timers.size, 1, 'a search waits');
+  o.query.dispatch('compositionstart');
+  assert.equal(timers.size, 0, 'the waiting search is dropped when the composition starts');
+  o.query.value = 'Alteか';
+  o.query.dispatch('input', { isComposing: true });
+  assert.equal(requests.length, 1, 'nothing was searched for the unfinished text');
+}
+
+// An answer still in flight when a composition starts (no typing in between) is not shown.
+{
+  const { o, requests, run } = setup();
+  o.query.value = 'Alt';
+  o.query.dispatch('input');
+  run();
+  o.query.dispatch('compositionstart');
+  requests[0].resolve(ok([{ id: 1, t: 'Alt' }]));
+  await flush();
+  assert.equal(o.results.children.length, 0, 'the answer in flight is not shown during the composition');
+}
+
 console.log('PASS: shared post picker search box');
