@@ -4,6 +4,23 @@
 **Profile:** risk high; security high; evidence battery+check+verification+abuse-path (from the story header)
 **Gate A:** runs — risk high, security high · closed 2026-12-05, cycle slva0k78f3 (3 passes, one authorised by Daniel)
 **Checkpoints:** merge (no merge to `main` and no release without Daniel's explicit "ja")
+**Amendment 2026-12-06 Gate A:** runs — risk high, security high (encrypted storage, story AC-12, AC-13)
+
+**Changed 2026-12-06 — changed requirement.** Decided by Daniel, via AskUserQuestion in the orchestrator session (relayed in its dispatch of 2026-12-06): store the token encrypted, with the mechanism of his plugins. Baseline: `95df82c` (v0.44.0). See the story's change record of the same date.
+
+| Earlier condition | Fate | AC operation |
+|---|---|---|
+| "Option `sfx_github_updater_token` holds `['token' => string, 'revision' => string]`" | moved → "Token encryption (D14–D18)" below: the record holds an envelope instead of the token | added AC-12 |
+| D2 "Option `sfx_github_updater_token` holding token and revision; not in REST." | kept, narrowed by D14 (envelope + revision) | none |
+| Every other section and D1, D3 … D13 | kept | none |
+
+- **Added without an earlier condition:** D14–D18 and the encryption section → per the decision: "Same mechanism as his plugins: libsodium secretbox, key = hash_hkdf('sha256', wp_salt('auth'), 32, '<theme-specific info>/v1', ''), random nonce".
+- **Unaccounted:** none.
+- **Intervening changes:** v0.44.0 released with plain storage → D16.
+- **Scope boundary:** as in the story's change record.
+- **Open questions:** none.
+- **Dependent artifacts:** none beyond the story (updated in this change).
+- **Reviews already run:** as in the story's change record.
 
 ## Intent
 
@@ -56,12 +73,23 @@ Daniel confirmed on 2026-12-05 that at least one client runs the theme on a mult
 
 ### Token storage and settings form
 
-- Option `sfx_github_updater_token` holds `['token' => string, 'revision' => string]`; `revision` is 16 random hex characters (`random_bytes`) drawn anew on every save, so a value is never reused across delete and recreate or across concurrent saves. Not registered with `register_setting`/REST; added to `DataPurge` next to the other updater options, with the multisite rule above; not added to `ImportExport` (export is an explicit list; a test pins the absence).
+- Option `sfx_github_updater_token` holds the encrypted envelope plus `revision` (see "Token encryption" below; until 2026-12-06 it held `['token' => string, 'revision' => string]`); `revision` is 16 random hex characters (`random_bytes`) drawn anew on every save, so a value is never reused across delete and recreate or across concurrent saves. Not registered with `register_setting`/REST; added to `DataPurge` next to the other updater options, with the multisite rule above; not added to `ImportExport` (export is an explicit list; a test pins the absence).
 - The form sits on the updater's existing admin page (today "Theme Updater Debug"; it may become "Theme-Updates"). It shows: status "Token gespeichert" / "Kein Token gespeichert"; a password input that is always empty (`value=""`, `autocomplete="off"`); a save button; a delete action shown only when a token is stored.
 - Save and delete are a POST handled on `admin_init`, before any output and before the page's connection test, requiring the capability above and a nonce for its own action (invariant 2). A failed check changes nothing and shows an error notice.
 - Save: trim the input; empty → no change, notice "nichts geändert"; otherwise it must match `^[A-Za-z0-9_]{20,255}$` (classic `ghp_`, fine-grained `github_pat_`, OAuth `gho_` all fit), else rejected with a notice that does not echo the input. Delete removes the option.
 - After a save or delete the handler reads the option back and compares it with the intended state. Same token as before → notice "unverändert". Mismatch → error notice "konnte nicht gespeichert / gelöscht werden", no success message, no status change claimed. Only on a confirmed change: clear `update_themes` and the last error, and show success.
 - The token never appears in any output or store other than its own option: not in the page, notices, debug log, `error_log`, the last error, the update transient, or a `WP_Error` message.
+
+### Token encryption (amendment 2026-12-06, AC-12, AC-13)
+
+- **Envelope.** The option holds `['v' => 1, 'kid' => string, 'nonce' => base64, 'cipher' => base64, 'revision' => string]` — the storage format of Daniel's plugins (`sfx-search` `GithubToken`, `sfx-sitesitting-connector` `UpdaterSettings`) plus the theme's `revision`, which stays plain (it is no secret; D12 needs it readable).
+- **Key.** `hash_hkdf('sha256', wp_salt('auth'), 32, 'sfx_bricks_child_github_token/v1', '')`; `kid` = the first 16 hex characters of `hash_hmac('sha256', 'kid', key)`. Nonce: 24 random bytes per save (`random_bytes`). Cipher: `sodium_crypto_secretbox` (PHP manual: key 32 bytes, nonce 24 bytes, a `SodiumException` on wrong lengths; `sodium_crypto_secretbox_open` returns `false` on failure). WordPress loads its bundled `sodium_compat` when the extension is missing (`wp-includes/compat.php`), so the functions exist on every supported install.
+- **Reading.** A record is usable only if it has exactly these five keys, `v` 1, a `kid` equal to the current key's, canonical base64 nonce of 24 bytes and cipher of 17–271 bytes, a non-empty string `revision`, and it decrypts. Every failure is caught (no warning, no exception leaves the reader). An unusable record counts as no token everywhere: `get()` returns empty, the revision is "none", no `Authorization` header is sent.
+- **States.** The reader distinguishes absent / readable / unreadable. The form's status line shows for unreadable: "Ein Token ist gespeichert, kann aber nicht gelesen werden (die Sicherheitsschlüssel der Seite haben sich vielleicht geändert). Bitte neu eingeben."; the delete button is shown for readable and unreadable records. The blocking notice, when its revision is "none" and the record is unreadable, gives the same cause instead of "no token saved".
+- **Saving.** Seal, then write, then the existing fresh read-back (which now also decrypts, so a stored value that does not open is reported as `failed`). Any exception while sealing (no usable sodium, `random_bytes` failure) → nothing written, result `encrypt_failed` with an error notice "Das Token konnte auf diesem Server nicht verschlüsselt werden. Es wurde nichts gespeichert." Never a plain fallback (AC-13).
+- **Deleting.** The delete is confirmed by the row's physical absence, read past every cache (`revision_fresh`'s query, checking only whether a row exists), independent of whether it decrypts: an unreadable record that is still there after the delete, or a failed query, reports `failed` and clears neither the status nor `update_themes`. This holds for a v0.44.0 plain record, a wrong-key envelope and a damaged value alike, on a single site and on a network.
+- **Legacy plain record.** Under D16 a plain record from v0.44.0 keeps its bytes until a confirmed save replaces it or a confirmed delete removes it; until then it is never read or sent, and the page and the notice ask for re-entry. The exposure it carries is the one v0.44.0 already had; the verification pins both its retained bytes before recovery and their removal after it.
+- **Guarantees kept.** Never shown, never logged, not in REST or export, autoload no, network option on multisite, purge rules (AC-4, AC-6).
 
 ### Reading the token, no snapshot
 
@@ -126,6 +154,7 @@ One helper, used by `modify_transient` and the details popup:
   - option in the purge list, absent from export; on a stubbed multisite a purge on a subsite, or on the main site without `manage_network_options`, leaves the network token and error record in place, and a purge on the main site by a super admin deletes both (AC-6);
   - multisite stubs: token and error record read and written through the network option API from a subsite and from the main site; form and notice require `manage_network_options`; notice also on `network_admin_notices`; the "theme not active on the main site" note (AC-5, AC-8).
 - **Counterfactual check:** each security test fails against a deliberately broken variant (token echoed, nonce skipped, token sent on step 2, foreign host accepted, redirect followed on the release check, body stored in the last error) — run once, recorded.
+- **Encryption (amendment, AC-12, AC-13):** round trip; after a save by the amended version the stored option holds no plain token and no 8-character slice of it; a v0.44.0 plain record keeps its bytes until a confirmed save or delete, then is gone; a delete whose row survives (any record kind, single site and multisite) or whose read fails reports `failed` without clearing status or `update_themes`; wrong salt → no token, unreadable state, no header sent, no warning; v0.44.0 plain record → unreadable; damaged envelopes (missing key, extra key, wrong kid, non-canonical base64, short nonce, cipher outside bounds, flipped byte) → unreadable without warning; sealing throws → `encrypt_failed`, nothing written; counterfactual: storing plain or skipping the kid check makes a test fail.
 - **Live rehearsal on the DDEV test site** (`bin/test-instance.sh`), against a private test repository, before merge (AC-10). Rehearsal artifacts: three ZIPs built from `SHIPPED` with `$github_url` set to the test repository in the built copy only (never committed): R0 = today's `main` code at a test version, R1 = this branch as the bridge, R2 = this branch at a higher version. Each step records the repository actually contacted (debug log URL) and the installed version.
   1. Test repository public, releases R0 and R1. Site on R0 with a valid `SFX_GITHUB_TOKEN` → updates to R1; site on R0 without the constant → updates to R1 (AC-1). Site on R0 with a revoked token in the constant → the update check fails; removing the line lets it update to R1 (the rollout's recovery path, AC-1).
   2. After R1: settings and modules unchanged, constant ignored, hint shown (AC-2).
@@ -164,6 +193,13 @@ One helper, used by `modify_transient` and the details popup:
 - **D12** A random token revision plus a cache-bypassing re-read guards against stale results instead of a lock — a lock would add a second state to purge and could block the update check. The remaining window (between re-read and write) is accepted: at most one wrong notice or unusable package until the next check.
 - **D13** The builder check of `superpowers:brainstorming` is covered by Gate A (Codex), which reviews the same text for buildability.
 
+- **D14** (2026-12-06) Envelope and key derivation as in Daniel's plugins (fleet format `v/kid/nonce/cipher`), info string `sfx_bricks_child_github_token/v1`, plus the plain `revision` kept from D12.
+- **D15** (2026-12-06) Changing the WordPress security keys makes the stored token unreadable by design; it then counts as no token and the page asks for re-entry. No attempt to keep old keys.
+- **D16** (2026-12-06) A plain record saved by v0.44.0 is not migrated on read: it counts as unreadable and is replaced at the next save or removed by delete. Reason: no write on a read path (cron, front end), and v0.44.0 was out only hours before this change; the hint tells the administrator what to do.
+- **D17** (2026-12-06) No plain fallback when encryption fails: saving is refused (AC-13).
+- **D18** (2026-12-06) The fresh read-back after a save decrypts, so a write that stored something unreadable is reported as failed, not saved.
+- **D19** (2026-12-06, orchestrator for Daniel, answering Gate A cycle encr6t4kq2 pass 2 finding 1) When `AUTH_KEY` or `AUTH_SALT` is missing from `wp-config.php` or is WordPress' placeholder, `wp_salt` keeps the keys in the database, so a database dump alone opens the envelope. Known limit, same as the plugins: saving stays allowed; the updater page shows a hint that the token is then only as safe as the database and the keys belong in `wp-config.php`. Recorded in the CHANGELOG.
+
 ## Left to the builder
 
 - Exact page and menu labels, notice wording and layout, within `DESIGN.md`.
@@ -178,5 +214,5 @@ One helper, used by `modify_transient` and the details popup:
 ## Sources and impact boundary
 
 - Read: story; handover; `inc/GitHubThemeUpdater.php`; `functions.php:40–133`; `inc/DataPurge.php:55–130, 360–420`; `inc/ImportExport/AdminPage.php` (export is an explicit list); `sfx-feedback/includes/class-sfx-feedback-updater.php` and its settings field; `AGENTS.md`; `.claude/review-gates.md`; `.claude/living-docs.md` (head); `style.css` header.
-- Library APIs: WordPress HTTP, option and upgrader APIs via Context7 (current docs) and the WordPress 6.1 source as the version-pinned fallback (Fact 5); GitHub REST `2022-11-28` releases endpoints, behaviour from the live probe (Facts 1, 6).
+- Library APIs: PHP sodium (`sodium_crypto_secretbox`, `sodium_crypto_secretbox_open`) and `hash_hkdf` via Context7 (`/websites/php_net_manual_en`, current manual; PHP ≥ 8.0 per `style.css`). WordPress `wp_salt('auth')` via Context7 (`/websites/developer_wordpress_reference_functions`, current reference: returns AUTH_KEY . AUTH_SALT, or values generated and stored as network options when the constants are missing or duplicated). The `sodium_compat` loader: Context7 has no WordPress 6.1 version indexed (versions offered: 5.2, 6.0, 6.4, 6.9, 7.0, 7.1), so the fallback is the WordPress source — `wp-includes/compat.php` requires `sodium_compat/autoload.php` (seen in the local 7.1 install, line 451); WordPress bundles `sodium_compat` since 5.2, before the theme's minimum 6.1. Not relied on for safety: AC-13's refusal covers an install where sealing still fails. WordPress HTTP, option and upgrader APIs via Context7 (current docs) and the WordPress 6.1 source as the version-pinned fallback (Fact 5); GitHub REST `2022-11-28` releases endpoints, behaviour from the live probe (Facts 1, 6).
 - Impact: `inc/GitHubThemeUpdater.php`, `inc/DataPurge.php`, `functions.php` only if the page wiring needs it, tests, `README.md` (:94 token instructions), `CHANGELOG.md`, the language files. No change to `bin/release.sh`, modules or the feature registry.
