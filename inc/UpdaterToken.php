@@ -80,7 +80,8 @@ final class UpdaterToken
         $counts = array_count_values($values);
         // Core's own placeholder string, in its own text domain, as wp_salt() compares it.
         $placeholders = ['put your unique phrase here', __('put your unique phrase here')];
-        $config = static fn(string $name): bool => ($values[$name] ?? '') !== ''
+        // Truthy like core's check: '' and '0' do not count.
+        $config = static fn(string $name): bool => (bool) ($values[$name] ?? '')
             && $counts[$values[$name]] === 1 && !in_array($values[$name], $placeholders, true);
         return ($config('AUTH_KEY') || $config('SECRET_KEY')) && ($config('AUTH_SALT') || $config('SECRET_SALT'));
     }

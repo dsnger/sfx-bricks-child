@@ -433,6 +433,7 @@ namespace {
               ["define('AUTH_KEY','k1');define('AUTH_SALT','put your unique phrase here');", 'false', 'placeholder salt'],
               ["define('AUTH_KEY','k1');define('AUTH_SALT','Gib hier deine Zeichenkette ein');", 'false', 'translated placeholder salt'],
               ["define('AUTH_KEY','');define('AUTH_SALT','s1');", 'false', 'empty key'],
+              ["define('AUTH_KEY','0');define('AUTH_SALT','s1');", 'false', 'key "0"'],
               ["define('AUTH_KEY','same');define('AUTH_SALT','same');", 'false', 'key equals salt'],
               ["define('AUTH_KEY','k1');define('AUTH_SALT','s1');define('NONCE_KEY','k1');", 'false', 'key duplicated by another constant'],
               ["define('AUTH_KEY','k1');define('SECRET_SALT','s9');", 'true', 'salt from SECRET_SALT'],
