@@ -1,6 +1,6 @@
 # Live rehearsal — private-repo updater (plan Task 7)
 
-Status: **in progress** — public phase, security checks and purge done on head `5e59151` (after the Gate B repairs); private phase (needs T-ok / T-other) open.
+Status: **done** — every step of spec Verification 1–7 and plan Task 7 passed on the code of head `5e59151` (after the Gate B repairs); public phase 2026-12-05, private phase 2026-12-06; both disposable sites torn down.
 
 Run 1 (16:30–16:45) rehearsed `669bfb5`. Gate B cycle updr7k2m9q then changed credential, page and popup code (`5e59151`), so per plan Task 8's re-run rule both sites were rebuilt with `setup.sh`, the three rehearsal releases deleted and republished from rebuilt ZIPs, and every step below run again (run 2, 17:44–17:50). The results below are run 2's; run 1 matched them line for line.
 
@@ -37,7 +37,7 @@ Secret checks: each fake or real token is checked as four 8-character slices wit
 |---|---|
 | 1 R0 with an invalid token in `SFX_GITHUB_TOKEN` (stand-in for a revoked one; GitHub answers both with 401) | `releases/latest` sent with `auth=yes` → 401; no update offered. **Pass** (today's updater is blocked by a bad old token). |
 | 1 the constant removed | R0 finds R1 (`auth=no` → 200), downloads `browser_download_url` (200), installs; `style.css` 0.42.91, URL line the test repo. **Pass (AC-1, recovery path).** |
-| 1 R0 with a **valid** token in the constant | open — needs T-ok. |
+| 1 R0 with a **valid** token in the constant (T-ok; 2026-12-06, R1 marked latest for this step) | R0 sends it (`auth=yes`) → 200, finds R1, downloads and installs it; `style.css` 0.42.91. Constant removed afterwards; slices of T-ok in `debug.log`, request log and `wp-config.php`: 0. **Pass (AC-1).** |
 | 2 R1 with the constant defined | Page shows the migration hint; the check is sent with `auth=no` (constant ignored); page holds no slice of the constant's value. **Pass (AC-2).** Note: the first page load right after `wp config set` did not see the constant yet (PHP-FPM opcache revalidation); the reload 2 s later did. |
 | 3 R2 published, no token stored | R1 finds R2 (`redirection=0 auth=no` → 200), downloads the public asset, installs 0.42.92. **Pass (AC-3).** In both runs the first check after publishing still got v0.42.91 from GitHub's `releases/latest` (GitHub-side caching, also after an unauthenticated `curl` already saw v0.42.92); the retry 20–40 s later saw v0.42.92. Then R1 reinstalled by unzip. |
 
@@ -89,10 +89,18 @@ Wrong (fake) token saved on the main site → connection test "401", German mess
 
 Both sites' `debug.log`: no PHP fatal, warning, notice or deprecation; the updater's lines are code + category only (`SFX theme updater: HTTP 401, auth`); R0's lines from step 1 are the old format (`GitHub API Error: Response code 401 - Response: …`, GitHub's body, which holds no token). Slices of every token used so far in `debug.log` and the request log: 0.
 
-## Open (needs T-ok / T-other)
+### Private phase (2026-12-06, head `5e59151` code, repository private)
 
-- Step 1 with a valid token in the constant (R0 → bridge).
-- Steps 4–6 (private phase, single site): fine-grained token, repository private, R2 found and installed via the asset URL; wrong and deleted token; T-other before and after the flip.
-- Multisite step 7 with the repository private: token on the main site, network update screen shows R2 and installs it.
-- Step 6 decision (spec Fact 6, `X-GitHub-Api-Version: 2022-11-28`).
-- Teardown.
+Tokens from 1Password (`op://Agenten/<item>/credential`) through `op-agent run` only; never printed or written to a file. T-ok: fine-grained, resource owner `dsnger`, only `dsnger/sfx-updater-rehearsal`, Contents: Read-only. After `gh repo edit --visibility private` the anonymous `releases/latest` answers 404, with T-ok and `X-GitHub-Api-Version: 2022-11-28` it answers `v0.42.92`.
+
+| Step | Result |
+|---|---|
+| 4 single site on R1, T-ok saved through the form, repository private | Form: `saved`; page: connection successful, latest v0.42.92, field empty, no slice of T-ok in the page. Update: `releases/latest` `redirection=0 auth=yes` → 200; `releases/assets/<id>` `redirection=0 auth=yes` → 302; `release-assets.githubusercontent.com/<signed>` `auth=no` → 200; installed 0.42.92; front end and wp-admin 200. **Pass (AC-7, AC-9, AC-10).** |
+| 5 wrong token, then deleted token | Wrong: `saved`, check rejected (401, `auth`), page and dashboard show "Theme-Updates sind blockiert."; front end and wp-admin 200. Deleted: `deleted`, check 404 (`not_found`), notice "Theme-Updates sind blockiert. Es ist kein GitHub-Zugangstoken gespeichert." with the link "Zugangstoken prüfen"; the page shows the same blocking line under the failed test. `debug.log`: 0 PHP warnings/notices/fatals, updater lines only `SFX theme updater: HTTP 401, auth` and `HTTP 404, not_found`; slices of T-ok in `debug.log` and the request log: 0. **Pass (AC-8).** |
+| 7 multisite: T-ok saved by the super admin on the main site | Stored in `wp_sitemeta` (1 row), not in `wp_options`; connection successful. `network/update-core.php` lists "You have version 0.42.91 installed. Update to 0.42.92."; the network update link installs it ("Theme updated successfully"), same request sequence as step 4 (asset request with token and `redirection=0` → 302, signed file without token → 200); main site, `/child/` and `/other/` answer 200; installed 0.42.92. Wrong token: notice on network admin, main site and `/child/` for the super admin; `subadmin` sees it on neither site and gets no form on the updater page. Token deleted on the main site afterwards. Slices in logs: 0; PHP warnings: 0. The purge part of step 7 ran in the public phase (same code; the purge does not depend on visibility). **Pass.** Note: the host view of the DDEV volume briefly lagged the container right after the update (the theme folder was not yet visible from macOS); `wp theme list` and a re-read a moment later showed 0.42.92. |
+| 6 T-other (fine-grained, only `dsnger/sfx-bricks-child`, Contents: Read-only) on the single site | Repository public: saved, connection successful (v0.42.92), no rejection. Repository private: saved, check rejected `not_found` / 404, page shows the blocking line. Token deleted after each. Slices of both tokens in `debug.log` and the request log: 0. **Pass** — confirms spec Fact 3 and why rollout step 2 checks the token's repository by hand: while public, a token for the wrong repository passes. |
+| 6 decision (spec Fact 6) | A fine-grained token with Contents: Read-only reads `releases/latest` and downloads release assets of a private repository with `X-GitHub-Api-Version: 2022-11-28` (steps 4 and 7). The contradictory "fine-grained PAT is not supported" extract does not hold for these endpoints. **Decided: works.** |
+
+## Teardown
+
+2026-12-06: `teardown.sh` → `ddev delete -Oy` for both projects, scratch site folders removed, `teardown ok`; `ddev list` shows no `sfx-upd-*` project. Cookie jars, the generated user password and the fake-token lists in the scratchpad deleted. The test repository `dsnger/sfx-updater-rehearsal` (private, releases v0.42.90–92) and the tokens T-ok / T-other stay until the merge decision (plan H4).

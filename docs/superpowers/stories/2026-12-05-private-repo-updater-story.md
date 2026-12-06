@@ -11,17 +11,17 @@ After a bridge release, every site can keep receiving theme updates from the the
 
 ## 3. Acceptance criteria
 _IDs are permanent once the story is committed: never renumber or reuse one; a new criterion takes the next number unused here and on the branch it merges into, and a collision stops for a human; a removed one stays, struck through and dated; a narrowed one keeps its ID with a dated note; cite as `<story path> AC-<n>`; full rules: dev-workflow:intake, "Acceptance-criterion IDs"._
-- [ ] **AC-1** A site on today's released version receives the bridge release through the normal WordPress theme update, with and without a `SFX_GITHUB_TOKEN` in `wp-config.php`.
-- [ ] **AC-2** After updating to the bridge release, all theme settings and modules work unchanged; the only difference is that `SFX_GITHUB_TOKEN` is no longer read (no automatic takeover of its value).
-- [ ] **AC-3** While the repository is still public, a site on the new version keeps receiving updates without any token.
-- [ ] **AC-4** An administrator can store, replace and delete the GitHub token on a settings page in wp-admin; after saving, the stored value is never output in readable form, not even partially (page source, form field, notices, REST, export), only the fact that a token is stored.
-- [ ] **AC-5** Saving or deleting the token is refused without both the required capability and a valid nonce.
-- [ ] **AC-6** The token's option key carries the module prefix, is removed by the theme's data purge, and is never included in the settings export.
-- [ ] **AC-7** With a valid read-only token for the private repository, a site detects a newer release and installs it from that private repository, and the site works afterwards.
-- [ ] **AC-8** With a missing, wrong or expired token, the front end and wp-admin stay fully functional and an administrator sees a notice that the update check was rejected and what to do; no PHP warning or fatal error is logged.
-- [ ] **AC-9** The token is sent only to GitHub requests for this theme's own repository, never to any other host or download.
-- [ ] **AC-10** Before the repository is flipped to private, a real run on a test site proves the chain: today's version → bridge release → a later release from the private repository with a token, with the site working afterwards; the evidence is recorded.
-- [ ] **AC-11** The change carries a checklist of Daniel's manual steps: create a read-only token for the code repository, enter it on every site, verify the update check on each site, then flip the repository to private.
+- [x] **AC-1** A site on today's released version receives the bridge release through the normal WordPress theme update, with and without a `SFX_GITHUB_TOKEN` in `wp-config.php`.
+- [x] **AC-2** After updating to the bridge release, all theme settings and modules work unchanged; the only difference is that `SFX_GITHUB_TOKEN` is no longer read (no automatic takeover of its value).
+- [x] **AC-3** While the repository is still public, a site on the new version keeps receiving updates without any token.
+- [x] **AC-4** An administrator can store, replace and delete the GitHub token on a settings page in wp-admin; after saving, the stored value is never output in readable form, not even partially (page source, form field, notices, REST, export), only the fact that a token is stored.
+- [x] **AC-5** Saving or deleting the token is refused without both the required capability and a valid nonce.
+- [x] **AC-6** The token's option key carries the module prefix, is removed by the theme's data purge, and is never included in the settings export.
+- [x] **AC-7** With a valid read-only token for the private repository, a site detects a newer release and installs it from that private repository, and the site works afterwards.
+- [x] **AC-8** With a missing, wrong or expired token, the front end and wp-admin stay fully functional and an administrator sees a notice that the update check was rejected and what to do; no PHP warning or fatal error is logged.
+- [x] **AC-9** The token is sent only to GitHub requests for this theme's own repository, never to any other host or download.
+- [x] **AC-10** Before the repository is flipped to private, a real run on a test site proves the chain: today's version → bridge release → a later release from the private repository with a token, with the site working afterwards; the evidence is recorded.
+- [x] **AC-11** The change carries a checklist of Daniel's manual steps: create a read-only token for the code repository, enter it on every site, verify the update check on each site, then flip the repository to private.
 
 ## 4. Affected AGENTS.md invariants
 - `## Key invariants` — "2. **Every admin settings write checks a capability AND a nonce.**"

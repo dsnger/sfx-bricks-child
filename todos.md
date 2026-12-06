@@ -13,9 +13,11 @@ references an entry here must still be able to find it.
       [2026-12-05](docs/superpowers/plans/2026-12-05-private-repo-updater.md); branch
       `feat/private-repo-updater`. Unit 1 (Tasks 1–6) built, counterfactual
       [evidence](docs/superpowers/evidence/2026-12-05-private-repo-updater-counterfactual.md).
-      Pending, unit 2: live rehearsal against a private test repository (Task 7, needs Daniel's
-      GitHub actions), Gate B, pull request. Rollout checklist (AC-11) in the CHANGELOG's
-      `## [Unreleased]`.
+      Unit 2 done: live rehearsal passed, public and private phase
+      ([evidence](docs/superpowers/evidence/2026-12-05-private-repo-updater-rehearsal.md)); Gate B
+      cycle updr7k2m9q closed; PR #122. Open: Daniel's merge "ja", then release and the rollout
+      checklist (AC-11) in the CHANGELOG's `## [Unreleased]`; after the merge decision delete
+      `dsnger/sfx-updater-rehearsal` and revoke T-ok / T-other.
 
 - [x] **llms.txt exclusion from the settings page** — story
       [2026-12-05](docs/superpowers/stories/2026-12-05-llms-txt-exclude-from-settings-page-story.md),
