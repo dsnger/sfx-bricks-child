@@ -71,6 +71,8 @@ namespace {
     function current_time(string $type): string { return '2026-12-05 00:00:00'; }
     function get_bloginfo(string $k): string { return '6.7'; }
     function __(string $text, string $domain = 'default'): string { return $text; }
+    function wp_salt(string $scheme = 'auth'): string { return 'test-auth-salt'; }
+    require __DIR__ . '/support/updater-envelope.php';
     function esc_html(string $s): string { return htmlspecialchars($s, ENT_QUOTES); }
     function esc_attr(string $s): string { return htmlspecialchars($s, ENT_QUOTES); }
     function esc_url(string $s): string { return htmlspecialchars($s, ENT_QUOTES); }
@@ -146,7 +148,7 @@ namespace {
         ])));
     }
     function respond_with($response): void { $GLOBALS['http_responder'] = static fn() => $response; }
-    function store_token(string $token, string $revision): void { update_site_option(T::OPTION, ['token' => $token, 'revision' => $revision]); }
+    function store_token(string $token, string $revision): void { update_site_option(T::OPTION, t_envelope($token, $revision)); }
     function rejection(string $category, string $revision): void
     {
         update_site_option(S::REJECTION_OPTION, ['code' => 401, 'category' => $category, 'revision' => $revision, 'time' => 1]);
@@ -354,6 +356,34 @@ namespace {
     check(token_input(page()) !== '', 'multisite main site, super admin: token form');
     $t_caps = ['manage_options' => true];
     check(page() === '', 'multisite main site, site admin only: nothing rendered');
+
+    // encryption (AC-12, AC-13): unreadable record, sealing failure, keys hint
+    $A = 'github_pat_' . str_repeat('c', 40);
+    $UNREADABLE = "A token is saved but cannot be read (the site's security keys may have changed). Enter it again.";
+    foreach (['v0.44.0 plain record' => ['token' => $A, 'revision' => 'r'], 'wrong key' => t_envelope($A, 'r', 'other-salt')] as $kind => $raw) {
+        reset_state();
+        update_site_option(T::OPTION, $raw);
+        $html = page();
+        check(strpos($html, esc_html($UNREADABLE)) !== false && strpos($html, 'Token saved.') === false, "unreadable ({$kind}): status asks for re-entry");
+        check(strpos($html, 'name="sfx_github_updater_token_delete"') !== false, "unreadable ({$kind}): delete button shown");
+        check(!leaks($html, $A), "unreadable ({$kind}): page holds no slice of the token");
+        rejection('not_found', 'none');
+        $_GET['page'] = 'other';
+        check(strpos(notice(), esc_html($UNREADABLE)) !== false, "unreadable ({$kind}): blocking notice names the cause");
+    }
+    reset_state();
+    rejection('not_found', 'none');
+    $_GET['page'] = 'other';
+    check(strpos(notice(), 'No GitHub access token is saved.') !== false, 'absent record: notice keeps "no token saved"');
+    reset_state();
+    $_GET['sfx_token_result'] = 'encrypt_failed';
+    check(strpos(page(), 'The token could not be encrypted on this server. Nothing was saved.') !== false, 'encrypt_failed result: error notice');
+    reset_state();
+    $HINT = 'The security keys AUTH_KEY and AUTH_SALT are not set in wp-config.php';
+    check(strpos(page(), $HINT) !== false, 'keys not in wp-config.php: hint on the form');
+    define('AUTH_KEY', 'k1');
+    define('AUTH_SALT', 's1');
+    check(strpos(page(), $HINT) === false, 'keys in wp-config.php: no hint');
 
     if ($failures > 0) {
         echo "Tests failed: {$failures}\n";

@@ -3,6 +3,22 @@
 **Date:** 2026-12-05 · **Size:** story · **Checkpoints:** merge
 **Risk:** high · **Security:** high · **Validation:** battery+check+verification+abuse-path
 
+**Changed 2026-12-06 — changed requirement.** Decided by Daniel, via AskUserQuestion in the orchestrator session (relayed in its dispatch of 2026-12-06): the token is to be stored encrypted "like in all my plugins", before any site gets a token. Baseline: `95df82c` (v0.44.0). Rationale: v0.44.0 stores the token in plain text in the options table; a database dump or backup would expose it.
+
+| Earlier condition | Fate | AC operation |
+|---|---|---|
+| AC-1 … AC-3, AC-5, AC-7 … AC-11 | kept | none |
+| AC-4 "never output in readable form" | kept; the stored form now also encrypted (AC-12) | none |
+| AC-6 prefix, purge, no export | kept | none |
+
+- **Added without an earlier condition:** AC-12, AC-13 → per the decision: "Updater-Token verschlüsselt speichern (wie in den Plugins)".
+- **Unaccounted:** none.
+- **Intervening changes:** v0.44.0 released 2026-12-06 with plain storage → a plain record saved under it is handled by AC-12 (needs re-entry).
+- **Scope boundary:** in: how the token is stored and read, and what an administrator sees when it cannot be read; out: key rotation, encrypting other options, a licence model.
+- **Open questions:** none.
+- **Dependent artifacts:** `docs/superpowers/specs/2026-12-05-private-repo-updater-design.md` → updated in this change.
+- **Reviews already run:** Gate A cycle slva0k78f3 and Gate B cycle updr7k2m9q reviewed the plain storage → the changed storage gets its own Gate A (security high) and Gate B, per `.claude/review-gates.md` ("A spec is approved when its Gate A closes … then it changes only by `intake`'s amendment route"; "Gate B … reviews every code diff").
+
 ## 1. Problem statement
 The theme repository `dsnger/sfx-bricks-child` is public, and every client site gets its updates from its public GitHub releases. Daniel wants to make the repository private ("Repo auf privat") as a first step towards later monetisation, without running installations losing updates. Today a site can only pass a GitHub token through the `SFX_GITHUB_TOKEN` constant in `wp-config.php` (decision of 2026-10-09: "repo public, token only in wp-config"), which needs file access on every site, and it is unverified whether today's download path (`browser_download_url` of the release asset) works at all once the repository is private. If the repository is flipped as things stand, every site stops receiving updates silently.
 
@@ -22,6 +38,8 @@ _IDs are permanent once the story is committed: never renumber or reuse one; a n
 - [x] **AC-9** The token is sent only to GitHub requests for this theme's own repository, never to any other host or download.
 - [x] **AC-10** Before the repository is flipped to private, a real run on a test site proves the chain: today's version → bridge release → a later release from the private repository with a token, with the site working afterwards; the evidence is recorded.
 - [x] **AC-11** The change carries a checklist of Daniel's manual steps: create a read-only token for the code repository, enter it on every site, verify the update check on each site, then flip the repository to private.
+- [ ] **AC-12** The stored token is encrypted with a key specific to the site's security keys; every save by the amended version stores no plain token (a plain record left by v0.44.0 stays until the administrator saves a new token or deletes it; see the spec's D16). A stored record that cannot be decrypted (security keys changed, a plain record saved by v0.44.0, a damaged value) counts as no usable token: nothing is sent to GitHub, the administrator sees that the saved token cannot be read and must be entered again, and no PHP warning is logged.
+- [ ] **AC-13** If the server cannot encrypt the token, saving is refused with a clear message and nothing is stored, never a plain-text fallback.
 
 ## 4. Affected AGENTS.md invariants
 - `## Key invariants` — "2. **Every admin settings write checks a capability AND a nonce.**"

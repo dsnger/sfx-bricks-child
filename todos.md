@@ -61,6 +61,11 @@ references an entry here must still be able to find it.
       `PICKER_LIMIT` 200); only more than 200 untitled posts of one type would hide some.
 
 ## Next
+
+- [ ] **Updater token encryption: record the WordPress 6.1 sources** (Gate A cycle encr6t4kq2 pass 2 #2,
+      MINOR) — the spec's Sources note cites `wp_salt` from the current reference and the
+      `sodium_compat` loader from a 7.1 install; read both in the 6.1 source and note them. No behaviour
+      depends on it: a save whose sealing fails is refused (story AC-13).
 - [ ] **Updater purge: report a token row the purge could not delete** — Gate B cycle updr7k2m9q risk pass 3 finding 1 (MINOR, accepted, not repaired): `inc/DataPurge.php` counts a failed `delete_site_option` of `sfx_github_updater_token` like an absent row, so a purge on a failing database reports success while the token stays stored. Same class as the purge's unverified option deletes; fix both with an authoritative read-back and a partial-purge warning, with tests.
 - [ ] **Danger Zone preview: count the updater rows on a single site** — Gate B cycle updr7k2m9q quality pass 1 finding 3 (MINOR, accepted, not repaired): `DataPurge::option_names()` feeds the preview count and omits `sfx_github_updater_token` and `sfx_github_updater_rejection`, so a single site's preview undercounts by up to two (the purge deletes and reports them).
 - [ ] **Token field autocomplete** — spec pins `autocomplete=off`; password managers ignore it — consider

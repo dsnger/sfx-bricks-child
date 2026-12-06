@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The theme updater's GitHub token is now stored encrypted (libsodium secretbox, key derived from the site's `AUTH_KEY`/`AUTH_SALT`, as in the SFX plugins). A token saved with 0.44.0 cannot be read any more: enter it again under Appearance → Theme Updates. If the security keys change, the page asks for the token again. Known limit: when `AUTH_KEY`/`AUTH_SALT` are not set in `wp-config.php`, WordPress keeps them in the database and the token is only as safe as the database; the page then shows a hint.
+
 ## [0.44.0] - 2026-12-06
 
 ### Changed

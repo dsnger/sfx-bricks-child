@@ -90,7 +90,7 @@ When enabled, `SFX\Environment::is_dev_mode()` is true and the GitHub updater is
 
 The updater reads releases with a GitHub access token, so it also works when the repository is private. Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) with repository access to this repository only and Repository permissions → Contents: Read-only. Enter it under **Appearance → Theme Updates** (`/wp-admin/themes.php?page=theme-updater-debug`). On a multisite network, enter it once on the main site's page, as super admin; the child theme must be the main site's active theme.
 
-The page never shows the saved token; it can be replaced or deleted there. The `SFX_GITHUB_TOKEN` constant in `wp-config.php` is no longer read — remove it after entering the token.
+The page never shows the saved token; it can be replaced or deleted there. The token is stored encrypted with a key derived from `AUTH_KEY`/`AUTH_SALT` in `wp-config.php`; if those keys change, enter the token again. The `SFX_GITHUB_TOKEN` constant in `wp-config.php` is no longer read — remove it after entering the token.
 
 ## Release
 

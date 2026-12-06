@@ -2,7 +2,18 @@
 
 declare(strict_types=1);
 
-// UpdaterToken: storage, revision, authoritative read and the form handler.
+// UpdaterToken: storage, encryption, revision, authoritative read and the form handler.
+
+namespace SFX {
+    // Sealing failure on demand (AC-13); otherwise the real libsodium call.
+    function sodium_crypto_secretbox(string $m, string $n, string $k): string
+    {
+        if ($GLOBALS['t_seal_throw'] ?? false) {
+            throw new \SodiumException('no sodium');
+        }
+        return \sodium_crypto_secretbox($m, $n, $k);
+    }
+}
 
 namespace {
     define('ABSPATH', dirname(__DIR__) . '/');
@@ -71,7 +82,12 @@ namespace {
             [$sql, $args] = json_decode($q, true);
             $layout = strpos($sql, 'sitemeta') !== false ? 'm' : 'o';
             $this->queries[] = [$sql, $args];
-            return $db[$layout . ':' . $args[0]] ?? null;
+            $value = $db[$layout . ':' . $args[0]] ?? null;
+            if (strpos($sql, 'SELECT COUNT(*)') === 0) {
+                return $value === null ? '0' : '1';
+            }
+            // Like wpdb: an empty value reads as null too.
+            return $value === '' ? null : $value;
         }
     }
     $wpdb = new FakeWpdb();
@@ -133,7 +149,11 @@ namespace {
     function add_query_arg(string $k, string $v, string $url): string { return $url . '&' . $k . '=' . $v; }
     function wp_safe_redirect(string $url): bool { global $t_redirect; $t_redirect = $url; throw new Redirected(); }
     function __(string $text, string $domain = 'default'): string { return $text; }
+    function wp_salt(string $scheme = 'auth'): string { return $GLOBALS['t_salt']; }
+    $t_salt = 'test-auth-salt';
+    $t_seal_throw = false;
 
+    require __DIR__ . '/support/updater-envelope.php';
     require dirname(__DIR__) . '/inc/UpdaterStatus.php';
     require dirname(__DIR__) . '/inc/UpdaterToken.php';
 
@@ -143,7 +163,9 @@ namespace {
     function reset_state(bool $multisite = false): void
     {
         global $db, $cache, $notoptions, $t_logged, $t_redirect, $t_transient_deleted, $t_multisite, $t_caps,
-            $t_fail_write, $t_fail_read, $t_throw_write, $t_autoload, $wpdb;
+            $t_fail_write, $t_fail_read, $t_throw_write, $t_autoload, $wpdb, $t_salt, $t_seal_throw;
+        $t_salt = 'test-auth-salt';
+        $t_seal_throw = false;
         $db = $cache = $notoptions = $t_logged = $t_autoload = [];
         $t_redirect = null;
         $t_transient_deleted = 0;
@@ -190,7 +212,12 @@ namespace {
     S::record('auth', 401, 'x');
     check(save($A) === 'saved', 'save_valid_token: result saved');
     $row = unserialize($db['o:sfx_github_updater_token']);
-    check($row['token'] === $A && preg_match('/^[0-9a-f]{16}$/', $row['revision']) === 1, 'save_valid_token: db holds token and 16-hex revision');
+    check(array_keys($row) === ['v', 'kid', 'nonce', 'cipher', 'revision'] && preg_match('/^[0-9a-f]{16}$/', $row['revision']) === 1, 'save_valid_token: db holds the envelope and a 16-hex revision');
+    $leak = 0;
+    foreach ([0, 10, 20, 30, 40] as $i) {
+        $leak += substr_count($db['o:sfx_github_updater_token'], substr($A, $i, 8));
+    }
+    check($leak === 0, 'AC-12: stored row holds no 8-character slice of the token');
     check(T::get() === $A && T::revision() === $row['revision'], 'get/revision read the stored record');
     check($t_transient_deleted === 1 && S::last_failure() === null && S::blocking_rejection('x') === null, 'clear_on_confirmed_change: saved clears status and transient');
     check(strpos($t_redirect, 'https://x.test/wp-admin/themes.php?page=theme-updater-debug') === 0 && strpos($t_redirect, 'github_pat') === false, 'redirect targets the updater page without the token');
@@ -218,7 +245,7 @@ namespace {
 
     // malformed_row: a present row the normal read cannot use reads as 'none' both ways, and a save repairs it
     foreach ([false, true] as $multi) {
-        foreach (['string' => 'plain-string', 'array without revision' => ['token' => $A], 'array without token' => ['revision' => 'r']] as $kind => $raw) {
+        foreach (['string' => 'plain-string', 'array without revision' => ['token' => $A], 'array without token' => ['revision' => 'r'], 'v0.44.0 plain record' => ['token' => $A, 'revision' => 'r']] as $kind => $raw) {
             $label = ($multi ? 'multisite' : 'single') . ", {$kind}";
             reset_state($multi);
             update_site_option(T::OPTION, $raw);
@@ -314,17 +341,113 @@ namespace {
         $label = $multi ? 'multisite' : 'single';
         reset_state($multi);
         $notoptions['sfx_github_updater_token'] = true;
-        $db[t_key('sfx_github_updater_token')] = serialize(['token' => $A, 'revision' => 'rev1']);
+        $db[t_key('sfx_github_updater_token')] = serialize(t_envelope($A, 'rev1'));
         check(T::revision() === 'none' && T::revision_fresh() === 'rev1', "fresh_read_ignores_primed_caches ({$label}): notoptions says unset, db has row");
         unset($notoptions['sfx_github_updater_token']);
-        $cache['sfx_github_updater_token'] = ['token' => $A, 'revision' => 'old'];
+        $cache['sfx_github_updater_token'] = t_envelope($A, 'old');
         check(T::revision() === 'old' && T::revision_fresh() === 'rev1', "fresh_read_ignores_primed_caches ({$label}): stale cache value");
-        $db[t_key('sfx_github_updater_token')] = serialize(['token' => $B, 'revision' => 'rev2']);
+        $db[t_key('sfx_github_updater_token')] = serialize(t_envelope($B, 'rev2'));
         check(T::revision_fresh() === 'rev2', "fresh read follows replace ({$label})");
         unset($db[t_key('sfx_github_updater_token')]);
         check(T::revision_fresh() === 'none' && T::revision() === 'old', "fresh read follows delete ({$label})");
-        $db[t_key('sfx_github_updater_token')] = serialize(['token' => $A, 'revision' => 'rev3']);
+        $db[t_key('sfx_github_updater_token')] = serialize(t_envelope($A, 'rev3'));
         check(T::revision_fresh() === 'rev3', "fresh read follows delete+recreate ({$label})");
+    }
+
+    // encryption (AC-12, AC-13)
+    foreach ([false, true] as $multi) {
+        $label = $multi ? 'multisite' : 'single';
+        reset_state($multi);
+        update_site_option(T::OPTION, t_envelope($A, 'rev1'));
+        check(T::get() === $A && T::revision() === 'rev1' && T::state() === 'readable' && T::revision_fresh() === 'rev1', "round trip: an envelope in the spec format opens ({$label})");
+        check(T::state() === 'readable', "state readable ({$label})");
+        $t_salt = 'changed-salt';
+        check(T::get() === '' && T::revision() === 'none' && T::state() === 'unreadable' && T::revision_fresh() === 'none', "wrong salt: no token, unreadable ({$label})");
+        $t_salt = 'test-auth-salt';
+        reset_state($multi);
+        check(T::state() === 'absent', "state absent ({$label})");
+
+        $good = t_envelope($A, 'r');
+        $flip = base64_decode($good['cipher']);
+        $flip[5] = chr(ord($flip[5]) ^ 1);
+        $damaged = [
+            'missing key' => array_diff_key($good, ['kid' => 1]),
+            'extra key' => $good + ['x' => 1],
+            'wrong kid' => ['kid' => str_repeat('0', 16)] + $good,
+            'v as string' => ['v' => '1'] + $good,
+            'non-canonical nonce' => ['nonce' => $good['nonce'] . "\n"] + $good,
+            'short nonce' => ['nonce' => base64_encode(random_bytes(23))] + $good,
+            'cipher too short' => ['cipher' => base64_encode(random_bytes(16))] + $good,
+            'cipher too long' => ['cipher' => base64_encode(random_bytes(272))] + $good,
+            'flipped byte' => ['cipher' => base64_encode($flip)] + $good,
+            'empty revision' => ['revision' => ''] + $good,
+            'nonce not a string' => ['nonce' => 5] + $good,
+        ];
+        foreach ($damaged as $kind => $raw) {
+            reset_state($multi);
+            update_site_option(T::OPTION, $raw);
+            set_error_handler(static function (int $no, string $msg) use ($kind, $label): bool { check(false, "no warning for {$kind} ({$label}): {$msg}"); return true; });
+            $ok = T::get() === '' && T::revision() === 'none' && T::state() === 'unreadable' && T::revision_fresh() === 'none';
+            restore_error_handler();
+            check($ok, "damaged envelope ({$kind}, {$label}): unreadable, no token");
+        }
+
+        foreach (['false' => false, 'null' => null, 'empty string' => ''] as $kind => $raw) {
+            reset_state($multi);
+            update_site_option(T::OPTION, $raw);
+            check(T::state() === 'unreadable' && T::get() === '', "stored {$kind} ({$label}): unreadable, not absent");
+        }
+
+        // v0.44.0 plain record: bytes kept until a confirmed save or delete, never read
+        reset_state($multi);
+        update_site_option(T::OPTION, ['token' => $A, 'revision' => 'legacy']);
+        check(T::get() === '' && T::state() === 'unreadable' && strpos($db[t_key(T::OPTION)], $A) !== false, "legacy plain record ({$label}): unreadable, bytes retained before recovery");
+        check(save($B) === 'saved' && strpos($db[t_key(T::OPTION)], $A) === false && T::get() === $B, "legacy plain record ({$label}): a save replaces the bytes");
+        reset_state($multi);
+        update_site_option(T::OPTION, ['token' => $A, 'revision' => 'legacy']);
+        check(del() === 'deleted' && !isset($db[t_key(T::OPTION)]), "legacy plain record ({$label}): a delete removes the row");
+
+        // a delete whose unreadable row survives is a failure, for every kind of record
+        foreach (['legacy' => ['token' => $A, 'revision' => 'legacy'], 'wrong key' => t_envelope($A, 'r', 'other-salt'), 'damaged' => $damaged['flipped byte'], 'readable' => t_envelope($A, 'r'), 'empty value' => null] as $kind => $raw) {
+            reset_state($multi);
+            if ($raw === null) {
+                $db[t_key(T::OPTION)] = '';
+            } else {
+                update_site_option(T::OPTION, $raw);
+            }
+            S::record('auth', 401, 'x');
+            $t_fail_write = true;
+            check(del() === 'failed' && isset($db[t_key(T::OPTION)]) && S::last_failure() !== null && $t_transient_deleted === 0, "failed delete of a {$kind} record ({$label}): failed, nothing cleared");
+            $t_fail_write = false;
+            $t_fail_read = true;
+            check(del() === 'failed' && S::last_failure() !== null && $t_transient_deleted === 0, "delete with a failed read-back, {$kind} record ({$label}): failed");
+            $t_fail_read = false;
+        }
+
+        // sealing fails: nothing written, never plain (AC-13)
+        reset_state($multi);
+        $t_seal_throw = true;
+        check(save($A) === 'encrypt_failed' && $db === [], "sealing throws ({$label}): encrypt_failed, nothing written");
+        update_site_option(T::OPTION, t_envelope($B, 'keep'));
+        check(save($A) === 'encrypt_failed' && T::get() === $B && T::revision() === 'keep', "sealing throws over a saved token ({$label}): old token stays");
+        $t_seal_throw = false;
+    }
+
+    // salts_in_config, each case in its own process because constants cannot be redefined
+    $cls = escapeshellarg(dirname(__DIR__) . '/inc/UpdaterToken.php');
+    foreach ([['', 'false', 'no constants'], ["define('AUTH_KEY','k1');", 'false', 'AUTH_SALT missing'],
+              ["define('AUTH_KEY','k1');define('AUTH_SALT','put your unique phrase here');", 'false', 'placeholder salt'],
+              ["define('AUTH_KEY','k1');define('AUTH_SALT','Gib hier deine Zeichenkette ein');", 'false', 'translated placeholder salt'],
+              ["define('AUTH_KEY','');define('AUTH_SALT','s1');", 'false', 'empty key'],
+              ["define('AUTH_KEY','0');define('AUTH_SALT','s1');", 'false', 'key "0"'],
+              ["define('AUTH_KEY','same');define('AUTH_SALT','same');", 'false', 'key equals salt'],
+              ["define('AUTH_KEY','k1');define('AUTH_SALT','s1');define('NONCE_KEY','k1');", 'false', 'key duplicated by another constant'],
+              ["define('AUTH_KEY','k1');define('SECRET_SALT','s9');", 'true', 'salt from SECRET_SALT'],
+              ["define('AUTH_KEY','same');define('AUTH_SALT','same');define('SECRET_KEY','k2');define('SECRET_SALT','s2');", 'true', 'duplicates fall back to SECRET_*'],
+              ["define('AUTH_KEY','k1');define('AUTH_SALT','s1');", 'true', 'both set']] as [$defs, $want, $kind]) {
+        $stub = 'function __($t, $d = "default") { return $t === "put your unique phrase here" ? "Gib hier deine Zeichenkette ein" : $t; }';
+        $code = $stub . $defs . "require {$cls}; echo var_export(SFX\\UpdaterToken::salts_in_config(), true);";
+        check(trim((string) shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($code))) === $want, "salts_in_config: {$kind} -> {$want}");
     }
 
     echo $failures === 0 ? "All passed\n" : "{$failures} failed\n";
