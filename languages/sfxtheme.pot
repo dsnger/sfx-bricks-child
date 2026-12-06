@@ -2,14 +2,14 @@
 # This file is distributed under the same license as the Smilefx Bricks Child Theme theme.
 msgid ""
 msgstr ""
-"Project-Id-Version: Smilefx Bricks Child Theme 0.44.0\n"
+"Project-Id-Version: Smilefx Bricks Child Theme 0.44.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/sfx-bricks-child\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-06T09:24:29+00:00\n"
+"POT-Creation-Date: 2026-12-06T11:31:15+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: sfxtheme\n"
@@ -659,7 +659,7 @@ msgstr ""
 
 #: inc/ContactInfos/PostType.php:686
 #: inc/CustomScriptsManager/PostType.php:706
-#: inc/GitHubThemeUpdater.php:541
+#: inc/GitHubThemeUpdater.php:546
 #: inc/SocialMediaAccounts/PostType.php:358
 msgid "Status"
 msgstr ""
@@ -3426,7 +3426,7 @@ msgid "Theme Updates"
 msgstr ""
 
 #: inc/GitHubThemeUpdater.php:490
-#: inc/GitHubThemeUpdater.php:595
+#: inc/GitHubThemeUpdater.php:602
 msgid "Theme updates are blocked."
 msgstr ""
 
@@ -3451,113 +3451,125 @@ msgid "The SFX_GITHUB_TOKEN constant in wp-config.php is no longer read. Enter t
 msgstr ""
 
 #: inc/GitHubThemeUpdater.php:532
+msgid "The security keys AUTH_KEY and AUTH_SALT are not set in wp-config.php, so WordPress keeps them in the database. The saved token is then only as safe as the database. Add the keys to wp-config.php."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:537
 msgid "The theme is updated from a private GitHub repository. The updater needs an access token that can read it."
 msgstr ""
 
 #. translators: 1: GitHub account, 2: repository as owner/name.
-#: inc/GitHubThemeUpdater.php:534
+#: inc/GitHubThemeUpdater.php:539
 msgid "Create a fine-grained token on GitHub: resource owner %1$s, repository access only %2$s, permission \"Contents: Read-only\". Choose no expiry, or note the renewal date."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:535
+#: inc/GitHubThemeUpdater.php:540
 msgid "Create a token on GitHub"
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:541
+#: inc/GitHubThemeUpdater.php:546
 msgid "Token saved."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:541
+#: inc/GitHubThemeUpdater.php:546
 msgid "No token saved."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:542
+#: inc/GitHubThemeUpdater.php:547
 msgid "New token"
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:542
+#: inc/GitHubThemeUpdater.php:547
 msgid "Token"
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:545
+#: inc/GitHubThemeUpdater.php:550
 msgid "The saved token is never shown. Enter a new one to replace it."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:548
+#: inc/GitHubThemeUpdater.php:553
 msgid "Save token"
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:550
+#: inc/GitHubThemeUpdater.php:555
 msgid "Delete token"
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:560
+#: inc/GitHubThemeUpdater.php:565
 msgid "The access token was saved."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:562
+#: inc/GitHubThemeUpdater.php:567
 msgid "The access token was deleted."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:564
+#: inc/GitHubThemeUpdater.php:569
 msgid "This token is already saved. Nothing changed."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:566
+#: inc/GitHubThemeUpdater.php:571
 msgid "No token entered. Nothing changed."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:568
+#: inc/GitHubThemeUpdater.php:573
 msgid "This does not look like a GitHub access token. Nothing was saved."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:570
+#: inc/GitHubThemeUpdater.php:575
 msgid "The change could not be confirmed. Check the token status and try again."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:572
+#: inc/GitHubThemeUpdater.php:577
 msgid "The security check failed. Nothing changed."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:596
+#: inc/GitHubThemeUpdater.php:579
+msgid "The token could not be encrypted on this server. Nothing was saved."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:603
 msgid "Check the access token"
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:607
+#: inc/GitHubThemeUpdater.php:617
 msgid "No GitHub access token is saved."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:692
+#: inc/GitHubThemeUpdater.php:622
+msgid "A token is saved but cannot be read (the site's security keys may have changed). Enter it again."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:707
 msgid "The GitHub access token for theme updates is missing. Enter it on the theme updater page and check for updates again."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:697
+#: inc/GitHubThemeUpdater.php:712
 msgid "The theme update could not be written to a temporary file."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:724
+#: inc/GitHubThemeUpdater.php:739
 msgid "GitHub could not be reached for the theme update."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:733
+#: inc/GitHubThemeUpdater.php:748
 msgid "GitHub returned an empty theme update file."
 msgstr ""
 
 #. translators: %d: HTTP status code.
-#: inc/GitHubThemeUpdater.php:737
+#: inc/GitHubThemeUpdater.php:752
 msgid "GitHub refused the theme update download (HTTP %d). Check that the token can read the theme repository."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:741
+#: inc/GitHubThemeUpdater.php:756
 msgid "GitHub did not return a download location for the theme update."
 msgstr ""
 
 #. translators: %d: HTTP status code.
-#: inc/GitHubThemeUpdater.php:751
+#: inc/GitHubThemeUpdater.php:766
 msgid "The theme update file could not be downloaded (HTTP %d)."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:752
+#: inc/GitHubThemeUpdater.php:767
 msgid "The theme update file could not be downloaded."
 msgstr ""
 
