@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-06
+
 ### Changed
 
 - Theme updates from a private GitHub repository: the access token is entered under Appearance → Theme Updates (a fine-grained token for this repository only, Contents: Read-only); on a multisite network once, on the main site, as super admin. The page never shows the saved token. The release check and the download send it as `Bearer` with redirects off; the download fetches the release asset through the API, then the signed file without the token.
