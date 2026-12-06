@@ -82,7 +82,12 @@ namespace {
             [$sql, $args] = json_decode($q, true);
             $layout = strpos($sql, 'sitemeta') !== false ? 'm' : 'o';
             $this->queries[] = [$sql, $args];
-            return $db[$layout . ':' . $args[0]] ?? null;
+            $value = $db[$layout . ':' . $args[0]] ?? null;
+            if (strpos($sql, 'SELECT COUNT(*)') === 0) {
+                return $value === null ? '0' : '1';
+            }
+            // Like wpdb: an empty value reads as null too.
+            return $value === '' ? null : $value;
         }
     }
     $wpdb = new FakeWpdb();
@@ -397,9 +402,13 @@ namespace {
         check(del() === 'deleted' && !isset($db[t_key(T::OPTION)]), "legacy plain record ({$label}): a delete removes the row");
 
         // a delete whose unreadable row survives is a failure, for every kind of record
-        foreach (['legacy' => ['token' => $A, 'revision' => 'legacy'], 'wrong key' => t_envelope($A, 'r', 'other-salt'), 'damaged' => $damaged['flipped byte'], 'readable' => t_envelope($A, 'r')] as $kind => $raw) {
+        foreach (['legacy' => ['token' => $A, 'revision' => 'legacy'], 'wrong key' => t_envelope($A, 'r', 'other-salt'), 'damaged' => $damaged['flipped byte'], 'readable' => t_envelope($A, 'r'), 'empty value' => null] as $kind => $raw) {
             reset_state($multi);
-            update_site_option(T::OPTION, $raw);
+            if ($raw === null) {
+                $db[t_key(T::OPTION)] = '';
+            } else {
+                update_site_option(T::OPTION, $raw);
+            }
             S::record('auth', 401, 'x');
             $t_fail_write = true;
             check(del() === 'failed' && isset($db[t_key(T::OPTION)]) && S::last_failure() !== null && $t_transient_deleted === 0, "failed delete of a {$kind} record ({$label}): failed, nothing cleared");
@@ -422,9 +431,15 @@ namespace {
     $cls = escapeshellarg(dirname(__DIR__) . '/inc/UpdaterToken.php');
     foreach ([['', 'false', 'no constants'], ["define('AUTH_KEY','k1');", 'false', 'AUTH_SALT missing'],
               ["define('AUTH_KEY','k1');define('AUTH_SALT','put your unique phrase here');", 'false', 'placeholder salt'],
+              ["define('AUTH_KEY','k1');define('AUTH_SALT','Gib hier deine Zeichenkette ein');", 'false', 'translated placeholder salt'],
               ["define('AUTH_KEY','');define('AUTH_SALT','s1');", 'false', 'empty key'],
+              ["define('AUTH_KEY','same');define('AUTH_SALT','same');", 'false', 'key equals salt'],
+              ["define('AUTH_KEY','k1');define('AUTH_SALT','s1');define('NONCE_KEY','k1');", 'false', 'key duplicated by another constant'],
+              ["define('AUTH_KEY','k1');define('SECRET_SALT','s9');", 'true', 'salt from SECRET_SALT'],
+              ["define('AUTH_KEY','same');define('AUTH_SALT','same');define('SECRET_KEY','k2');define('SECRET_SALT','s2');", 'true', 'duplicates fall back to SECRET_*'],
               ["define('AUTH_KEY','k1');define('AUTH_SALT','s1');", 'true', 'both set']] as [$defs, $want, $kind]) {
-        $code = $defs . "require {$cls}; echo var_export(SFX\\UpdaterToken::salts_in_config(), true);";
+        $stub = 'function __($t, $d = "default") { return $t === "put your unique phrase here" ? "Gib hier deine Zeichenkette ein" : $t; }';
+        $code = $stub . $defs . "require {$cls}; echo var_export(SFX\\UpdaterToken::salts_in_config(), true);";
         check(trim((string) shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($code))) === $want, "salts_in_config: {$kind} -> {$want}");
     }
 

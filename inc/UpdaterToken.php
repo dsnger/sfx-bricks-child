@@ -62,16 +62,27 @@ final class UpdaterToken
         return hash_hkdf('sha256', wp_salt('auth'), 32, 'sfx_bricks_child_github_token/v1', '');
     }
 
-    /** Whether AUTH_KEY and AUTH_SALT come from wp-config.php; otherwise WordPress keeps them in the database next to the envelope. */
+    /**
+     * Whether wp_salt('auth') takes both halves from wp-config.php; otherwise WordPress keeps them in the
+     * database next to the envelope. Mirrors core's choice: a constant counts only if set, unique among the
+     * security constants and not the placeholder; AUTH_* falls back to SECRET_*, then to the database.
+     */
     public static function salts_in_config(): bool
     {
-        foreach (['AUTH_KEY', 'AUTH_SALT'] as $name) {
-            $value = defined($name) ? constant($name) : '';
-            if (!is_string($value) || $value === '' || $value === 'put your unique phrase here') {
-                return false;
+        $values = [];
+        foreach (['AUTH', 'SECURE_AUTH', 'LOGGED_IN', 'NONCE', 'SECRET'] as $first) {
+            foreach (['KEY', 'SALT'] as $second) {
+                if (defined("{$first}_{$second}")) {
+                    $values["{$first}_{$second}"] = (string) constant("{$first}_{$second}");
+                }
             }
         }
-        return true;
+        $counts = array_count_values($values);
+        // Core's own placeholder string, in its own text domain, as wp_salt() compares it.
+        $placeholders = ['put your unique phrase here', __('put your unique phrase here')];
+        $config = static fn(string $name): bool => ($values[$name] ?? '') !== ''
+            && $counts[$values[$name]] === 1 && !in_array($values[$name], $placeholders, true);
+        return ($config('AUTH_KEY') || $config('SECRET_KEY')) && ($config('AUTH_SALT') || $config('SECRET_SALT'));
     }
 
     private static function kid(string $key): string
@@ -142,30 +153,36 @@ final class UpdaterToken
      */
     public static function revision_fresh(): ?string
     {
-        [$ok, $raw] = self::fresh_row();
-        return $ok ? self::usable($raw === null ? null : maybe_unserialize($raw))['revision'] ?? 'none' : null;
+        $raw = self::fresh_var('meta_value', 'option_value');
+        if ($raw === false) {
+            return null;
+        }
+        return self::usable($raw === null ? null : maybe_unserialize($raw))['revision'] ?? 'none';
     }
 
-    /** Whether the row exists, straight from the database and whatever it holds; null = the query failed. */
+    /**
+     * Whether the row exists, whatever it holds, straight from the database; null = the query failed.
+     * Counted, because get_var() also returns null for a row whose value is empty.
+     */
     private static function row_exists_fresh(): ?bool
     {
-        [$ok, $raw] = self::fresh_row();
-        return $ok ? $raw !== null : null;
+        $count = self::fresh_var('COUNT(*)', 'COUNT(*)');
+        return $count === false ? null : (int) $count > 0;
     }
 
-    /** [query succeeded, raw value or null when no row], past every cache. */
-    private static function fresh_row(): array
+    /** One column of this option's row, past every cache; false = the query failed. */
+    private static function fresh_var(string $network_column, string $site_column)
     {
         global $wpdb;
 
         if (is_multisite()) {
-            $sql = "SELECT meta_value FROM {$wpdb->sitemeta} WHERE meta_key = %s AND site_id = %d";
+            $sql = "SELECT {$network_column} FROM {$wpdb->sitemeta} WHERE meta_key = %s AND site_id = %d";
             $raw = $wpdb->get_var($wpdb->prepare($sql, self::OPTION, get_current_network_id()));
         } else {
-            $sql = "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s";
+            $sql = "SELECT {$site_column} FROM {$wpdb->options} WHERE option_name = %s";
             $raw = $wpdb->get_var($wpdb->prepare($sql, self::OPTION));
         }
-        return [$wpdb->last_error === '', $raw];
+        return $wpdb->last_error === '' ? $raw : false;
     }
 
     /** Drops this option from the object cache (value and "not an option" entry), so the next read goes to the database. */
