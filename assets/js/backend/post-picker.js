@@ -122,10 +122,12 @@
 		}
 
 		// While an input method composes (Japanese, Chinese), the text is unfinished: nothing is
-		// searched until the composition ends.
+		// searched until the composition ends, and a search still waiting or in flight for the text
+		// before it is dropped.
 		var composing = false;
 		o.query.addEventListener('compositionstart', function () {
 			composing = true;
+			cancel();
 		});
 		o.query.addEventListener('compositionend', function () {
 			composing = false;

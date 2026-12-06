@@ -138,4 +138,24 @@ const flush = async () => { for (let i = 0; i < 3; i++) { await new Promise((r) 
   assert.equal(timers.size, 1);
 }
 
+// A composition that starts while a search waits or is in flight drops both (Gate B cycle
+// pkimeg7x2q pass 1): neither the unfinished text is searched nor an older answer shown.
+{
+  const { o, requests, timers, run } = setup();
+  o.query.value = 'Alt';
+  o.query.dispatch('input');
+  run();
+  o.query.value = 'Alte';
+  o.query.dispatch('input');
+  assert.equal(timers.size, 1, 'a search waits');
+  o.query.dispatch('compositionstart');
+  assert.equal(timers.size, 0, 'the waiting search is dropped when the composition starts');
+  o.query.value = 'Alteか';
+  o.query.dispatch('input', { isComposing: true });
+  requests[0].resolve(ok([{ id: 1, t: 'Alt' }]));
+  await flush();
+  assert.equal(o.results.children.length, 0, 'the answer in flight is not shown during the composition');
+  assert.equal(requests.length, 1, 'nothing was searched for the unfinished text');
+}
+
 console.log('PASS: shared post picker search box');
