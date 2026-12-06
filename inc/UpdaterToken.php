@@ -6,14 +6,20 @@ namespace SFX;
 
 /**
  * Storage and form handling for the GitHub access token the updater sends.
- * The token lives in one network option together with a revision that changes
- * on every save; it never goes into a redirect, log, record or error.
+ * The token lives in one network option, sealed with libsodium secretbox under a key
+ * derived from the auth salt (the envelope format of the SFX plugins), together with a
+ * plain revision that changes on every save; it never goes into a redirect, log, record or error.
  */
 final class UpdaterToken
 {
     public const OPTION = 'sfx_github_updater_token';
 
     private const PAGE = 'themes.php?page=theme-updater-debug';
+
+    private const NONCE_BYTES = 24;
+    /** secretbox adds a 16-byte MAC to a 1–255-byte token. */
+    private const CIPHER_MIN = 17;
+    private const CIPHER_MAX = 271;
 
     public static function nonce_action(): string
     {
@@ -40,10 +46,94 @@ final class UpdaterToken
         return self::usable(get_site_option(self::OPTION, false))['revision'] ?? 'none';
     }
 
-    /** The stored record if it holds a token and a revision; anything else (absent, a plain string, a partial array) counts as no token. */
+    /** 'absent' | 'readable' | 'unreadable' (a row that does not open: other keys, a v0.44.0 plain record, damage). */
+    public static function state(): string
+    {
+        $stored = get_site_option(self::OPTION, false);
+        if ($stored === false) {
+            return 'absent';
+        }
+        return self::usable($stored) === null ? 'unreadable' : 'readable';
+    }
+
+    /** The site key, derived from the auth salt as in the SFX plugins. */
+    private static function key(): string
+    {
+        return hash_hkdf('sha256', wp_salt('auth'), 32, 'sfx_bricks_child_github_token/v1', '');
+    }
+
+    /** Whether AUTH_KEY and AUTH_SALT come from wp-config.php; otherwise WordPress keeps them in the database next to the envelope. */
+    public static function salts_in_config(): bool
+    {
+        foreach (['AUTH_KEY', 'AUTH_SALT'] as $name) {
+            $value = defined($name) ? constant($name) : '';
+            if (!is_string($value) || $value === '' || $value === 'put your unique phrase here') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static function kid(string $key): string
+    {
+        return substr(hash_hmac('sha256', 'kid', $key), 0, 16);
+    }
+
+    /** A fresh nonce for every seal. Throws when random_bytes() or sodium does; save() reports that. */
+    private static function seal(string $token, string $revision): array
+    {
+        $key = self::key();
+        $nonce = random_bytes(self::NONCE_BYTES);
+        return [
+            'v' => 1,
+            'kid' => self::kid($key),
+            'nonce' => base64_encode($nonce),
+            'cipher' => base64_encode(sodium_crypto_secretbox($token, $nonce, $key)),
+            'revision' => $revision,
+        ];
+    }
+
+    /**
+     * ['token', 'revision'] if $value is an envelope sealed with this site's key; anything else
+     * (absent, a v0.44.0 plain record, another key, damage) counts as no token. Never throws or warns.
+     */
     private static function usable($value): ?array
     {
-        return is_array($value) && is_string($value['token'] ?? null) && is_string($value['revision'] ?? null) && $value['revision'] !== '' ? $value : null;
+        if (!is_array($value) || count($value) !== 5) {
+            return null;
+        }
+        foreach (['v', 'kid', 'nonce', 'cipher', 'revision'] as $k) {
+            if (!array_key_exists($k, $value)) {
+                return null;
+            }
+        }
+        if ($value['v'] !== 1 || !is_string($value['kid']) || !is_string($value['nonce']) || !is_string($value['cipher'])
+            || !is_string($value['revision']) || $value['revision'] === '') {
+            return null;
+        }
+        $nonce = self::base64($value['nonce']);
+        $cipher = self::base64($value['cipher']);
+        if ($nonce === null || $cipher === null || strlen($nonce) !== self::NONCE_BYTES
+            || strlen($cipher) < self::CIPHER_MIN || strlen($cipher) > self::CIPHER_MAX) {
+            return null;
+        }
+        try {
+            $key = self::key();
+            if (!hash_equals(self::kid($key), $value['kid'])) {
+                return null;
+            }
+            $token = sodium_crypto_secretbox_open($cipher, $nonce, $key);
+        } catch (\Throwable $e) {
+            return null;
+        }
+        return is_string($token) ? ['token' => $token, 'revision' => $value['revision']] : null;
+    }
+
+    /** Canonical base64 only, so one envelope has one spelling. */
+    private static function base64(string $value): ?string
+    {
+        $raw = base64_decode($value, true);
+        return $raw !== false && base64_encode($raw) === $value ? $raw : null;
     }
 
     /**
@@ -51,6 +141,20 @@ final class UpdaterToken
      * (row absent or malformed, as revision() reads it), null = the query failed (state unknown).
      */
     public static function revision_fresh(): ?string
+    {
+        [$ok, $raw] = self::fresh_row();
+        return $ok ? self::usable($raw === null ? null : maybe_unserialize($raw))['revision'] ?? 'none' : null;
+    }
+
+    /** Whether the row exists, straight from the database and whatever it holds; null = the query failed. */
+    private static function row_exists_fresh(): ?bool
+    {
+        [$ok, $raw] = self::fresh_row();
+        return $ok ? $raw !== null : null;
+    }
+
+    /** [query succeeded, raw value or null when no row], past every cache. */
+    private static function fresh_row(): array
     {
         global $wpdb;
 
@@ -61,10 +165,7 @@ final class UpdaterToken
             $sql = "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s";
             $raw = $wpdb->get_var($wpdb->prepare($sql, self::OPTION));
         }
-        if ($wpdb->last_error !== '') {
-            return null;
-        }
-        return self::usable($raw === null ? null : maybe_unserialize($raw))['revision'] ?? 'none';
+        return [$wpdb->last_error === '', $raw];
     }
 
     /** Drops this option from the object cache (value and "not an option" entry), so the next read goes to the database. */
@@ -111,9 +212,14 @@ final class UpdaterToken
             return 'unchanged';
         }
 
-        $revision = bin2hex(random_bytes(8));
-        // Fresh read-back, not the write's return value: a cached or swallowed failure must not count as saved.
-        $value = ['token' => $token, 'revision' => $revision];
+        try {
+            $value = self::seal($token, bin2hex(random_bytes(8)));
+        } catch (\Throwable $e) {
+            return 'encrypt_failed'; // never a plain fallback
+        }
+        $revision = $value['revision'];
+        // Fresh read-back, not the write's return value: a cached or swallowed failure must not count as saved,
+        // and the read-back decrypts, so a stored value that does not open is not saved either.
         // On a single site core's network option API stores with autoload 'no' (add_option and update_option alike).
         $written = self::guarded(static function () use ($value): void {
             update_site_option(self::OPTION, $value);
@@ -126,7 +232,8 @@ final class UpdaterToken
         $done = self::guarded(static function (): void {
             delete_site_option(self::OPTION);
         });
-        return $done && self::revision_fresh() === 'none' ? 'deleted' : 'failed';
+        // The row itself must be gone: an unreadable record also reads as revision 'none'.
+        return $done && self::row_exists_fresh() === false ? 'deleted' : 'failed';
     }
 
     /** Runs a write with wpdb errors suppressed, so a failing query is never logged or shown with the token in it. */

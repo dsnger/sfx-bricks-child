@@ -528,7 +528,12 @@ class GitHubThemeUpdater
       echo '<div class="notice notice-warning inline"><p>' . esc_html__('The SFX_GITHUB_TOKEN constant in wp-config.php is no longer read. Enter the token in the form below, then remove the constant from wp-config.php.', 'sfxtheme') . '</p></div>';
     }
 
-    $stored = UpdaterToken::get() !== '';
+    if (!UpdaterToken::salts_in_config()) {
+      echo '<div class="notice notice-warning inline"><p>' . esc_html__('The security keys AUTH_KEY and AUTH_SALT are not set in wp-config.php, so WordPress keeps them in the database. The saved token is then only as safe as the database. Add the keys to wp-config.php.', 'sfxtheme') . '</p></div>';
+    }
+
+    $state = UpdaterToken::state();
+    $stored = $state !== 'absent';
     echo '<p>' . esc_html__('The theme is updated from a private GitHub repository. The updater needs an access token that can read it.', 'sfxtheme') . '</p>';
     /* translators: 1: GitHub account, 2: repository as owner/name. */
     echo '<p class="description">' . esc_html(sprintf(__('Create a fine-grained token on GitHub: resource owner %1$s, repository access only %2$s, permission "Contents: Read-only". Choose no expiry, or note the renewal date.', 'sfxtheme'), $this->github_username, $this->github_username . '/' . $this->github_repo));
@@ -538,7 +543,7 @@ class GitHubThemeUpdater
     wp_nonce_field(UpdaterToken::nonce_action());
     echo '<input type="hidden" name="sfx_github_updater_token_action" value="1">';
     echo '<table class="form-table" role="presentation">';
-    echo '<tr><th scope="row">' . esc_html__('Status', 'sfxtheme') . '</th><td>' . ($stored ? esc_html__('Token saved.', 'sfxtheme') : esc_html__('No token saved.', 'sfxtheme')) . '</td></tr>';
+    echo '<tr><th scope="row">' . esc_html__('Status', 'sfxtheme') . '</th><td>' . esc_html($state === 'readable' ? __('Token saved.', 'sfxtheme') : ($state === 'unreadable' ? $this->unreadable_text() : __('No token saved.', 'sfxtheme'))) . '</td></tr>';
     echo '<tr><th scope="row"><label for="sfx-github-updater-token">' . ($stored ? esc_html__('New token', 'sfxtheme') : esc_html__('Token', 'sfxtheme')) . '</label></th><td>';
     echo '<input type="password" id="sfx-github-updater-token" name="sfx_github_updater_token_input" value="" autocomplete="off" spellcheck="false" class="regular-text">';
     if ($stored) {
@@ -570,6 +575,8 @@ class GitHubThemeUpdater
         return ['error', __('The change could not be confirmed. Check the token status and try again.', 'sfxtheme')];
       case 'denied':
         return ['error', __('The security check failed. Nothing changed.', 'sfxtheme')];
+      case 'encrypt_failed':
+        return ['error', __('The token could not be encrypted on this server. Nothing was saved.', 'sfxtheme')];
       default:
         return null;
     }
@@ -604,7 +611,15 @@ class GitHubThemeUpdater
     if ($rejection === null) {
       return null;
     }
-    return $revision === 'none' ? __('No GitHub access token is saved.', 'sfxtheme') : UpdaterStatus::message((string) $rejection['category']);
+    if ($revision !== 'none') {
+      return UpdaterStatus::message((string) $rejection['category']);
+    }
+    return UpdaterToken::state() === 'unreadable' ? $this->unreadable_text() : __('No GitHub access token is saved.', 'sfxtheme');
+  }
+
+  private function unreadable_text(): string
+  {
+    return __('A token is saved but cannot be read (the site\'s security keys may have changed). Enter it again.', 'sfxtheme');
   }
 
   /**

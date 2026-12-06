@@ -71,6 +71,8 @@ namespace {
     function current_time(string $type): string { return '2026-12-05 00:00:00'; }
     function get_bloginfo(string $k): string { return '6.7'; }
     function __(string $text, string $domain = 'default'): string { return $text; }
+    function wp_salt(string $scheme = 'auth'): string { return 'test-auth-salt'; }
+    require __DIR__ . '/support/updater-envelope.php';
     function add_action(string $hook, $callback, $priority = 10, $accepted_args = 1): bool { return true; }
     function maybe_unserialize($v) { return @unserialize($v); }
     function get_site_option(string $k, $default = false)
@@ -135,12 +137,12 @@ namespace {
     }
     function store_token(string $token, string $revision): void
     {
-        update_site_option(T::OPTION, ['token' => $token, 'revision' => $revision]);
+        update_site_option(T::OPTION, t_envelope($token, $revision));
     }
     /** A save by another process: the database changes, this request's cache does not. */
     function concurrent_store(string $token, string $revision): void
     {
-        $GLOBALS['db'][T::OPTION] = serialize(['token' => $token, 'revision' => $revision]);
+        $GLOBALS['db'][T::OPTION] = serialize(t_envelope($token, $revision));
     }
     function updater(bool $debug = false, ?string $github_url = null): GitHubThemeUpdater
     {
@@ -266,7 +268,7 @@ namespace {
     check(S::last_failure() === null && get_site_option(S::REJECTION_OPTION, false) === false, 'success clears failure and rejection');
 
     // malformed_row_proceeds_without_token: a present row the normal read cannot use (e.g. `wp option update`)
-    foreach (['string' => 'plain-string', 'array without revision' => ['token' => $A]] as $label => $raw) {
+    foreach (['string' => 'plain-string', 'array without revision' => ['token' => $A], 'v0.44.0 plain record' => ['token' => $A, 'revision' => 'r'], 'wrong key' => t_envelope($A, 'r', 'other-salt')] as $label => $raw) {
         reset_state();
         update_site_option(T::OPTION, $raw);
         respond_with(http_stub_response(200, release_json()));

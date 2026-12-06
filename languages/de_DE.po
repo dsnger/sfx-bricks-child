@@ -11116,3 +11116,12 @@ msgstr "Inhaltstyp"
 #: inc/Markdown/AdminPage.php
 msgid "Action"
 msgstr "Aktion"
+
+msgid "A token is saved but cannot be read (the site's security keys may have changed). Enter it again."
+msgstr "Ein Token ist gespeichert, kann aber nicht gelesen werden (die Sicherheitsschlüssel der Seite haben sich vielleicht geändert). Bitte neu eingeben."
+
+msgid "The token could not be encrypted on this server. Nothing was saved."
+msgstr "Das Token konnte auf diesem Server nicht verschlüsselt werden. Es wurde nichts gespeichert."
+
+msgid "The security keys AUTH_KEY and AUTH_SALT are not set in wp-config.php, so WordPress keeps them in the database. The saved token is then only as safe as the database. Add the keys to wp-config.php."
+msgstr "Die Sicherheitsschlüssel AUTH_KEY und AUTH_SALT stehen nicht in der wp-config.php, daher legt WordPress sie in der Datenbank ab. Das gespeicherte Token ist dann nur so sicher wie die Datenbank. Trage die Schlüssel in die wp-config.php ein."
