@@ -49,8 +49,9 @@ final class UpdaterToken
     /** 'absent' | 'readable' | 'unreadable' (a row that does not open: other keys, a v0.44.0 plain record, damage). */
     public static function state(): string
     {
-        $stored = get_site_option(self::OPTION, false);
-        if ($stored === false) {
+        $missing = new \stdClass(); // a stored value can be false or null too
+        $stored = get_site_option(self::OPTION, $missing);
+        if ($stored === $missing) {
             return 'absent';
         }
         return self::usable($stored) === null ? 'unreadable' : 'readable';

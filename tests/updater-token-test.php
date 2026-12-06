@@ -392,6 +392,12 @@ namespace {
             check($ok, "damaged envelope ({$kind}, {$label}): unreadable, no token");
         }
 
+        foreach (['false' => false, 'null' => null, 'empty string' => ''] as $kind => $raw) {
+            reset_state($multi);
+            update_site_option(T::OPTION, $raw);
+            check(T::state() === 'unreadable' && T::get() === '', "stored {$kind} ({$label}): unreadable, not absent");
+        }
+
         // v0.44.0 plain record: bytes kept until a confirmed save or delete, never read
         reset_state($multi);
         update_site_option(T::OPTION, ['token' => $A, 'revision' => 'legacy']);
