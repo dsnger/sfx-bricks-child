@@ -154,8 +154,8 @@ label when it is not `publish`, and with Polylang the language name
 
 Both buttons are their own small `<form method="post" action="admin-post.php">` with hidden
 `action=sfx_markdown_llms_exclude`, `post_id`, `exclude` (`1` leave out, `0` include again),
-`sfx_llms_find` and `sfx_llms_find_page` (the current search, to return to it), and a nonce field whose action binds the
-direction and the post: `sfx_markdown_llms_exclude_<exclude>_<post_id>`.
+`sfx_llms_out_page` (the shown page of the left-out list, to return to it), and a nonce field whose
+action binds the direction and the post: `sfx_markdown_llms_exclude_<exclude>_<post_id>`.
 
 `ExcludeField::handle_toggle()` on `admin_post_sfx_markdown_llms_exclude` (logged-in only;
 no `nopriv` hook):

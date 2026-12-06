@@ -4,7 +4,8 @@
  * window.sfxPostPicker(o) loads the entries of the chosen type (o.type) into a native
  * <select> (o.results). A search box (o.query, inside o.filter) appears when the list is
  * longer than o.cfg.searchThreshold, was cut, or failed to load; an empty box lists the
- * type's entries, typed text narrows them (debounced, Enter searches at once). Entries go
+ * type's entries, typed text narrows them (debounced, Enter searches at once; nothing is searched
+ * while an input method composes). Entries go
  * in via textContent, never innerHTML, and an answer counts only if it answers the latest
  * request. o.entry(item) turns one answer item into {value, text, disabled} or null.
  * Returns {load, reset, cancel}; the caller wires the type select and the result select.
@@ -114,14 +115,37 @@
 			o.filter.hidden = true;
 		}
 
-		o.query.addEventListener('input', function () {
-			// Results for the old text are no longer valid.
+		// Results for the old text are no longer valid.
+		function typed() {
 			cancel();
 			timer = window.setTimeout(load, 300);
+		}
+
+		// While an input method composes (Japanese, Chinese), the text is unfinished: nothing is
+		// searched until the composition ends.
+		var composing = false;
+		o.query.addEventListener('compositionstart', function () {
+			composing = true;
+		});
+		o.query.addEventListener('compositionend', function () {
+			composing = false;
+			typed();
 		});
 
-		// Enter in the search box searches now instead of submitting the form around it.
+		o.query.addEventListener('input', function (event) {
+			if (composing || event.isComposing) {
+				return;
+			}
+			typed();
+		});
+
+		// Enter in the search box searches now instead of submitting the form around it. An
+		// Enter that confirms a composition candidate (Safari reports it as keyCode 229 after
+		// compositionend) is left to the input method.
 		o.query.addEventListener('keydown', function (event) {
+			if (composing || event.isComposing || event.keyCode === 229) {
+				return;
+			}
 			if (event.key === 'Enter') {
 				event.preventDefault();
 				load();

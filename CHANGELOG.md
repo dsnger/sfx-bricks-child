@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Markdown for AI agents: when the left-out list shrinks while a later page of it is being opened, the settings page shows the first page instead of claiming that no page is left out.
+- Redirects and Markdown for AI agents: the page pickers' search box no longer searches while Japanese or Chinese text is still being composed; it searches the finished word.
 
 ## [0.43.0] - 2026-12-05
 
