@@ -9,9 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.2] - 2026-12-07
+
 ### Changed
 
-- Form Styles: the background of a form error message now follows the site's `--error` colour (a light tint of it on `--bg-surface`) when the site sets neither `--form-error-bg` nor `--danger-bg`, instead of a fixed light red. The small triangle under the message now always takes the message colour; before, it stayed light red on sites that set only `--danger-bg`. Sites that set `--form-error-bg` look as before.
+- Form Styles: the background of a form error message now follows the site's `--error` colour (a light tint of it on `--bg-surface`) when the site sets neither `--form-error-bg` nor `--danger-bg`, instead of a fixed light red. The small triangle under the message now takes the message colour by default (`--form-error-triangle-color` still overrides it); before, it stayed light red on sites that set only `--danger-bg`. Sites that set `--form-error-bg` look as before.
 
 ## [0.44.1] - 2026-12-06
 
