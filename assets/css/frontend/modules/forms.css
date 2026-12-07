@@ -57,7 +57,7 @@
   --sfx-form-icon-scale: var(--form-icon-scale, 70%);
   --sfx-form-checkbox-icon: var(--form-checkbox-icon, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='white' d='m14.914 4l-9.47 9.47L1.09 8.393L2.608 7.09l2.948 3.44L13.5 2.585z'/%3E%3C/svg%3E"));
   --sfx-form-group-spacing: var(--form-group-spacing, 1.25rem);
-  --sfx-form-error-bg: var(--form-error-bg, var(--danger-bg, #fee2e2));
+  --sfx-form-error-bg: var(--form-error-bg, var(--danger-bg, color-mix(in srgb, var(--error, #dc2626) 16%, var(--bg-surface, #fff))));
   --sfx-form-error-color: var(--form-error-color, var(--danger-fg, var(--error, #991b1b)));
   --sfx-form-error-font-size: var(--form-error-font-size, 0.75rem);
   --sfx-form-error-margin-block-start: var(--form-error-margin-block-start, 0.5rem);
@@ -66,7 +66,7 @@
   --sfx-form-error-border-radius: var(--form-error-border-radius, 0.5rem);
   --sfx-form-error-triangle-size: var(--form-error-triangle-size, 6px);
   --sfx-form-error-triangle-offset: var(--form-error-triangle-offset, 12px);
-  --sfx-form-error-triangle-color: var(--form-error-triangle-color, var(--form-error-bg, #fee2e2));
+  --sfx-form-error-triangle-color: var(--form-error-triangle-color, var(--sfx-form-error-bg));
   --sfx-form-file-remove-bg: var(--form-file-remove-bg, #fecaca);
   --sfx-form-file-remove-border: var(--form-file-remove-border, #fecaca);
   --sfx-form-file-remove-color: var(--form-file-remove-color, var(--danger, var(--error, #dc2626)));
