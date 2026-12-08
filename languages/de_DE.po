@@ -11245,6 +11245,9 @@ msgstr "gecachte Startseite"
 msgid "arrives"
 msgstr "kommt an"
 
+msgid "all arrive"
+msgstr "alle kommen an"
+
 msgid "differs from the uncached answer (outdated, or another rule changes it)"
 msgstr "weicht von der ungecachten Antwort ab (veraltet, oder eine andere Regel ändert ihn)"
 

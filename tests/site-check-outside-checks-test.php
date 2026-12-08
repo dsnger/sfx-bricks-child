@@ -992,20 +992,35 @@ function delivery(array $o = []): array
 
 [$d, $f] = delivery();
 assert_same('ok', $d['state'], 'delivery measured: ' . json_encode($d));
-assert_same(Status::GREEN, $f['delivery:x-frame-options']['status'] ?? null, 'cached page and style.css carry the header → Grün');
-assert_true(!isset($f['delivery-remedy']), 'no remedy when nothing is missing');
+assert_same(['delivery-summary'], array_keys($f), 'one delivery finding, not one per header');
+assert_same(Status::GREEN, $f['delivery-summary']['status'], 'cached page and style.css carry the header → Grün');
+assert_true(strpos($f['delivery-summary']['label'], 'cached home page: all arrive; style.css: all arrive') !== false, 'all arrive, said once: ' . $f['delivery-summary']['label']);
+assert_true(strpos($f['delivery-summary']['label'], 'Remedy') === false, 'no remedy when nothing is missing');
 $methods = array_column($GLOBALS['stub']['requests'] ?? [], 'url');
 
 [$d, $f] = delivery(['cached' => ['content-type' => 'text/html', 'cf-cache-status' => 'HIT']]);
-assert_same(Status::RED, $f['delivery:x-frame-options']['status'] ?? null, 'missing on the cached page → Rot');
-assert_true(strpos($f['delivery:x-frame-options']['label'], 'cached home page missing') !== false, 'the row says where it is missing');
-assert_true(strpos($f['delivery-remedy']['label'] ?? '', 'Also deliver headers through the .htaccess') !== false, 'the remedy names the switch');
-assert_true(strpos($f['delivery-remedy']['label'] ?? '', 'answers from PHP before the theme') !== false, 'style.css fine, page not → the via-php cause text');
+assert_same(['delivery-summary'], array_keys($f), 'missing headers and cause in one finding');
+assert_same(Status::RED, $f['delivery-summary']['status'], 'missing on the cached page → Rot');
+assert_true(strpos($f['delivery-summary']['label'], 'cached home page: missing (1): x-frame-options; style.css: all arrive') !== false, 'the summary lists what is missing where: ' . $f['delivery-summary']['label']);
+assert_true(strpos($f['delivery-summary']['label'], 'Also deliver headers through the .htaccess') !== false, 'the remedy names the switch');
+assert_true(strpos($f['delivery-summary']['label'], 'answers from PHP before the theme') !== false, 'style.css fine, page not → the via-php cause text');
 
 [$d, $f] = delivery(['cached' => ['content-type' => 'text/html', 'cf-cache-status' => 'HIT', 'x-frame-options' => 'DENY']]);
-assert_same(Status::RED, $f['delivery:x-frame-options']['status'] ?? null, 'another value on the cached page → Rot (differs)');
+assert_same(Status::RED, $f['delivery-summary']['status'] ?? null, 'another value on the cached page → Rot (differs)');
+assert_true(strpos($f['delivery-summary']['label'], 'differs from the uncached answer') !== false, 'differs named');
 [$d, $f] = delivery(['cached' => ['content-type' => 'text/html', 'cf-cache-status' => 'HIT', 'x-frame-options' => ['SAMEORIGIN', 'SAMEORIGIN']]]);
-assert_true(strpos($f['delivery:x-frame-options']['label'] ?? '', 'conflict') !== false, 'sent twice → conflict');
+assert_true(strpos($f['delivery-summary']['label'] ?? '', 'conflict') !== false, 'sent twice → conflict');
+
+// The browser's per-header "missing" is not repeated when delivery measured the same cause.
+$php_two = ['x-frame-options' => 'SAMEORIGIN', 'strict-transport-security' => 'max-age=63072000'];
+stub_reset(['route_fn' => delivery_site(['php' => $php_two, 'cached' => ['content-type' => 'text/html', 'cf-cache-status' => 'HIT']])]);
+[, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => []]]);
+stub_reset();
+$s = statuses($r);
+assert_true(!isset($s['security_headers:framing']) && !isset($s['security_headers:strict-transport-security']), 'missing on the browser page for the cause delivery names → not repeated: ' . json_encode(array_keys($s)));
+assert_same(Status::YELLOW, $s['security_headers:permissions-policy'] ?? null, 'a header PHP does not send either stays its own finding');
+assert_same(Status::RED, $s['security_headers:delivery-summary'] ?? null, 'the delivery summary carries the missing ones');
+assert_true(strpos($r['findings'][array_search('security_headers:delivery-summary', array_column($r['findings'], 'id'), true)]['label'], 'missing (2): strict-transport-security, x-frame-options') !== false, 'both listed');
 
 [$d, $f] = delivery(['cached' => null]);
 assert_same(Status::HINT, $f['delivery-page']['status'] ?? null, 'no cache sign → cache not observed, Hinweis, not Grün');

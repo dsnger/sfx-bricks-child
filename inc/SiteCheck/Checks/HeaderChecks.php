@@ -404,50 +404,61 @@ final class HeaderChecks
             }
         }
         $labels = [
-            'ok'         => __('arrives', 'sfxtheme'),
             'missing'    => __('missing', 'sfxtheme'),
             'differs'    => __('differs from the uncached answer (outdated, or another rule changes it)', 'sfxtheme'),
             'still_sent' => __('sent, although the uncached answer does not send it', 'sfxtheme'),
             'conflict'   => __('conflict (sent twice)', 'sfxtheme'),
         ];
-        $red = ['missing', 'differs', 'still_sent', 'conflict'];
+        // One finding for both columns: per column the headers grouped by result, so a cause that
+        // hits every header is said once (orchestrator msg_9ad801415f33).
+        $states = [];
+        $parts = [];
         $page_red = false;
-        $file_ok = true;
-        foreach ($rows as $name => $row) {
-            $parts = [];
-            $states = [];
-            foreach (['page' => __('cached home page', 'sfxtheme'), 'file' => 'style.css'] as $col => $label) {
-                if (isset($shared[$col])) {
-                    continue;
-                }
+        $file_ok = array_filter($rows, static fn(array $r): bool => ($r['file']['result'] ?? '') !== 'ok') === [];
+        foreach (['page' => __('cached home page', 'sfxtheme'), 'file' => 'style.css'] as $col => $label) {
+            if (isset($shared[$col])) {
+                continue;
+            }
+            $groups = [];
+            foreach ($rows as $name => $row) {
                 $cell = (array) $row[$col];
                 $result = (string) $cell['result'];
-                if ($result === 'not_checked') {
-                    $states[] = $cell['reason'] === 'cache_not_observed' ? Status::HINT : Status::UNKNOWN;
-                    $parts[] = $label . ' ' . sprintf(__('not checked — %s', 'sfxtheme'), $why((string) $cell['reason']));
+                if ($result === 'ok') {
+                    $states[] = Status::GREEN;
                     continue;
                 }
-                $states[] = in_array($result, $red, true) ? Status::RED : Status::GREEN;
-                $parts[] = $label . ' ' . ($labels[$result] ?? $result);
-                $page_red = $page_red || ($col === 'page' && in_array($result, $red, true));
+                if ($result === 'not_checked') {
+                    $states[] = $cell['reason'] === 'cache_not_observed' ? Status::HINT : Status::UNKNOWN;
+                    $groups[sprintf(__('not checked — %s', 'sfxtheme'), $why((string) $cell['reason']))][] = $name;
+                    continue;
+                }
+                $red = isset($labels[$result]);
+                $states[] = $red ? Status::RED : Status::GREEN;
+                $page_red = $page_red || ($col === 'page' && $red);
+                $groups[$labels[$result] ?? $result][] = $name;
             }
-            $file_ok = $file_ok && ($row['file']['result'] ?? '') === 'ok';
-            if ($parts !== []) {
-                $findings[] = Observations::finding('security_headers', 'delivery:' . $name, Status::worst($states, Status::GREEN), $prefix . $name . ' — ' . implode('; ', $parts));
+            $text = [];
+            foreach ($groups as $what => $names) {
+                $text[] = sprintf('%1$s (%2$d): %3$s', $what, count($names), implode(', ', $names));
             }
+            $parts[] = $label . ': ' . ($text === [] ? __('all arrive', 'sfxtheme') : implode('; ', $text));
         }
+        if ($parts === []) {
+            return $findings;
+        }
+        $summary = $prefix . implode('; ', $parts) . '.';
         if ($page_red) {
             $cache = (string) ($d['page_cache'] ?? '');
-            $text = $file_ok
+            $summary .= ' ' . ($file_ok
                 ? __('The headers reach style.css but not the cached home page: the page cache answers from PHP before the theme (e.g. WP Fastest Cache "via php", often behind a proxy where its rewrite rules do not match), or a proxy/CDN keeps older answers.', 'sfxtheme')
-                : __('Possible causes: the page cache serves stored pages without these headers, or answers from PHP before the theme, or a proxy/CDN keeps older answers.', 'sfxtheme');
-            $text .= ' ' . __('Remedy: in Security Header, switch on "Also deliver headers through the .htaccess" (it covers pages the cache serves as files and all files); make the cache\'s rewrite rules work; purge proxy/CDN caches; or set the headers in the server or proxy configuration.', 'sfxtheme');
+                : __('Possible causes: the page cache serves stored pages without these headers, or answers from PHP before the theme, or a proxy/CDN keeps older answers.', 'sfxtheme'));
+            $summary .= ' ' . __('Remedy: in Security Header, switch on "Also deliver headers through the .htaccess" (it covers pages the cache serves as files and all files); make the cache\'s rewrite rules work; purge proxy/CDN caches; or set the headers in the server or proxy configuration.', 'sfxtheme');
             if ($cache !== '') {
                 /* translators: %s: name of the page cache plugin */
-                $text .= ' ' . sprintf(__('Page cache found: %s.', 'sfxtheme'), $cache);
+                $summary .= ' ' . sprintf(__('Page cache found: %s.', 'sfxtheme'), $cache);
             }
-            $findings[] = Observations::finding('security_headers', 'delivery-remedy', Status::HINT, $prefix . $text);
         }
+        $findings[] = Observations::finding('security_headers', 'delivery-summary', Status::worst($states, Status::GREEN), $summary);
 
         return $findings;
     }
@@ -469,10 +480,22 @@ final class HeaderChecks
             'referrer-policy'           => 'Referrer-Policy',
             'permissions-policy'        => 'Permissions-Policy',
         ];
+        // Headers the delivery part found missing on the cached home page: the browser's
+        // "missing" for them has that cause and is not repeated.
+        $delivered = (array) ($facts['delivery'] ?? []);
+        $same_cause = [];
+        foreach (($delivered['state'] ?? '') === 'ok' ? (array) ($delivered['rows'] ?? []) : [] as $header => $row) {
+            if (($row['page']['result'] ?? '') === 'missing') {
+                $same_cause[$header === 'x-frame-options' ? 'framing' : $header] = true;
+            }
+        }
         $findings = [];
         foreach ($names as $key => $name) {
             [$state, $detail] = array_pad((array) ($facts['lines'][$key] ?? ['missing']), 2, '');
             $detail = (string) $detail;
+            if ($state === 'missing' && isset($same_cause[$key])) {
+                continue;
+            }
             switch ($state) {
                 case 'ok':
                     $line = [Status::GREEN, $key === 'framing' ? __('set (X-Frame-Options or CSP frame-ancestors)', 'sfxtheme') : __('set', 'sfxtheme')];
