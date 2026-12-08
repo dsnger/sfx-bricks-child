@@ -76,6 +76,25 @@ final class ServerSync
         return self::state();
     }
 
+    /** Removal whatever the intent (theme switched away); never on multisite. */
+    public static function remove(string $trigger): array
+    {
+        if (is_multisite()) {
+            return self::state();
+        }
+        $r = HtaccessBlock::locked(static function () use ($trigger): array {
+            $path = self::path();
+            $read = HtaccessBlock::read($path, self::MARKER);
+
+            return $read['markers'] === 'valid' ? self::remove_locked($path, $trigger) : self::state();
+        });
+        if (($r['reason'] ?? '') === 'busy' && !isset($r['last'])) {
+            self::record(['result' => 'failed', 'reason' => 'busy', 'trigger' => $trigger]);
+        }
+
+        return self::state();
+    }
+
     /** Check now: reconcile and measure under one lock hold. */
     public static function reconcile_and_check(): array
     {

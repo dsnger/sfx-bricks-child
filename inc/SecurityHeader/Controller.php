@@ -4,9 +4,17 @@ declare(strict_types=1);
 
 namespace SFX\SecurityHeader;
 
+use SFX\HtaccessBlock;
+
 
 class Controller
 {
+    public const CRON = 'sfx_security_header_reconcile_daily';
+    public const THROTTLE = 'sfx_security_header_reconcile_throttle';
+    public const CHECK_ACTION = 'sfx_security_header_check';
+
+    private static bool $shutdown_queued = false;
+
 
     /**
      * Initialize the controller by registering all hooks
@@ -28,6 +36,110 @@ class Controller
 
         // Origin proof for the theme's own checks of the server block (D18)
         add_action('send_headers', [Origin::class, 'echo_header'], 1);
+
+        // The server block follows the settings (AC-5, AC-6)
+        add_action('updated_option', [self::class, 'note_option'], 10, 1);
+        add_action('added_option', [self::class, 'note_option'], 10, 1);
+        add_action('admin_init', [self::class, 'reconcile_in_admin']);
+        add_action(self::CRON, [self::class, 'reconcile_by_cron']);
+        add_action('switch_theme', [self::class, 'remove_on_theme_switch']);
+        add_action('admin_notices', [self::class, 'outdated_notice']);
+        add_action('admin_post_' . self::CHECK_ACTION, [self::class, 'handle_check']);
+    }
+
+    /** A module option changed: reconcile once, at the end of this request. */
+    public static function note_option($option): void
+    {
+        if (self::$shutdown_queued || !in_array($option, array_merge(Settings::OPTIONS, [ServerSync::SWITCH, 'sfx_general_options']), true)) {
+            return;
+        }
+        self::$shutdown_queued = true;
+        add_action('shutdown', [self::class, 'reconcile_at_shutdown']);
+    }
+
+    public static function reconcile_at_shutdown(): void
+    {
+        if (self::may_write()) {
+            ServerSync::reconcile('settings');
+            self::sync_cron();
+        }
+    }
+
+    /** Drift and retry: at most every 5 minutes, for administrators. */
+    public static function reconcile_in_admin(): void
+    {
+        if (!current_user_can('manage_options') || get_transient(self::THROTTLE) !== false) {
+            return;
+        }
+        set_transient(self::THROTTLE, 1, 5 * MINUTE_IN_SECONDS);
+        ServerSync::reconcile('admin');
+        self::sync_cron();
+    }
+
+    public static function reconcile_by_cron(): void
+    {
+        ServerSync::reconcile('cron');
+        self::sync_cron();
+    }
+
+    /** One attempt: after the switch the theme's code no longer runs here. */
+    public static function remove_on_theme_switch(): void
+    {
+        ServerSync::remove('theme_switch');
+        wp_clear_scheduled_hook(self::CRON);
+    }
+
+    /** Daily retry while the switch is on or a block of ours is in the file. */
+    public static function sync_cron(): void
+    {
+        $wanted = !is_multisite()
+            && (!empty(get_option(ServerSync::SWITCH, false)) || HtaccessBlock::read(ServerSync::path(), ServerSync::MARKER)['markers'] !== 'none');
+        $next = wp_next_scheduled(self::CRON);
+        if ($wanted && $next === false) {
+            wp_schedule_event(time() + DAY_IN_SECONDS, 'daily', self::CRON);
+        } elseif (!$wanted && $next !== false) {
+            wp_clear_scheduled_hook(self::CRON);
+        }
+    }
+
+    public static function outdated_notice(): void
+    {
+        if (!current_user_can('manage_options') || !\SFX\AccessControl::can_access_theme_settings()) {
+            return;
+        }
+        $why = ServerSync::outdated();
+        if ($why === null) {
+            return;
+        }
+        printf(
+            '<div class="notice notice-warning"><p>%s <a href="%s">%s</a></p></div>',
+            esc_html(sprintf(
+                /* translators: %s: why the server block could not be updated */
+                __('Server headers outdated: pages from the page cache and files still send the previous security headers — %s', 'sfxtheme'),
+                StatusPanel::reason($why)
+            )),
+            esc_url(admin_url('admin.php?page=' . AdminPage::$menu_slug)),
+            esc_html__('Open Security Header', 'sfxtheme')
+        );
+    }
+
+    /** Check now: reconcile and measure under one lock hold, then back to the page. */
+    public static function handle_check(): void
+    {
+        if (!current_user_can('manage_options') || !\SFX\AccessControl::can_access_theme_settings()) {
+            wp_die(esc_html__('You are not allowed to do this.', 'sfxtheme'), '', ['response' => 403]);
+        }
+        check_admin_referer(self::CHECK_ACTION);
+        ServerSync::reconcile_and_check();
+        self::sync_cron();
+        wp_safe_redirect(admin_url('admin.php?page=' . AdminPage::$menu_slug));
+        exit;
+    }
+
+    /** Never in a frontend request (AC-4). */
+    private static function may_write(): bool
+    {
+        return (is_admin() && current_user_can('manage_options')) || wp_doing_cron() || (defined('WP_CLI') && WP_CLI);
     }
 
     /**

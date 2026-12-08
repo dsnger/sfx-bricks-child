@@ -12,3 +12,9 @@
  */
 
 /* Only add SecurityHeader-specific styles below if needed */
+
+/* Delivery status panel (StatusPanel.php) */
+.sfx-header-delivery .sfx-status-red { color: #d63638; }
+.sfx-header-delivery .sfx-status-green { color: #00a32a; }
+.sfx-header-delivery .widefat { margin: 8px 0 16px; }
+.sfx-header-delivery .sfx-snippet { background: #f6f7f7; border: 1px solid #dcdcde; padding: 8px 12px; overflow-x: auto; white-space: pre; font-size: 12px; }

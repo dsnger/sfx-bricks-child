@@ -119,6 +119,25 @@ class AdminPage
                                     <th scope="row">&nbsp;</th>
                                     <td><hr class="sfx-hr" /></td>
                                 </tr>
+                                <?php $unavailable = StatusPanel::switch_unavailable(); ?>
+                                <tr valign="top">
+                                    <th scope="row"><?php esc_html_e( 'Pages from the page cache and files', 'sfxtheme' ); ?></th>
+                                    <td>
+                                        <label>
+                                            <input type="checkbox" name="<?php echo esc_attr( ServerSync::SWITCH ); ?>" value="1" <?php checked( 1, (int) get_option( ServerSync::SWITCH, 0 ) ); ?> <?php disabled( $unavailable !== '' ); ?> />
+                                            <?php esc_html_e( 'Also deliver headers through the .htaccess (pages from a page cache and files)', 'sfxtheme' ); ?>
+                                        </label>
+                                        <?php if ( $unavailable !== '' ) : ?>
+                                            <div class="sfx-description"><?php echo esc_html( $unavailable ); ?></div>
+                                        <?php else : ?>
+                                            <div class="sfx-description"><?php esc_html_e( 'A page cache serves stored pages as files, and images, CSS and JS are files too: those answers never pass through PHP, so they lack these headers. Switched on, the theme adds its own marked lines at the top of the .htaccess for files only; every other line stays exactly as it is. It checks the site before and after the change and undoes the change if the site stops answering. Switching off, disabling the module or switching the theme removes the lines; after a theme switch the theme cannot report a failed removal.', 'sfxtheme' ); ?></div>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                                <tr valign="top">
+                                    <th scope="row">&nbsp;</th>
+                                    <td><hr class="sfx-hr" /></td>
+                                </tr>
                                 <tr valign="top">
                                     <th scope="row"><?php esc_html_e( 'Disable HSTS Header', 'sfxtheme' ); ?></th>
                                     <td>
@@ -153,6 +172,7 @@ class AdminPage
                     </div>
                 </div>
                 <div class="sfx-col" style="width: 50%; min-height: 100vh;">
+                    <?php StatusPanel::render(); ?>
                     <div class="sfx-card">
                         <h2 class="sfx-section-title"><?php esc_html_e('Security Header Tips', 'sfxtheme'); ?></h2>
                         <ul class="sfx-tips-list">
