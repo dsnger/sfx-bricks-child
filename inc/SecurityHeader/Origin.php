@@ -20,7 +20,11 @@ final class Origin
     /** A new token, kept beside at most four other unexpired ones; never replaces another's. */
     public static function issue(): string
     {
-        $state = ServerSync::stored(); // fresh: never write back a cached state without the pause
+        try {
+            $state = ServerSync::stored(); // fresh: never write back a cached state without the pause
+        } catch (\RuntimeException $e) {
+            return bin2hex(random_bytes(8)); // not stored: never echoed, so the check fails closed
+        }
         $now = time();
         $tokens = array_filter((array) ($state['tokens'] ?? []), static fn ($expiry) => (int) $expiry > $now);
         arsort($tokens);

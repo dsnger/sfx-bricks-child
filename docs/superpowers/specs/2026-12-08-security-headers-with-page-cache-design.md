@@ -291,16 +291,25 @@ says "not checked" with the reason.
   reconciles make no attempt, and Check now only measures (it neither writes nor removes). The
   entry is written and read past the object cache (also by the origin token store), under the lock
   of D7; records of other runs (busy, measurements, the theme-switch removal) keep it; when the
-  entry cannot be read, the automatic triggers count it as set. A trigger that finds the lock held
-  writes "busy" into its own option `sfx_security_header_busy` (time, trigger), never into the
-  state, so nothing outside the lock rewrites the state or its pause (orchestrator,
-  msg_a537bdc8f78f); the panel and the outdated notice show "busy" when that note is newer than the
-  last record. The option is purged with the theme's data and not exported. Only "Try again" (`admin-post.php`
+  state cannot be read fresh, the automatic triggers count the pause as set and nothing writes the
+  state (no record, no check result, no origin token stored — the check then fails closed). A
+  trigger that finds the lock held writes "busy" into its own option `sfx_security_header_busy`
+  (time, trigger, and the time of the last record it saw), never into the state, so nothing outside
+  the lock rewrites the state or its pause (orchestrator, msg_a537bdc8f78f). The note sits beside
+  the last record and never replaces it: it counts only while no newer record exists; the safety
+  states ("written, not checked", the pause, the undo evidence) are always read from the record,
+  and "busy" only replaces the plain reason of the outdated notice and adds a line under Last
+  sync. The option is purged with the theme's data and not exported.
+  The record's reason and the pause carry the same failure category: `site_failed` (a 5xx after
+  the change), `check_failed` (a failed check without one) or `rollback_failed`; Last sync names
+  it and what was seen after undoing. Only "Try again" (`admin-post.php`
   action with `manage_options`, `AccessControl::can_access_theme_settings()` and nonce, like Check
   now) or a change to one of the module's options (the settings trigger) clears it, inside the
   lock, right before its own attempt — which pauses again if the site fails again. When the block
   that failed is still in place (undoing failed) and equals what is wanted, that attempt checks the
-  site: healthy → "current"; still failing → the theme's block comes out and the pause stays.
+  site: healthy → "current"; still failing → the theme's block comes out by the checked removal of
+  D22 (a removal that breaks a site that answered before is put back), what was seen after it is
+  recorded, and the pause stays with the category the check found.
   Turning the switch off or disabling the module is such a settings change; saving General Theme
   Options with only another module's switch changed is not; purge deletes the state with it; a
   theme switch keeps it, so after switching back the red notice is still there. The outdated notice

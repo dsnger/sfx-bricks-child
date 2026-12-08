@@ -42,21 +42,32 @@ final class ServerSync
         return (array) get_option(self::STATE, []);
     }
 
-    /** The last run's record, or "busy" when a trigger found the lock held after it (orchestrator, msg_a537bdc8f78f). */
-    public static function last(): array
+    /**
+     * A trigger that found the lock held after the last record, or null (orchestrator, msg_a537bdc8f78f).
+     * It sits beside the last record and never replaces it: a later record makes it stale.
+     */
+    public static function busy(): ?array
     {
-        $last = (array) (self::state()['last'] ?? []);
         $busy = get_option(self::BUSY, null);
-        if (is_array($busy) && (int) ($busy['time'] ?? 0) >= (int) ($last['time'] ?? 0)) {
-            return ['result' => 'failed', 'reason' => 'busy', 'trigger' => (string) ($busy['trigger'] ?? ''), 'time' => (int) $busy['time'], 'since' => (int) $busy['time']];
-        }
+        $last = (array) (self::state()['last'] ?? []);
 
-        return $last;
+        return is_array($busy) && ($busy['after'] ?? null) === ($last['time'] ?? null) ? $busy : null;
     }
 
     private static function note_busy(string $trigger): void
     {
-        update_option(self::BUSY, ['time' => time(), 'trigger' => $trigger], false);
+        try {
+            $after = ((array) (self::stored()['last'] ?? []))['time'] ?? null;
+        } catch (\RuntimeException $e) {
+            return;
+        }
+        update_option(self::BUSY, ['time' => time(), 'trigger' => $trigger, 'after' => $after], false);
+    }
+
+    /** What a failed check after a change saw: a server error, or a check that failed without one. */
+    private static function failure(array $probe): string
+    {
+        return (int) ($probe['page']['status'] ?? 0) >= 500 || (int) ($probe['file']['status'] ?? 0) >= 500 ? 'site_failed' : 'check_failed';
     }
 
     /** The headers the block should carry, lower-case names, empty values dropped. */
@@ -142,10 +153,11 @@ final class ServerSync
     public static function outdated(): ?string
     {
         $state = self::state();
-        $last = self::last();
+        $last = (array) ($state['last'] ?? []);
         if (($last['result'] ?? '') === 'write_started') {
             return 'not_checked';
         }
+        $why_last = self::busy() !== null ? 'busy' : (string) ($last['reason'] ?? '');
         $pause = (array) ($state['paused'] ?? []);
         if ($pause !== []) {
             $why = (string) ($pause['reason'] ?? '');
@@ -159,7 +171,7 @@ final class ServerSync
         $general = (array) get_option('sfx_general_options', []);
         $intent = !empty($general['enable_security_header']) && !empty(get_option(self::SWITCH, false));
         if (!$intent) {
-            return $block['block'] !== null ? (string) (($last['reason'] ?? '') ?: 'pending_removal') : null;
+            return $block['block'] !== null ? ($why_last ?: 'pending_removal') : null;
         }
         if (is_multisite() || !in_array(self::server(), ['apache', 'litespeed'], true)) {
             return null; // nothing to sync here: the page shows the snippet
@@ -169,7 +181,7 @@ final class ServerSync
             return 'values';
         }
 
-        return $block['block'] === $wanted['lines'] ? null : (string) (($last['reason'] ?? '') ?: 'missing');
+        return $block['block'] === $wanted['lines'] ? null : ($why_last ?: 'missing');
     }
 
     private static function reconcile_locked(string $trigger): array
@@ -221,11 +233,15 @@ final class ServerSync
             if ($now['ok']) {
                 return self::record(['result' => 'current', 'reason' => '', 'hash' => $hash, 'url' => $url, 'trigger' => $trigger]);
             }
-            $out = HtaccessBlock::remove($path, self::MARKER, !empty(self::state()['created_file']));
-            $reason = $out['ok'] ? 'site_failed' : 'rollback_failed';
+            // The checked removal of D22: a removal that breaks a site answering before is put back.
+            $out = HtaccessBlock::remove_checked($path, self::MARKER, [$url, get_stylesheet_uri()], !empty(self::state()['created_file']));
+            $reason = $out['ok'] ? self::failure($now) : 'rollback_failed';
+            $after = !$out['ok'] ? 'removing the block failed (' . $out['reason'] . ')'
+                : (!empty($out['rolled_back']) ? 'removing the block broke the site, so it was put back'
+                : (!empty($out['checked']) ? 'the site answers without the block' : 'not checked: the site did not answer before'));
             self::set('paused', ['time' => time(), 'reason' => $reason]);
 
-            return self::record(['result' => 'rolled_back', 'reason' => $reason, 'seen' => $now['seen'], 'url' => $url, 'trigger' => $trigger]);
+            return self::record(['result' => 'rolled_back', 'reason' => $reason, 'seen' => $now['seen'], 'seen_after_rollback' => $after, 'url' => $url, 'trigger' => $trigger]);
         }
         if ($read['block'] === $wanted['lines']) {
             $last = (array) (self::state()['last'] ?? []);
@@ -268,12 +284,12 @@ final class ServerSync
                 ? HtaccessBlock::put($path, self::MARKER, $previous)
                 : HtaccessBlock::remove($path, self::MARKER, $w['created']);
             $again = self::probe($url);
-            $server_error = (int) $after['page']['status'] >= 500 || (int) $after['file']['status'] >= 500;
-            self::set('paused', ['time' => time(), 'reason' => !$back['ok'] ? 'rollback_failed' : ($server_error ? 'site_failed' : 'check_failed')]);
+            $reason = $back['ok'] ? self::failure($after) : 'rollback_failed';
+            self::set('paused', ['time' => time(), 'reason' => $reason]);
 
             return self::record([
                 'result'  => 'rolled_back',
-                'reason'  => $back['ok'] ? 'site_failed' : 'rollback_failed',
+                'reason'  => $reason,
                 'seen'    => $after['seen'],
                 'seen_after_rollback' => $again['seen'],
                 'url'     => $url,
@@ -367,19 +383,20 @@ final class ServerSync
     }
 
     /** The state read past the object cache, so a write keeps entries another process stored (the pause). */
+    /** @throws \RuntimeException when the row cannot be read: no write may then replace the state. */
     public static function stored(): array
     {
-        try {
-            return (array) (HtaccessBlock::fresh_option(self::STATE) ?? []);
-        } catch (\RuntimeException $e) {
-            return self::state();
-        }
+        return (array) (HtaccessBlock::fresh_option(self::STATE) ?? []);
     }
 
     /** Stores the outcome of a run; the same failure again keeps its first time. */
     private static function record(array $result): array
     {
-        $state = self::stored();
+        try {
+            $state = self::stored();
+        } catch (\RuntimeException $e) {
+            return self::state(); // fail closed: never write a possibly stale copy over the pause
+        }
         $last = (array) ($state['last'] ?? []);
         $now = time();
         $same = ($last['result'] ?? null) === $result['result'] && ($last['reason'] ?? null) === $result['reason'];
@@ -399,7 +416,11 @@ final class ServerSync
 
     private static function set(string $key, $value): array
     {
-        $state = self::stored();
+        try {
+            $state = self::stored();
+        } catch (\RuntimeException $e) {
+            return self::state();
+        }
         if ($value === null) {
             unset($state[$key]);
         } else {

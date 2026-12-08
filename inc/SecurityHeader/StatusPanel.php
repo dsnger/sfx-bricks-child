@@ -47,11 +47,12 @@ final class StatusPanel
             'restore_failed'     => __('writing the .htaccess failed and writing its previous content back failed too: restore the .htaccess from a backup now', 'sfxtheme'),
             'short_write'        => __('writing the .htaccess failed; its previous content was written back', 'sfxtheme'),
             'site_failed'        => __('the site stopped answering after the change, so it was undone', 'sfxtheme'),
-            'rollback_failed'    => __('the site stopped answering after the change and undoing it failed', 'sfxtheme'),
+            'check_failed'       => __('the theme\'s check of the site failed after the change, so it was undone', 'sfxtheme'),
+            'rollback_failed'    => __('the check after the change failed and undoing it failed', 'sfxtheme'),
             'not_checked'        => __('not checked — run Check now', 'sfxtheme'),
             'paused'             => __('paused — the server does not accept the lines: after the last change the site stopped answering, so it was undone. The theme tries again only when you press Try again or change a setting', 'sfxtheme'),
             'paused_check_failed' => __('paused — after the last change the theme\'s check of the site failed (see the last reconcile), so it was undone. The theme tries again only when you press Try again or change a setting', 'sfxtheme'),
-            'paused_rollback_failed' => __('paused — after the last change the site stopped answering, and undoing it failed: check the .htaccess now. The theme tries again only when you press Try again or change a setting', 'sfxtheme'),
+            'paused_rollback_failed' => __('paused — after the last change the check of the site failed, and undoing it failed: check the .htaccess now. The theme tries again only when you press Try again or change a setting', 'sfxtheme'),
             'pending_removal'    => __('the theme\'s lines are still in the .htaccess although they are switched off', 'sfxtheme'),
             'missing'            => __('the theme\'s lines are not in the .htaccess yet', 'sfxtheme'),
             'origin'             => __('the answers did not come from this site\'s PHP (a CDN or proxy answered)', 'sfxtheme'),
@@ -80,7 +81,7 @@ final class StatusPanel
         $server = ServerSync::server();
         $read = HtaccessBlock::read($path, ServerSync::MARKER);
         $state = ServerSync::state();
-        $last = ServerSync::last();
+        $last = (array) ($state['last'] ?? []);
         $check = isset($state['check']) ? (array) $state['check'] : null;
         $switch = !empty(get_option(ServerSync::SWITCH, false));
         $unavailable = self::switch_unavailable();
@@ -201,7 +202,18 @@ final class StatusPanel
         if (($last['seen'] ?? '') !== '') {
             $text .= ' (' . sprintf(__('seen: %s', 'sfxtheme'), (string) $last['seen']) . ')';
         }
+        if (($last['seen_after_rollback'] ?? '') !== '') {
+            $text .= ' (' . sprintf(__('after undoing: %s', 'sfxtheme'), (string) $last['seen_after_rollback']) . ')';
+        }
         echo esc_html($text);
+        $busy = ServerSync::busy();
+        if ($busy !== null) {
+            echo '<br>' . esc_html(sprintf(
+                /* translators: %s: date and time */
+                __('Then, %s: the .htaccess was being changed at that moment; it is retried automatically', 'sfxtheme'),
+                wp_date('Y-m-d H:i', (int) ($busy['time'] ?? 0))
+            ));
+        }
         if (($last['reason'] ?? '') === 'rollback_failed') {
             echo '<br><span class="sfx-status-red">' . esc_html(sprintf(
                 /* translators: %s: path of the .htaccess */

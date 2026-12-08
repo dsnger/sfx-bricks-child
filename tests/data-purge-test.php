@@ -411,13 +411,13 @@ assert_true(in_array('sfx_security_header_busy', DataPurge::option_names(), true
 
 test_reset();
 $path = purge_site_with_block();
-$GLOBALS['test_options'] = ['sfx_security_header_htaccess' => '1', $state_option => ['url' => 'https://site.test/de/']];
+$GLOBALS['test_options'] = ['sfx_security_header_htaccess' => '1', $state_option => ['url' => 'https://site.test/de/'], 'sfx_security_header_busy' => ['time' => 1, 'trigger' => 'admin']];
 $GLOBALS['test_transients_deleted'] = [];
 $report = DataPurge::run();
 assert_same($wordpress_block, file_get_contents($path), 'Case 11c: the block is removed, the other bytes stay');
 assert_same(false, $report['htaccess_busy'], 'Case 11d: not busy');
 assert_same('', $report['htaccess_failed'], 'Case 11e: not failed');
-assert_same([], array_keys($GLOBALS['test_options']), 'Case 11f: switch and state deleted after the removal');
+assert_same([], array_keys($GLOBALS['test_options']), 'Case 11f: switch, state and busy note deleted after the removal');
 assert_same($cron_hooks, array_values(array_intersect($GLOBALS['test_cleared_hooks'], $cron_hooks)), 'Case 11g: both cron events cleared');
 assert_same(['sfx_security_header_reconcile_throttle'], $GLOBALS['test_transients_deleted'], 'Case 11h: the throttle transient is deleted by name, nothing else through that API');
 

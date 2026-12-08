@@ -11311,8 +11311,8 @@ msgstr "das Schreiben der .htaccess ist fehlgeschlagen; ihr vorheriger Inhalt wu
 msgid "the site stopped answering after the change, so it was undone"
 msgstr "die Website hat nach der Änderung nicht mehr geantwortet, daher wurde sie rückgängig gemacht"
 
-msgid "the site stopped answering after the change and undoing it failed"
-msgstr "die Website hat nach der Änderung nicht mehr geantwortet, und das Rückgängigmachen ist fehlgeschlagen"
+msgid "the check after the change failed and undoing it failed"
+msgstr "die Prüfung nach der Änderung ist fehlgeschlagen, und das Rückgängigmachen ebenfalls"
 
 msgid "not checked — run Check now"
 msgstr "nicht geprüft – starte „Jetzt prüfen“"
@@ -11536,11 +11536,20 @@ msgstr "das Schreiben der .htaccess ist fehlgeschlagen und das Zurückschreiben 
 msgid "writing the file failed and writing its previous content back failed too: restore it from a backup now"
 msgstr "das Schreiben der Datei ist fehlgeschlagen und das Zurückschreiben ihres vorherigen Inhalts ebenfalls: Stelle sie jetzt aus einer Sicherung wieder her"
 
-msgid "paused — after the last change the site stopped answering, and undoing it failed: check the .htaccess now. The theme tries again only when you press Try again or change a setting"
-msgstr "angehalten – nach der letzten Änderung hat die Website nicht mehr geantwortet, und das Rückgängigmachen ist fehlgeschlagen: Prüfe jetzt die .htaccess. Das Theme versucht es erst wieder, wenn du „Erneut versuchen“ drückst oder eine Einstellung änderst"
+msgid "paused — after the last change the check of the site failed, and undoing it failed: check the .htaccess now. The theme tries again only when you press Try again or change a setting"
+msgstr "angehalten – nach der letzten Änderung ist die Prüfung der Website fehlgeschlagen, und das Rückgängigmachen ebenfalls: Prüfe jetzt die .htaccess. Das Theme versucht es erst wieder, wenn du „Erneut versuchen“ drückst oder eine Einstellung änderst"
 
 msgid "the site stopped answering without them, and putting them back failed: check the .htaccess now"
 msgstr "die Website hat ohne sie nicht mehr geantwortet, und das Zurücklegen ist fehlgeschlagen: Prüfe jetzt die .htaccess"
 
 msgid "paused — after the last change the theme's check of the site failed (see the last reconcile), so it was undone. The theme tries again only when you press Try again or change a setting"
 msgstr "angehalten – nach der letzten Änderung ist die Prüfung der Website durch das Theme fehlgeschlagen (siehe letzter Abgleich), deshalb wurde sie rückgängig gemacht. Das Theme versucht es erst wieder, wenn du „Erneut versuchen“ drückst oder eine Einstellung änderst"
+
+msgid "the theme's check of the site failed after the change, so it was undone"
+msgstr "die Prüfung der Website durch das Theme ist nach der Änderung fehlgeschlagen, deshalb wurde sie rückgängig gemacht"
+
+msgid "after undoing: %s"
+msgstr "nach dem Rückgängigmachen: %s"
+
+msgid "Then, %s: the .htaccess was being changed at that moment; it is retried automatically"
+msgstr "Danach, %s: die .htaccess wurde gerade geändert; es wird automatisch erneut versucht"

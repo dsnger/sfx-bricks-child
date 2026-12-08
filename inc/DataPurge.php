@@ -339,11 +339,12 @@ class DataPurge
             }
         }
         $deleted = delete_option(self::SECURITY_HEADER_STATE);
+        $busy_deleted = delete_option(self::SECURITY_HEADER_BUSY);
         foreach (self::SECURITY_HEADER_CRON as $hook) {
             wp_clear_scheduled_hook($hook);
         }
 
-        return ['present' => $present, 'ok' => true, 'reason' => '', 'state_deleted' => $deleted];
+        return ['present' => $present, 'ok' => true, 'reason' => '', 'state_deleted' => $deleted, 'busy_deleted' => $busy_deleted];
     }
 
     /**
@@ -460,7 +461,7 @@ class DataPurge
         // Before the options: the switch going first must not hide a block still in the file.
         $htaccess = self::remove_security_header_block();
 
-        $options = $site_check['options'] + (!empty($htaccess['state_deleted']) ? 1 : 0);
+        $options = $site_check['options'] + (!empty($htaccess['state_deleted']) ? 1 : 0) + (!empty($htaccess['busy_deleted']) ? 1 : 0);
 
         foreach (self::OPTION_NAMES as $option) {
             if (delete_option($option)) {

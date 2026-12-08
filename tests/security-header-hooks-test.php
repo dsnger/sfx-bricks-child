@@ -131,7 +131,7 @@ admin_user();
 $release = hold_lock_elsewhere();
 check(stops([Controller::class, 'handle_check']) === 'redirect', 'busy Check now still redirects back');
 $release();
-check(ServerSync::last()['reason'] === 'busy' && file_get_contents($htaccess) === $drifted, 'second process holds the lock → busy, nothing written');
+check(ServerSync::busy() !== null && ServerSync::outdated() === 'busy' && file_get_contents($htaccess) === $drifted, 'second process holds the lock → busy, nothing written');
 
 check(stops([Controller::class, 'handle_check']) === 'redirect', 'authorised Check now redirects back');
 $state = $GLOBALS['opts'][ServerSync::STATE];
@@ -175,7 +175,7 @@ ServerSync::reconcile('admin');
 ServerSync::reconcile_and_check();
 ServerSync::remove('theme_switch');
 $release();
-check($GLOBALS['opts'][ServerSync::STATE] === $before_busy && ServerSync::last()['reason'] === 'busy', 'busy goes to its own option: the state is not written at all');
+check($GLOBALS['opts'][ServerSync::STATE] === $before_busy && ServerSync::busy() !== null, 'busy goes to its own option: the state is not written at all');
 check(ServerSync::paused(), 'a busy lock (reconcile, Check now, theme switch) does not end the pause');
 ServerSync::reconcile_and_check();
 check(ServerSync::paused() && !has_block() && isset(ServerSync::state()['check']['time']), 'Check now while paused measures, writes nothing');

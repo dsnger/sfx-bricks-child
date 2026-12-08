@@ -145,7 +145,9 @@ HtaccessBlock::$writer = null;
 check(ServerSync::paused() && ServerSync::outdated() === 'paused_rollback_failed', 'failed undo after a write → paused, reason says the undo failed');
 // Try again with the failed block still in place checks the site again; still failing → the block goes, paused again.
 $stuck = file_get_contents($htaccess);
-check(ServerSync::reconcile('retry')['last']['result'] === 'rolled_back' && ServerSync::paused() && file_get_contents($htaccess) === $foreign, 'Try again on a still failing site: checked, block taken out, paused again');
+$state = ServerSync::reconcile('retry');
+check($state['last']['result'] === 'rolled_back' && ServerSync::paused() && file_get_contents($htaccess) === $foreign, 'Try again on a still failing site: checked, block taken out, paused again');
+check(($state['last']['seen_after_rollback'] ?? null) !== null && ($state['paused']['reason'] ?? '') === 'site_failed', 'the removal is checked after, and a 500 is named a server error');
 file_put_contents($htaccess, $stuck);
 $GLOBALS['site'] = site();
 check(ServerSync::reconcile('retry')['last']['result'] === 'current' && !ServerSync::paused() && ServerSync::outdated() === null, 'Try again on a recovered site: checked, block current');
@@ -155,6 +157,23 @@ enable();
 $GLOBALS['site'] = site(['cdn_with_block' => true]);
 ServerSync::reconcile('admin');
 check(ServerSync::paused() && ServerSync::outdated() === 'paused_check_failed', 'proof missing after the write → paused, check_failed: ' . json_encode(ServerSync::state()['last']));
+check(ServerSync::state()['last']['reason'] === 'check_failed', 'the last record says check_failed too, not site_failed');
+// Fail closed: with the state unreadable, Check now while paused writes nothing into the state.
+$paused_state = $GLOBALS['opts'][ServerSync::STATE];
+$GLOBALS['wpdb']->fail = true;
+ServerSync::reconcile_and_check();
+$GLOBALS['wpdb']->fail = false;
+check($GLOBALS['opts'][ServerSync::STATE] === $paused_state, 'state unreadable → no state write (the pause cannot be lost to a stale copy)');
+// An unchecked write stays "not checked" even when a busy note comes after it.
+$state = ServerSync::state();
+$state['last']['result'] = 'write_started';
+$state['last']['time'] = 100;
+unset($state['paused']);
+$GLOBALS['opts'][ServerSync::STATE] = $state;
+$GLOBALS['opts'][ServerSync::BUSY] = ['time' => 200, 'trigger' => 'admin'];
+check(ServerSync::outdated() === 'not_checked', 'a later busy note does not hide an unchecked write');
+unset($GLOBALS['opts'][ServerSync::BUSY]);
+$GLOBALS['opts'][ServerSync::STATE] = $paused_state;
 $GLOBALS['site'] = site();
 file_put_contents($htaccess, $foreign);
 ServerSync::reconcile('cron');
@@ -236,10 +255,11 @@ reset_state($foreign);
 enable();
 ServerSync::reconcile('test');
 $with_block = file_get_contents($htaccess);
+$kept = $GLOBALS['opts'][ServerSync::STATE];
 $GLOBALS['wpdb']->fail = true;
-$state = ServerSync::reconcile('test');
+ServerSync::reconcile('test');
 $GLOBALS['wpdb']->fail = false;
-check($state['last']['reason'] === 'intent_unreadable' && file_get_contents($htaccess) === $with_block, 'failed intent read → nothing touched');
+check($GLOBALS['opts'][ServerSync::STATE] === $kept && file_get_contents($htaccess) === $with_block, 'failed reads → nothing touched, not even the state (fail closed)');
 
 // switch off with a read-only file → outdated
 enable(true, false);
