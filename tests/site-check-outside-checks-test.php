@@ -413,7 +413,7 @@ function delivery_site(array $o = []): callable
             return !empty($o['catch_all']) ? ['status' => 200, 'headers' => $php, 'body' => '<html>page</html>'] : ['status' => 404, 'body' => 'Not found'];
         }
         if (substr($p['path'] ?? '', -10) === '/style.css') {
-            return ['status' => 200, 'headers' => array_diff_key($php, ['content-type' => 1]) + ['content-type' => 'text/css'], 'body' => 'body{}'];
+            return ['status' => 200, 'headers' => $o['css'] ?? (array_diff_key($php, ['content-type' => 1]) + ['content-type' => 'text/css']), 'body' => 'body{}'];
         }
         if (strpos($p['query'] ?? '', 'sfxcb=') !== false) {
             return $o['busted'] ?? ['status' => 200, 'headers' => $php, 'body' => '<html>php</html>'];
@@ -1004,6 +1004,9 @@ assert_same(Status::RED, $f['delivery-summary']['status'], 'missing on the cache
 assert_true(strpos($f['delivery-summary']['label'], 'cached home page: missing (1): x-frame-options; style.css: all arrive') !== false, 'the summary lists what is missing where: ' . $f['delivery-summary']['label']);
 assert_true(strpos($f['delivery-summary']['label'], 'Also deliver headers through the .htaccess') !== false, 'the remedy names the switch');
 assert_true(strpos($f['delivery-summary']['label'], 'answers from PHP before the theme') !== false, 'style.css fine, page not → the via-php cause text');
+
+[$d, $f] = delivery(['css' => ['content-type' => 'text/css']]);
+assert_true(strpos($f['delivery-summary']['label'] ?? '', 'style.css lacks headers') !== false, 'page fine, style.css short → its own cause and remedy: ' . ($f['delivery-summary']['label'] ?? ''));
 
 [$d, $f] = delivery(['cached' => ['content-type' => 'text/html', 'cf-cache-status' => 'HIT', 'x-frame-options' => 'DENY']]);
 assert_same(Status::RED, $f['delivery-summary']['status'] ?? null, 'another value on the cached page → Rot (differs)');

@@ -482,6 +482,16 @@ class AdminPage
         )) . '</p><pre>' . esc_html(Controller::htaccess_lines()) . '</pre>',
         ['type' => 'warning', 'dismissible' => true, 'paragraph_wrap' => false]
       );
+    } elseif (isset($_GET['sfx-purged']) && in_array(sanitize_key(wp_unslash($_GET['sfx-htaccess-failed'] ?? '')), ['rollback_failed', 'restore_failed'], true)) {
+      // The block is gone, but putting it back or the old bytes failed: the file needs a look, there are no lines to list.
+      wp_admin_notice(
+        esc_html(sprintf(
+          /* translators: %s: reason */
+          __('The theme\'s .htaccess block was removed, but: %s.', 'sfxtheme'),
+          Controller::htaccess_reason(sanitize_key(wp_unslash($_GET['sfx-htaccess-failed'])))
+        )),
+        ['type' => 'error', 'dismissible' => true]
+      );
     }
     ?>
     <div class="sfx-danger-zone">

@@ -373,6 +373,7 @@ final class HeaderChecks
             'soft_404'           => __('every address answers with a page, so the answer proves nothing', 'sfxtheme'),
             'cache_not_observed' => __('cache not observed: the page answer showed no sign of a page cache', 'sfxtheme'),
             'cut'                => __('too long to read completely; not judged', 'sfxtheme'),
+            'repeated'           => __('the uncached answer sends it twice, so there is nothing to compare', 'sfxtheme'),
         ];
         $why = static fn(string $code): string => $reasons[$code] ?? $code;
         $prefix = __('Delivery (server-side)', 'sfxtheme') . ': ';
@@ -414,6 +415,7 @@ final class HeaderChecks
         // hits every header is said once (orchestrator msg_9ad801415f33).
         $parts = [];
         $page_red = false;
+        $file_red = false;
         $file_ok = array_filter($rows, static fn(array $r): bool => ($r['file']['result'] ?? '') !== 'ok') === [];
         foreach (['page' => __('cached home page', 'sfxtheme'), 'file' => 'style.css'] as $col => $label) {
             if (isset($shared[$col])) {
@@ -436,6 +438,7 @@ final class HeaderChecks
                 $red = isset($labels[$result]);
                 $states[] = $red ? Status::RED : Status::GREEN;
                 $page_red = $page_red || ($col === 'page' && $red);
+                $file_red = $file_red || ($col === 'file' && $red);
                 $groups[$labels[$result] ?? $result][] = $name;
             }
             $text = [];
@@ -448,8 +451,15 @@ final class HeaderChecks
             return $findings;
         }
         $summary = $prefix . implode('; ', $parts) . '.';
+        $cache = (string) ($d['page_cache'] ?? '');
+        if (!$page_red && $file_red) {
+            $summary .= ' ' . __('style.css lacks headers the uncached page sends: the server does not add them to files. Remedy: in Security Header, switch on "Also deliver headers through the .htaccess" (it covers all files); with it on, check that mod_headers is active and that no other rule removes them.', 'sfxtheme');
+            if ($cache !== '') {
+                /* translators: %s: name of the page cache plugin */
+                $summary .= ' ' . sprintf(__('Page cache found: %s.', 'sfxtheme'), $cache);
+            }
+        }
         if ($page_red) {
-            $cache = (string) ($d['page_cache'] ?? '');
             $summary .= ' ' . ($file_ok
                 ? __('The headers reach style.css but not the cached home page: the page cache answers from PHP before the theme (e.g. WP Fastest Cache "via php", often behind a proxy where its rewrite rules do not match), or a proxy/CDN keeps older answers.', 'sfxtheme')
                 : __('Possible causes: the page cache serves stored pages without these headers, or answers from PHP before the theme, or a proxy/CDN keeps older answers.', 'sfxtheme'));

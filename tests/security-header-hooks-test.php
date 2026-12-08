@@ -162,6 +162,7 @@ ob_start();
 Controller::outdated_notice();
 $out = ob_get_clean();
 check(strpos($out, 'notice-error') !== false && strpos($out, Controller::RETRY_ACTION) !== false && strpos($out, 'Try again') !== false, 'paused → red notice with Try again: ' . $out);
+check(strpos($out, 'Open Security Header') !== false, 'the paused notice links to the module page');
 $GLOBALS['site'] = site();
 $GLOBALS['user']['caps'] = [];
 check(stops([Controller::class, 'handle_retry']) === 'die', 'Try again without manage_options → refused');

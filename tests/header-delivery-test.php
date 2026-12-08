@@ -59,6 +59,10 @@ foreach ($expected as $n => $v) {
 }
 check(row($out, 'permissions-policy', 'page') === 'ok', 'expected absent and absent → ok');
 
+// ---------------------------------------------------------------- a reference that sends a header twice proves nothing
+$out = D::classify($expected, resp(['content-security-policy' => ["default-src 'self'", 'frame-ancestors none']] + $expected), resp($expected + $hit), $css($expected), $refused);
+check(row($out, 'content-security-policy', 'page') === 'not_checked' && reason($out, 'content-security-policy', 'page') === 'repeated', 'repeated in the reference → not checked, never ok');
+
 // ---------------------------------------------------------------- table rows
 $out = D::classify($expected, $ref, resp(['x-frame-options' => 'SAMEORIGIN'] + $hit), $css([]), $refused);
 check(row($out, 'x-content-type-options', 'page') === 'missing', 'missing on cached page');

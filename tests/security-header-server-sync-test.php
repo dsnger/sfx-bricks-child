@@ -85,7 +85,7 @@ reset_state($foreign);
 enable();
 $GLOBALS['site'] = site(['catch_all_css' => true]);
 $state = ServerSync::reconcile('test');
-check($state['last']['reason'] === 'cannot_check' && strpos($state['last']['seen'], 'not_css') !== false, 'html answer for style.css → refused');
+check($state['last']['reason'] === 'cannot_check' && strpos($state['last']['seen'], 'style.css did not answer with a stylesheet') !== false, 'html answer for style.css → refused, reason in words');
 
 // ---------------------------------------------------------------- rollback keeps a foreign change made meanwhile
 reset_state($foreign);
@@ -192,6 +192,39 @@ $state = ServerSync::state();
 $state['last']['result'] = 'write_started';
 $GLOBALS['opts'][ServerSync::STATE] = $state;
 check(ServerSync::reconcile('admin')['last']['result'] === 'write_started' && ServerSync::outdated() === 'not_checked', 'written but never checked stays "not checked"');
+// Settings changed while the site was being checked: publish what is wanted now, or nothing.
+reset_state($foreign);
+enable();
+$flipped = false;
+$GLOBALS['site'] = site(['hook' => static function (string $url) use (&$flipped): void {
+    if (!$flipped && strpos($url, 'sfx-hc=') !== false) {
+        $flipped = true;
+        enable(true, false); // switched off by another request during the baseline
+    }
+}]);
+ServerSync::reconcile('settings');
+check(file_get_contents($htaccess) === $foreign, 'switched off during the baseline → nothing published');
+reset_state($foreign);
+enable();
+$changed = false;
+$GLOBALS['site'] = site(['hook' => static function (string $url) use (&$changed): void {
+    if (!$changed && strpos($url, 'sfx-hc=') !== false) {
+        $changed = true;
+        $GLOBALS['opts']['sfx_csp'] = "default-src 'self'";
+    }
+}]);
+ServerSync::reconcile('settings');
+check(strpos(file_get_contents($htaccess), "default-src 'self'") !== false, 'CSP changed during the baseline → the new value is published');
+unset($GLOBALS['opts']['sfx_csp']);
+// A published but unchecked write is completed by a successful Check now.
+reset_state($foreign);
+enable();
+$GLOBALS['site'] = site();
+ServerSync::reconcile('settings');
+$state = ServerSync::state();
+$state['last']['result'] = 'write_started';
+$GLOBALS['opts'][ServerSync::STATE] = $state;
+check(ServerSync::reconcile_and_check()['last']['result'] === 'written' && ServerSync::outdated() === null, 'unchecked write + successful Check now → written');
 // A failure without an outage keeps the automatic retry.
 reset_state($foreign);
 enable();
@@ -277,6 +310,9 @@ check(ServerSync::outdated() === 'missing', 'switch on, block missing → outdat
 $GLOBALS['multisite'] = true;
 $state = ServerSync::reconcile('test');
 check($state['last']['reason'] === 'multisite' && file_get_contents($htaccess) === $foreign, 'multisite → nothing written');
+file_put_contents($htaccess, "# BEGIN SFX Security Headers\nHeader set X-Old 1\n# END SFX Security Headers\n" . $foreign);
+check(ServerSync::outdated() === 'multisite', 'multisite with a block left from before → shown, to be removed by hand');
+file_put_contents($htaccess, $foreign);
 $GLOBALS['multisite'] = false;
 $GLOBALS['is_apache'] = false;
 $GLOBALS['is_nginx'] = true;

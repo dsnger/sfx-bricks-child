@@ -68,6 +68,8 @@ final class StatusPanel
             'status'             => __('the answer was not successful', 'sfxtheme'),
             'challenge'          => __('a bot challenge answered', 'sfxtheme'),
             'empty'              => __('the answer was empty', 'sfxtheme'),
+            'repeated'           => __('the uncached answer sends it twice, so there is nothing to compare', 'sfxtheme'),
+            'settings_changed'   => __('the settings changed twice while the theme was checking the site; it is retried automatically', 'sfxtheme'),
             'not_css'            => __('style.css did not answer with a stylesheet', 'sfxtheme'),
             'cut'                => __('the value was too long to compare', 'sfxtheme'),
         ];
@@ -223,6 +225,23 @@ final class StatusPanel
         }
         if (!empty($last['server_may_not_apply'])) {
             echo '<br>' . esc_html__('None of the headers arrived on style.css: the server may not apply the lines (mod_headers missing, or LiteSpeed).', 'sfxtheme');
+        } else {
+            // A partial result of the after-write check is shown too, not only "none arrived".
+            $labels = self::result_labels();
+            $bad = [];
+            foreach ((array) ($last['file'] ?? []) as $name => $cell) {
+                $result = (string) ($cell['result'] ?? '');
+                if ($result !== '' && $result !== 'ok') {
+                    $bad[] = ($labels[$result] ?? $result) . ': ' . $name;
+                }
+            }
+            if ($bad !== []) {
+                echo '<br><span class="sfx-status-red">' . esc_html(sprintf(
+                    /* translators: %s: list of headers with their result */
+                    __('After the write, on style.css: %s', 'sfxtheme'),
+                    implode('; ', $bad)
+                )) . '</span>';
+            }
         }
         if (in_array($last['result'] ?? '', ['written', 'removed'], true)) {
             echo '<br>' . esc_html__('Purge your page cache and CDN so stored pages pick up the new headers.', 'sfxtheme');
@@ -269,13 +288,7 @@ final class StatusPanel
 
             return;
         }
-        $labels = [
-            'ok'          => __('arrives', 'sfxtheme'),
-            'missing'     => __('missing', 'sfxtheme'),
-            'differs'     => __('differs (outdated, or another rule changes it)', 'sfxtheme'),
-            'still_sent'  => __('still sent although switched off', 'sfxtheme'),
-            'conflict'    => __('conflict (sent twice)', 'sfxtheme'),
-        ];
+        $labels = self::result_labels();
         $expected = ServerSync::expected();
         $red_page = false;
         $file_ok = true;
@@ -302,7 +315,15 @@ final class StatusPanel
             echo '</tr>';
         }
         echo '</tbody></table>';
+        if (!$red_page && $file_ok) {
+            return;
+        }
         if (!$red_page) {
+            // Only the file is short: the cache is not the cause.
+            echo '<p class="sfx-status-red">' . esc_html(!$switch
+                ? __('Switch on "Also deliver headers through the .htaccess": it covers all files.', 'sfxtheme')
+                : __('The theme\'s lines do not take effect on files here: check that mod_headers is active (on LiteSpeed ask your host) and that no other rule removes them.', 'sfxtheme')) . '</p>';
+
             return;
         }
         $cause = __('The page cache answers from PHP before the theme (e.g. WP Fastest Cache "via php", often behind a proxy where its rewrite rules do not match), or a proxy/CDN keeps older answers. The theme cannot add headers there. Remedy: make the cache\'s rewrite rules work (for WP Fastest Cache behind a proxy, Apache must see the request as HTTPS), purge proxy/CDN caches, or set the headers in the server or proxy configuration.', 'sfxtheme');
@@ -315,6 +336,19 @@ final class StatusPanel
         if ($missing && $server === 'litespeed') {
             echo '<p>' . esc_html__('LiteSpeed: not promised for this feature — ask your host.', 'sfxtheme') . '</p>';
         }
+    }
+
+    /** @return array<string, string> delivery result => label */
+    private static function result_labels(): array
+    {
+        return [
+            'ok'          => __('arrives', 'sfxtheme'),
+            'missing'     => __('missing', 'sfxtheme'),
+            'differs'     => __('differs (outdated, or another rule changes it)', 'sfxtheme'),
+            'still_sent'  => __('still sent although switched off', 'sfxtheme'),
+            'conflict'    => __('conflict (sent twice)', 'sfxtheme'),
+            'not_checked' => __('not checked', 'sfxtheme'),
+        ];
     }
 
     private static function render_snippet(string $server, bool $unavailable): void

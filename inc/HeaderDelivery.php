@@ -136,6 +136,9 @@ final class HeaderDelivery
         if (in_array($name, $resp['cut'] ?? [], true) || ($wanted && in_array($name, $reference['cut'] ?? [], true))) {
             return ['result' => 'not_checked', 'reason' => 'cut'];
         }
+        if ($wanted && count($reference['headers_all'][$name] ?? []) > 1) {
+            return ['result' => 'not_checked', 'reason' => 'repeated']; // the uncached answer itself sends it twice
+        }
         if (count($values) > 1) {
             return ['result' => 'conflict', 'reason' => ''];
         }

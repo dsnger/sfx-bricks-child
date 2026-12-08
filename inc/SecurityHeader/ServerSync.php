@@ -126,8 +126,17 @@ final class ServerSync
     {
         $r = HtaccessBlock::locked(static function (): array {
             self::reconcile_locked('check_now');
+            $state = self::check_locked();
+            // A write that was published but never checked: a successful check of that block completes it.
+            $last = (array) ($state['last'] ?? []);
+            if (($last['result'] ?? '') === 'write_started' && ($state['check']['result'] ?? '') === 'checked') {
+                $block = HtaccessBlock::read(self::path(), self::MARKER)['block'];
+                if ($block !== null && ServerRules::hash($block) === ($last['hash'] ?? '')) {
+                    $state = self::record(['result' => 'written', 'reason' => '', 'hash' => $last['hash'], 'url' => (string) ($last['url'] ?? ''), 'trigger' => 'check_now']);
+                }
+            }
 
-            return self::check_locked();
+            return $state;
         });
         if (($r['reason'] ?? '') === 'busy' && !isset($r['rows'])) {
             self::note_busy('check_now');
@@ -173,7 +182,10 @@ final class ServerSync
         if (!$intent) {
             return $block['block'] !== null ? ($why_last ?: 'pending_removal') : null;
         }
-        if (is_multisite() || !in_array(self::server(), ['apache', 'litespeed'], true)) {
+        if (is_multisite()) {
+            return $block['block'] !== null ? 'multisite' : null; // a block left from before must be removed by hand
+        }
+        if (!in_array(self::server(), ['apache', 'litespeed'], true)) {
             return null; // nothing to sync here: the page shows the snippet
         }
         $wanted = ServerRules::apache(HeaderSet::visitor());
@@ -184,8 +196,20 @@ final class ServerSync
         return $block['block'] === $wanted['lines'] ? null : ($why_last ?: 'missing');
     }
 
+    /** Set while a reconcile restarts because the settings changed under it: one restart at most. */
+    private static bool $restarted = false;
+
+    /** Drops this request's cached copies of the settings, so another request's change is seen. */
+    private static function forget_settings(): void
+    {
+        foreach (array_merge(Settings::OPTIONS, [self::SWITCH, 'sfx_general_options', 'alloptions', 'notoptions']) as $name) {
+            wp_cache_delete($name, 'options');
+        }
+    }
+
     private static function reconcile_locked(string $trigger): array
     {
+        self::forget_settings();
         $resumed = self::paused();
         if ($resumed) {
             if (in_array($trigger, ['admin', 'cron', 'check_now'], true)) {
@@ -236,9 +260,12 @@ final class ServerSync
             // The checked removal of D22: a removal that breaks a site answering before is put back.
             $out = HtaccessBlock::remove_checked($path, self::MARKER, [$url, get_stylesheet_uri()], !empty(self::state()['created_file']));
             $reason = $out['ok'] ? self::failure($now) : 'rollback_failed';
-            $after = !$out['ok'] ? 'removing the block failed (' . $out['reason'] . ')'
-                : (!empty($out['rolled_back']) ? 'removing the block broke the site, so it was put back'
-                : (!empty($out['checked']) ? 'the site answers without the block' : 'not checked: the site did not answer before'));
+            $after = !$out['ok'] ? sprintf(
+                /* translators: %s: reason */
+                __('removing the block failed (%s)', 'sfxtheme'),
+                StatusPanel::reason((string) $out['reason'])
+            ) : (!empty($out['rolled_back']) ? __('removing the block broke the site, so it was put back', 'sfxtheme')
+                : (!empty($out['checked']) ? __('the site answers without the block', 'sfxtheme') : __('not checked: the site did not answer before', 'sfxtheme')));
             self::set('paused', ['time' => time(), 'reason' => $reason]);
 
             return self::record(['result' => 'rolled_back', 'reason' => $reason, 'seen' => $now['seen'], 'seen_after_rollback' => $after, 'url' => $url, 'trigger' => $trigger]);
@@ -268,6 +295,25 @@ final class ServerSync
         $before = self::probe($url);
         if (!$before['ok']) {
             return self::record(['result' => 'refused', 'reason' => 'cannot_check', 'seen' => $before['seen'], 'url' => $url, 'trigger' => $trigger]);
+        }
+        // The settings may have changed during the requests above: publish only what is wanted now.
+        self::forget_settings();
+        try {
+            $still = self::intent();
+        } catch (\RuntimeException $e) {
+            return self::record(['result' => 'failed', 'reason' => 'intent_unreadable', 'trigger' => $trigger]);
+        }
+        $now = $still ? ServerRules::apache(HeaderSet::visitor()) : null;
+        if ($now === null || $now['refused'] !== [] || $now['lines'] !== $lines) {
+            if (self::$restarted) {
+                return self::record(['result' => 'failed', 'reason' => 'settings_changed', 'trigger' => $trigger]);
+            }
+            self::$restarted = true;
+            try {
+                return self::reconcile_locked($trigger);
+            } finally {
+                self::$restarted = false;
+            }
         }
         $hash = ServerRules::hash($lines);
         self::record(['result' => 'write_started', 'reason' => '', 'hash' => $hash, 'url' => $url, 'trigger' => $trigger]);
@@ -366,17 +412,23 @@ final class ServerSync
         $seen = [];
         $page_why = HeaderDelivery::usable($page, 'page');
         if ($page_why !== '') {
-            $seen[] = 'page: ' . $page_why . ' (HTTP ' . $page['status'] . ')';
+            /* translators: 1: reason, 2: HTTP status */
+            $seen[] = sprintf(__('page: %1$s (HTTP %2$d)', 'sfxtheme'), StatusPanel::reason($page_why), (int) $page['status']);
         } elseif (($page['headers_all'][strtolower(Origin::HEADER)][0] ?? '') !== $token) {
-            $seen[] = 'page: not from this site\'s PHP (HTTP ' . $page['status'] . ')';
+            /* translators: %d: HTTP status */
+            $seen[] = sprintf(__('page: not from this site\'s PHP (HTTP %d)', 'sfxtheme'), (int) $page['status']);
         }
         $file_why = HeaderDelivery::usable($file, 'file');
         if ($file_why !== '') {
-            $seen[] = 'style.css: ' . $file_why . ' (HTTP ' . $file['status'] . ')';
+            /* translators: 1: reason, 2: HTTP status */
+            $seen[] = sprintf(__('style.css: %1$s (HTTP %2$d)', 'sfxtheme'), StatusPanel::reason($file_why), (int) $file['status']);
         }
         $catch_all = HeaderDelivery::catch_all($comparison);
         if ($catch_all !== false) {
-            $seen[] = $catch_all === true ? 'every address answers with a page' : 'comparison: no usable answer (HTTP ' . $comparison['status'] . ')';
+            $seen[] = $catch_all === true
+                ? __('every address answers with a page', 'sfxtheme')
+                /* translators: %d: HTTP status */
+                : sprintf(__('comparison: no usable answer (HTTP %d)', 'sfxtheme'), (int) $comparison['status']);
         }
 
         return ['ok' => $seen === [] && $page['status'] === 200, 'seen' => implode('; ', $seen), 'page' => $page, 'file' => $file, 'comparison' => $comparison];

@@ -126,7 +126,7 @@ class Controller
                 StatusPanel::reason($why)
             )) . '</p>';
             StatusPanel::retry_button();
-            echo '</div>';
+            echo '<p><a href="' . esc_url(admin_url('admin.php?page=' . AdminPage::$menu_slug)) . '">' . esc_html__('Open Security Header', 'sfxtheme') . '</a></p></div>';
 
             return;
         }

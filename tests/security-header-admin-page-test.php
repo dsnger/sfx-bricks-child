@@ -93,4 +93,15 @@ $html = page();
 check(strpos($html, 'Switch on &quot;Also deliver headers through the .htaccess&quot;') !== false, 'switch off + missing → switch remedy first');
 check(strpos($html, 'Line 1: X-Frame-Options') !== false && strpos($html, 'Line 2: not recognised') !== false, 'other header lines listed with line numbers');
 
+// ---------------------------------------------------------------- partial after-write result, file-only shortfall
+reset_state($foreign);
+enable();
+$GLOBALS['opts'][ServerSync::STATE] = ['last' => ['result' => 'written', 'reason' => '', 'time' => time(), 'trigger' => 'settings', 'server_may_not_apply' => false,
+    'file' => ['x-frame-options' => ['result' => 'missing', 'reason' => ''], 'referrer-policy' => ['result' => 'ok', 'reason' => '']]],
+    'check' => ['time' => time(), 'url' => 'https://site.test/', 'result' => 'checked', 'reason' => '', 'cache' => 'observed', 'comparison_reason' => '',
+    'rows' => ['x-frame-options' => ['page' => ['result' => 'ok', 'reason' => ''], 'file' => ['result' => 'missing', 'reason' => '']]]]];
+$html = page();
+check(strpos($html, 'After the write, on style.css: missing: x-frame-options') !== false, 'a partial after-write result is shown in red');
+check(strpos($html, 'do not take effect on files here') !== false, 'page fine, file short, switch on → file-specific cause');
+
 echo "PASS: security-header-admin-page-test\n";

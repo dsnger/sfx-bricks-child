@@ -503,6 +503,15 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
   AC-15; scope after Gate A cycle amhc5p8r pass 1). "Busy" is kept in its own option so no write
   outside the lock can drop a pause (orchestrator, msg_a537bdc8f78f: Daniel asks for break-safe;
   one more 500 on a live site is not acceptable).
+- D25 (Gate B cycle gbhc8m3q pass 1) Right before publishing, the theme drops its cached copies of
+  the settings and reads intent and header values again; changed since the baseline → it starts
+  over once with the current settings (switched off → nothing published), a second change → it
+  records "settings changed" and the automatic retry follows. A successful Check now completes a
+  published but unchecked write of the same block. On multisite a block left from before shows as
+  outdated ("multisite", remove by hand). A header the uncached reference sends twice is "not
+  checked (repeated)", never "ok". The panel shows partial after-write results on style.css, and
+  a file-only shortfall gets its own cause and remedy in the panel and the Site Check. Diagnostic
+  text stored with a record is translated when stored.
 - D24 Site Check reports delivery in one finding (per column the headers grouped by result, with
   the cause text), and drops the browser part's "missing" for a header the delivery part found
   missing on the cached home page, since both name one cause (orchestrator, msg_9ad801415f33).

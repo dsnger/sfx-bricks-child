@@ -37,6 +37,21 @@ function esc_url_raw($url)
     return $url;
 }
 
+if (!function_exists('__')) {
+    function __($text, $domain = 'default')
+    {
+        return $text;
+    }
+}
+
+if (!function_exists('wp_cache_delete')) {
+    function wp_cache_delete($key, $group = ''): bool
+    {
+        $GLOBALS['cache_deleted'][] = $group . ':' . $key;
+        return true;
+    }
+}
+
 function is_multisite(): bool
 {
     return $GLOBALS['multisite'];
@@ -138,7 +153,7 @@ $GLOBALS['wpdb'] = new TestWpdb();
 foreach (['Challenge', 'HtaccessBlock', 'HeaderDelivery', 'PageCache'] as $c) {
     require_once __DIR__ . "/../../inc/{$c}.php";
 }
-foreach (['HeaderSet', 'ServerRules', 'Origin', 'ServerSync'] as $c) {
+foreach (['Settings', 'HeaderSet', 'ServerRules', 'Origin', 'StatusPanel', 'ServerSync'] as $c) {
     require_once __DIR__ . "/../../inc/SecurityHeader/{$c}.php";
 }
 

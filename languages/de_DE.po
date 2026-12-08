@@ -11553,3 +11553,54 @@ msgstr "nach dem Rückgängigmachen: %s"
 
 msgid "Then, %s: the .htaccess was being changed at that moment; it is retried automatically"
 msgstr "Danach, %s: die .htaccess wurde gerade geändert; es wird automatisch erneut versucht"
+
+msgid "The theme's .htaccess block was removed, but: %s."
+msgstr "Der .htaccess-Block des Themes wurde entfernt, aber: %s."
+
+msgid "the uncached answer sends it twice, so there is nothing to compare"
+msgstr "die ungecachte Antwort sendet ihn doppelt, deshalb gibt es nichts zu vergleichen"
+
+msgid "style.css lacks headers the uncached page sends: the server does not add them to files. Remedy: in Security Header, switch on \"Also deliver headers through the .htaccess\" (it covers all files); with it on, check that mod_headers is active and that no other rule removes them."
+msgstr "style.css fehlen Header, die die ungecachte Seite sendet: Der Server setzt sie nicht für Dateien. Abhilfe: Schalte unter Security Header „Header auch über die .htaccess ausliefern“ ein (das deckt alle Dateien ab); ist es an, prüfe, ob mod_headers aktiv ist und keine andere Regel sie entfernt."
+
+msgid "the settings changed twice while the theme was checking the site; it is retried automatically"
+msgstr "die Einstellungen haben sich zweimal geändert, während das Theme die Website geprüft hat; es wird automatisch erneut versucht"
+
+msgid "not checked"
+msgstr "nicht geprüft"
+
+msgid "After the write, on style.css: %s"
+msgstr "Nach dem Schreiben, auf style.css: %s"
+
+msgid "Switch on \"Also deliver headers through the .htaccess\": it covers all files."
+msgstr "Schalte „Header auch über die .htaccess ausliefern“ ein: Das deckt alle Dateien ab."
+
+msgid "The theme's lines do not take effect on files here: check that mod_headers is active (on LiteSpeed ask your host) and that no other rule removes them."
+msgstr "Die Zeilen des Themes wirken hier nicht auf Dateien: Prüfe, ob mod_headers aktiv ist (bei LiteSpeed frag deinen Hoster) und keine andere Regel sie entfernt."
+
+msgid "page: %1$s (HTTP %2$d)"
+msgstr "Seite: %1$s (HTTP %2$d)"
+
+msgid "page: not from this site's PHP (HTTP %d)"
+msgstr "Seite: nicht vom PHP dieser Website (HTTP %d)"
+
+msgid "style.css: %1$s (HTTP %2$d)"
+msgstr "style.css: %1$s (HTTP %2$d)"
+
+msgid "every address answers with a page"
+msgstr "jede Adresse antwortet mit einer Seite"
+
+msgid "comparison: no usable answer (HTTP %d)"
+msgstr "Vergleich: keine brauchbare Antwort (HTTP %d)"
+
+msgid "removing the block failed (%s)"
+msgstr "das Entfernen des Blocks ist fehlgeschlagen (%s)"
+
+msgid "removing the block broke the site, so it was put back"
+msgstr "das Entfernen des Blocks hat die Website gestört, deshalb wurde er zurückgelegt"
+
+msgid "the site answers without the block"
+msgstr "die Website antwortet ohne den Block"
+
+msgid "not checked: the site did not answer before"
+msgstr "nicht geprüft: die Website hat schon vorher nicht geantwortet"
