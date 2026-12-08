@@ -6,6 +6,8 @@ Story: `docs/superpowers/stories/2026-12-08-security-headers-with-page-cache-sto
 security high, `battery+check+verification+abuse-path`, checkpoints `merge`).
 Spec: `docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md` (Gate A cycle
 shpc7k2m closed). Also settles the two `todos.md` rows of spec pass 5 (Tasks 1 and 5).
+Plan Gate A: cycle plhc4m7q; one pass beyond the lean cap of 2 authorised by the orchestrator
+(msg_d0c41111cbb0, 2026-12-08), limited to the pass-2 repairs.
 
 **Goal:** security headers reach pages a rewrite cache serves as files and static files on Apache,
 through a verified, self-checking theme block in the root `.htaccess`; elsewhere a snippet; the
