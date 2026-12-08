@@ -224,6 +224,9 @@ ServerSync::reconcile('settings');
 $state = ServerSync::state();
 $state['last']['result'] = 'write_started';
 $GLOBALS['opts'][ServerSync::STATE] = $state;
+$GLOBALS['site'] = site(['css_status' => 503]);
+check(ServerSync::reconcile_and_check()['last']['result'] === 'write_started', 'unchecked write + Check now that could not read style.css → still not checked');
+$GLOBALS['site'] = site();
 check(ServerSync::reconcile_and_check()['last']['result'] === 'written' && ServerSync::outdated() === null, 'unchecked write + successful Check now → written');
 // A failure without an outage keeps the automatic retry.
 reset_state($foreign);

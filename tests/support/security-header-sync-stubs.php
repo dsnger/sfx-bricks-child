@@ -225,6 +225,9 @@ function site(array $o = []): callable
         if (strpos($path, 'sfx-security-header-missing-') !== false) {
             return !empty($o['catch_all']) ? [200, ['content-type' => 'text/html'], '<html>maintenance</html>'] : [404, ['content-type' => 'text/html'], 'not found'];
         }
+        if (substr($path, -10) === '/style.css' && !empty($o['css_status'])) {
+            return [(int) $o['css_status'], ['content-type' => 'text/html'], 'Service Unavailable'];
+        }
         if (substr($path, -10) === '/style.css') {
             return !empty($o['catch_all_css']) ? [200, ['content-type' => 'text/html'], '<html>maintenance</html>'] : [200, $file + ['content-type' => 'text/css'], 'body{}'];
         }

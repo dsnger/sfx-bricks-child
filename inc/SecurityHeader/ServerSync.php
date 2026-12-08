@@ -129,7 +129,13 @@ final class ServerSync
             $state = self::check_locked();
             // A write that was published but never checked: a successful check of that block completes it.
             $last = (array) ($state['last'] ?? []);
-            if (($last['result'] ?? '') === 'write_started' && ($state['check']['result'] ?? '') === 'checked') {
+            $measured = ($state['check']['result'] ?? '') === 'checked';
+            foreach ((array) ($state['check']['rows'] ?? []) as $row) {
+                // style.css must be measured; the page may be "no cache seen" on a site without a page cache.
+                $page_open = ($row['page']['result'] ?? '') === 'not_checked' && ($row['page']['reason'] ?? '') !== 'cache_not_observed';
+                $measured = $measured && !$page_open && ($row['file']['result'] ?? '') !== 'not_checked';
+            }
+            if (($last['result'] ?? '') === 'write_started' && $measured) {
                 $block = HtaccessBlock::read(self::path(), self::MARKER)['block'];
                 if ($block !== null && ServerRules::hash($block) === ($last['hash'] ?? '')) {
                     $state = self::record(['result' => 'written', 'reason' => '', 'hash' => $last['hash'], 'url' => (string) ($last['url'] ?? ''), 'trigger' => 'check_now']);

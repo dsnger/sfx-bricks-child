@@ -323,6 +323,9 @@ final class StatusPanel
             echo '<p class="sfx-status-red">' . esc_html(!$switch
                 ? __('Switch on "Also deliver headers through the .htaccess": it covers all files.', 'sfxtheme')
                 : __('The theme\'s lines do not take effect on files here: check that mod_headers is active (on LiteSpeed ask your host) and that no other rule removes them.', 'sfxtheme')) . '</p>';
+            if ($missing && $server === 'litespeed') {
+                echo '<p>' . esc_html__('LiteSpeed: not promised for this feature — ask your host.', 'sfxtheme') . '</p>';
+            }
 
             return;
         }
