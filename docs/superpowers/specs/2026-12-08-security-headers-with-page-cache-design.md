@@ -67,12 +67,16 @@ every other line stays byte-identical, also when switching off.
   `onsuccess` (default) and an `always` table.
 - nginx through Context7 (`/websites/nginx_en`), 2026-12-08: `add_header name value [always]`
   (`always` since 1.7.5), values interpolate variables, `add_header` is inherited from the outer
-  level only when the inner level has none (1.29.3 adds `add_header_inherit`). Target: nginx ≥ 1.7.5;
-  the snippet is text for an administrator, no code path. Quoting rules from the nginx 1.28 source
-  as cited by Gate A pass 2 (`\` escapes inside quotes, 4,096-byte token buffer).
-- LiteSpeed: not in Context7; its own documentation says it does not implement `Header edit`;
-  nothing found on `FilesMatch` with look-ahead or `Header always`. NOT VERIFIED — the after-write
-  check records per site whether the headers arrive (see "Writing safely" step 6).
+  level only when the inner level has none (1.29.3 adds `add_header_inherit`). Baseline: nginx
+  1.28 (current stable line); `always` needs ≥ 1.7.5. Quoting rules from the nginx 1.28.0 source,
+  `src/core/ngx_conf_file.c` at tag `release-1.28.0` (`\` escapes inside quotes, 4,096-byte token
+  buffer). The snippet is text for an administrator, no code path.
+- LiteSpeed: not in Context7; LiteSpeed's configuration documentation
+  (docs.litespeedtech.com/lsws/configuration, read 2026-12-08, unversioned) says only that it does
+  not implement `Header edit`. Support restriction (D19): the supported server is **Apache 2.4**.
+  On LiteSpeed the theme writes the same block (the `$is_apache` flag covers both) but promises
+  nothing: the after-write check records whether the headers arrive, and the page says "LiteSpeed:
+  not a supported server for this feature; result measured on this site".
 
 ## Goals, non-goals, anti-goals
 
@@ -90,8 +94,8 @@ every other line stays byte-identical, also when switching off.
 ## Approaches
 
 1. **`.htaccess` block for file-served responses, verified (chosen).** The theme keeps its own
-   marked block in the root `.htaccess`: `Header set` for each header, inside `<IfModule
-   mod_headers.c>` and a `<FilesMatch>` that excludes PHP files. Only responses Apache serves from a
+   marked block in the root `.htaccess`: `Header unset` + `Header always set` for each header, inside
+   `<IfModule mod_headers.c>` and a `<FilesMatch>` that excludes PHP files. Only responses Apache serves from a
    file get the headers: pages a rewrite cache serves, images, CSS, JS, PDFs. Every PHP response is
    untouched, so no duplicates, no builder or admin exceptions, and PHP keeps the current values.
 2. **Block for every response, with exceptions** (`Header unset` + `Header always set`, exceptions
@@ -141,8 +145,11 @@ the checkbox is shown disabled with the reason, and the snippet is shown instead
   other names is outside the supported contract (Site Check already reports PHP in uploads).
   Files without an extension get no headers (stated limit).
 - Inside that scope the pair `Header unset` + `Header always set` gives exactly one header with the
-  theme's value, also when another line in the file sets the same header in either table (measured,
-  see evidence). PHP responses are outside the scope and keep PHP's headers.
+  theme's value when another plain line in the file sets the same header in either table (measured,
+  see evidence). A `<FilesMatch>` or `<Files>` section of another block that matches the same files
+  and comes later, or a `.htaccess` in a subfolder, can still add or replace the header; the theme
+  does not claim to win against those, it measures (see "The check": "conflict"). PHP responses are
+  outside the scope and keep PHP's headers.
 - A header the module does not send (its "Disable … header" switch, an empty Permissions-Policy)
   gets no line. Content-Security-Policy is included as PHP sends it to visitors; the builder
   exception is not needed because the builder is a PHP response (AC-10).
@@ -165,13 +172,17 @@ with quoted origins, e.g. `geolocation=(self "https://maps.example")`, is valid 
 
 ### Editing the file (AC-4, AC-14)
 
-One splice function; `insert_with_markers()` is not used (D6).
+One splice function, in a new root shared class `SFX\HtaccessBlock` (`inc/HtaccessBlock.php`, beside
+`TelNormalizer`): it creates, replaces or removes one marked block by its marker name and knows
+nothing about headers. `insert_with_markers()` is not used (D6). Because it is a root shared
+service, `DataPurge` and `GeneralThemeOptions` can remove the block by its marker name without
+naming a SecurityHeader class (D20).
 
-1. **Serialise theme writes.** A `flock(LOCK_EX | LOCK_NB)` on a lock file the theme owns (the
-   module's own `Controller.php`, opened read-only: the same path in every request, never
-   replaced by the theme's writes) — held: stop with "busy". The lock is held until the
-   after-check has finished.
-2. **Read** the `.htaccess` (missing → empty, remember that it was missing). Find the marker lines.
+1. **Serialise theme writes.** A `flock(LOCK_EX | LOCK_NB)` on `inc/HtaccessBlock.php` itself,
+   opened read-only (the same path in every request, never replaced by these writes) — held: stop
+   with "busy". The lock is held until the after-check has finished.
+2. **Read** the `.htaccess` (missing → empty, remember that it was missing). A `.htaccess` that is
+   a symbolic link, or not a regular file, is refused ("managed elsewhere") with the snippet. Find the marker lines.
    Valid: no marker at all, or exactly one BEGIN line followed later by exactly one END line.
    Anything else (a lone BEGIN or END, two of either, END before BEGIN) is "markers damaged":
    nothing is written; the page shows the line numbers and the manual fix.
@@ -180,8 +191,12 @@ One splice function; `insert_with_markers()` is not used (D6).
    bytes before BEGIN + the bytes after the END line's line break. The block's lines use the file's
    line ending (`\r\n` if the file's first line break is one, else `\n`) and end with one.
 4. **Publish atomically.** Write the new content to a temporary file in the same folder
-   (`.htaccess.sfx-<random>`), with the mode of the old file (0644 when new), and check that every
-   byte was written; then read the `.htaccess` again and compare it with the bytes read in step 2:
+   (`.htaccess.sfx-<random>`), check that every byte was written, and give it the old file's mode,
+   owner and group (`chmod`, `chown`, `chgrp`; 0644 and PHP's defaults when the file is new). If the
+   temporary file's mode, owner or group then differ from the old file's (`stat`), the write is
+   refused ("cannot keep the file's permissions") with the snippet: Apache may not be able to read
+   a file with other ownership. ACLs and extended attributes cannot be read portably from PHP and
+   are not preserved (stated limit, D21); then read the `.htaccess` again and compare it with the bytes read in step 2:
    different → another writer changed it in the meantime: delete the temporary file and start over
    from step 2 (at most 3 times, then "busy"). Same → `rename()` the temporary file over
    `.htaccess`. Any failed operation (write, short write, chmod, rename) deletes the temporary file
@@ -228,9 +243,11 @@ outside the theme's block identical.
 
 **Remove** (orchestrator decision 2026-12-08, msg_a2f8ca9b85d6): removal always takes place when
 the markers are valid and the file is writable — no value check, no precondition on the site
-answering. Afterwards, if the baseline of step 3 can be taken, the same after-check runs; if the
-site no longer answers correctly, the previous block is put back and the report says so. If no
-check is possible, the removal stands and the report says "removed, not checked".
+answering. Before removing, the baseline of step 3 is attempted (in admin, cron and CLI requests;
+the purge and theme-switch paths too). Then the block is removed. If the baseline was healthy, the
+after-check of steps 4–5 runs: if the site no longer answers correctly, the previous block is put
+back and the report says so. If no healthy baseline was available, the removal stands and the
+report says "removed, not checked".
 
 A PHP process killed between publishing and the after-check leaves an unchecked block; the state
 still says "write started", and the page shows "not checked — run Check now" with the manual undo
@@ -241,17 +258,18 @@ what an unchecked block can break.
 
 `home_url('/')`, requested once without cookies; when it answers with a redirect to the same host
 (for example Polylang's `/` → `/de/`), the target is used instead, at most two redirects deep, and
-recorded in the state. Used by the baseline, the after-check and the module page's check. When no
+recorded in the state. Each redirect target must be on the same scheme, host and port. Used by the
+baseline, the after-check, the module page's check and Site Check (same rule there, through `Fetch`). When no
 same-host 200 page is reached, the write is refused ("cannot check the site safely") and the check
 says "not checked" with the reason.
 
 ### When the theme writes or removes
 
 - **Reconcile**: one function compares the block in the file with the block the current stored
-  settings give, reading the switch and the settings freshly inside the lock (cache-bypassing
-  option read), right before publishing, so a request that started with older intent cannot
-  publish it: switch on and different → create or update; block present and switch off → remove;
-  equal → nothing.
+  settings give. Intent = module enabled in General Theme Options **and** switch on; it is read
+  freshly inside the lock (cache-bypassing option read), right before publishing, so a request that
+  started with older intent cannot publish it: intent on and different → create or update; block
+  present and intent off → remove; equal → nothing.
 - It runs at `shutdown` of a request in which `updated_option` / `added_option` fired for one of the
   module's options (the settings form's redirect has been sent; the result is shown on the next
   view) — AC-6.
@@ -264,30 +282,33 @@ says "not checked" with the reason.
   time of the last reconcile.
 - **Outdated notice** (orchestrator decision 2): while the switch is on and the block in the file
   differs from the settings (refused value, read-only file, site not checkable, busy, rolled back),
-  every admin page shows users with `manage_options` the notice "Server headers outdated: pages from
+  every admin page shows users with `manage_options` who also pass
+  `AccessControl::can_access_theme_settings()` (the module page's own permission) the notice "Server headers outdated: pages from
   the page cache and files still send the previous security headers — <reason>", linking to the
   Security Header page. PHP pages always use the stored settings; AC-6 holds for every successful
   sync, and a failed one is shown, never silent.
 - **Removal triggers**: switch off (reconcile), module disabled in General Theme Options, theme
   switched away (`switch_theme`), and data purge.
-  - Module disabled: `GeneralThemeOptions\Controller::handle_security_header()` (existing edge)
-    calls the removal before `Settings::delete_all_options()`, in admin requests only, and again on
-    every admin request while a block of ours is left in the file. Whether a block is left is read
-    from the file, not from an option, so deleting the module's options cannot hide it: a
-    `manage_options` user then sees a notice with the reason and the lines to delete.
+  - Module disabled: `GeneralThemeOptions\Controller::handle_security_header()` calls
+    `HtaccessBlock` removal by marker name, in admin requests only (the Controller of the disabled
+    module does not load, so no cron of its own runs), and again on every admin request while a
+    block of ours is left in the file — that is the retry path while the module is off. Whether a block is left is read
+    from the file, not from an option, so deleting the module's options cannot hide it: a user with
+    the module's permission (`manage_options` and `can_access_theme_settings()`) then sees a notice with the reason and the lines to delete.
   - Theme switch: one attempt in `switch_theme`; afterwards the theme's code no longer runs, so a
     failure there cannot be reported later. Accepted; the help text says so.
-  - Purge: `DataPurge::run()` calls the removal and reports a failure in its result, like the
-    SiteCheck probes. New documented edge DataPurge → SecurityHeader (AGENTS.md § Architecture), for
-    SiteCheck's reason: purge must reach the file while the module is disabled.
+  - Purge: `DataPurge::run()` calls `HtaccessBlock` removal by marker name first and reports a
+    failure in its result, like the SiteCheck probes; when the removal fails or is busy, it keeps
+    `sfx_security_header_server_state` (so the pending removal stays known) and the cron hook. No
+    new module edge: `HtaccessBlock` is a root shared service (D20).
 
 ### Other header lines in the file (AC-11)
 
 Lines outside the markers whose first word is `Header` (case-insensitive) and that name one of the
 module's headers — with an optional condition `always` or `onsuccess`, any action — are listed on
 the page with their line numbers: "Your .htaccess also sets these headers outside the theme's
-block. On pages from the page cache and on files, the theme's lines decide; elsewhere these lines
-apply." Lines starting with `Header` that cannot be parsed are listed as "not recognised". The theme
+block. They may add to or replace the theme's values on pages from the page cache and on files;
+the check below shows what arrives." Lines starting with `Header` that cannot be parsed are listed as "not recognised". The theme
 never edits them. Sections of other blocks or `.htaccess` files in subfolders can still change the
 result; the check measures what arrives.
 
@@ -299,7 +320,8 @@ No write. The page shows a read-only snippet with the current values:
   blocks that serve files (images, CSS, JS) and, if your page cache serves HTML files directly
   through nginx, to that location. Not to the PHP location: PHP already sends these headers there.
   nginx does not inherit add_header into a location that has its own add_header lines; repeat them
-  there." nginx serialisation: a value with `$`, `"`, `\` or a byte outside printable ASCII, or
+  there. If such a location already has an add_header line for one of these names, replace it
+  instead of adding a second one." nginx serialisation: a value with `$`, `"`, `\` or a byte outside printable ASCII, or
   longer than 4,000 bytes, is left out of the snippet with a note naming the setting.
 - Unknown server and multisite: the Apache snippet (Apache serialisation) and the nginx text.
 
@@ -309,16 +331,27 @@ Delivery results, kept separate from the existing policy grading:
 
 | Observation | Result |
 |---|---|
-| A header the PHP answer carries is missing on the cached page answer or on the static file | red |
-| Present with a different value than the PHP answer | red: "differs (outdated or set elsewhere)" |
-| Present more than once (module page only; the browser merges repeated headers) | red |
+| A header in the expected set is missing on the cached page answer or on the static file | red |
+| Present with a different value than expected | red: "differs (outdated, or another rule changes it)" |
+| A known module header that is not in the expected set (disabled or emptied) is still present on the cached page answer or the static file | red: "still sent although switched off" |
+| Present more than once | red: "conflict (sent twice)" |
 | The plain home answer is identical in headers to the PHP answer and shows no sign of a cache | "cache not observed" with the reason, not green |
 | A request failed, timed out, or left the host | "not checked" with the reason |
 | Every header present once with the PHP answer's value | green |
 
-"The PHP answer" is the canonical frontend URL with a random query string (`?sfx-hc=<random>`): page
-caches skip it, so it is what PHP sends now. "The cached page answer" is the same URL without query
-string, cookie-less, fetched twice (the first may fill the cache).
+**Expected set.** On the Security Header page: the header list and values the module's settings
+give (the same function that builds the block), checked over the union of all header names the
+module knows, so a disabled header is "expected absent". In Site Check (which does not read
+Security Header options and has no origin token): the headers of the cache-busted page answer, with
+the narrower claim "consistent with the uncached answer" — a proxy that ignores query strings can
+make both stale; whether the values are current is judged on the Security Header page.
+
+**Requests.** All delivery requests are server-side (`wp_remote_get` on the module page, the
+existing `Fetch` loopback path in Site Check): no cookies, no `Cache-Control`/`Pragma` request
+headers. "The cached page answer": the canonical URL without query string, requested once to warm
+the cache and, after that has completed, once more to measure. On the module page "the PHP answer"
+is the token-proven request of "Writing safely" step 3. A `Last-Modified` header or a body unequal to
+the PHP answer's only feeds the cause text, never the verdict.
 
 Cause text for a red cached-page result (Daniel's decision A asks for cause and remedy):
 
@@ -336,16 +369,19 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
   path and writable, switch, block state (current / outdated / missing / markers damaged / refused:
   reason), the last check (time, canonical URL, per header its result on the cached page and on the
   static file), the page cache found, the other-lines warning, and a "Check now" button
-  (`admin-post.php` action, `manage_options` and nonce check, then redirect back) that runs
+  (`admin-post.php` action: `manage_options`, `AccessControl::can_access_theme_settings()` and nonce check,
+  then redirect back) that runs
   reconcile and the check.
-- **Site Check `security_headers`**: `HeaderChecks::candidates()` resolves the canonical frontend
-  URL with one same-host loopback request through `Fetch` (the module's existing outside-request
-  path) and falls back to `home_url('/')`; the target list gains the child theme's `style.css`. The
-  browser fetcher already fetches each target cache-busted and plain. The existing policy grading
-  reads the cache-busted page answer as before. New delivery findings compare the plain page answer
-  and the plain `style.css` answer with the cache-busted page answer per the table (presence and
-  value; no duplicate count). Site Check does not read Security Header options; its remedy text names
-  the switch unconditionally. The page cache found is named.
+- **Site Check `security_headers`**: the browser part stays as it is (policy grading of the home
+  page as the browser receives it; `site-check.js` unchanged). A new server-side part, like the
+  Loopback request `usernames_public` already makes, resolves the canonical frontend URL with the
+  same rule as the module (at most two same-host redirects, each URL validated by
+  `Fetch::allowed_url()`; unresolved → delivery "not checked: the home page redirects off-site or
+  too often"), then requests through `Fetch`: the canonical URL cache-busted, the canonical URL
+  plain twice (warm, then measure), and the plain `style.css`. Delivery findings per the table
+  against the cache-busted answer (presence, value, duplicates, still-sent). Site Check does not
+  read Security Header options; its remedy text names the switch unconditionally. The page cache
+  found is named. The loopback budget (`Fetch::BUDGET`) bounds these four requests.
 - **Page cache found**: a new root shared class `SFX\PageCache` (beside `TelNormalizer`, usable by
   every module, no module edge) reads the active plugins and `WP_CACHE`: WP Fastest Cache, WP Rocket,
   W3 Total Cache, WP Super Cache → "can serve pages as files"; LiteSpeed Cache → "server cache";
@@ -355,15 +391,22 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
   page cache and CDN so stored pages pick up the new headers."
 - The sitecheck-htaccess branch touches `Template.php`, `Probe.php`, the panel assets and
   `AdminPage.php`, not `HeaderChecks.php`; this work rebases on `main` after that branch merges
-  (orchestrator, 2026-12-08). `site-check.js` needs no change.
+  (orchestrator, 2026-12-08). `site-check.js` needs no change: the new requests are server-side.
 
 ### Data ownership
 
-- `sfx_security_header_htaccess` (switch), `sfx_security_header_server_state` (last reconcile and
-  check results, `created_file`, no file backup), the reconcile throttle transient and the origin
-  token transient: module prefix, in `Settings::delete_all_options()` and `DataPurge`. Not exported
-  (D12). The daily cron hook is cleared when the switch is off and no block of ours is left, and on
-  purge.
+- `sfx_security_header_htaccess` (switch): module prefix, in `Settings::delete_all_options()` and
+  `DataPurge`. Not exported (D12).
+- `sfx_security_header_server_state` (last reconcile and check results, `created_file`, the origin
+  token with its expiry, no file backup): an operational record, **not** in
+  `Settings::delete_all_options()` (which runs on every request while the module is disabled);
+  deleted only by the code that removed the block successfully, and by `DataPurge` after its
+  removal succeeded. Not exported.
+- The reconcile throttle transient (`sfx_` prefix; losing it to the theme's transient clearing only
+  causes an earlier reconcile).
+- The daily cron hook: registered by the module's Controller, so it runs only while the module is
+  enabled (while disabled, the General Theme Options admin path retries the removal); cleared when
+  intent is off and no block of ours is left, and on a purge whose removal succeeded.
 - `ThemeSettingsOverview` is not changed: header activation does not change.
 
 ## Decisions
@@ -394,6 +437,11 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
 - D17 The "via php" gap is reported red (Daniel, decision A), found by measurement (plain cached
   answer vs. PHP answer), with cause text that does not claim more certainty than it has.
 - D18 Origin proof by a stored random token echoed as a response header only by this site's PHP.
+- D19 Supported server: Apache 2.4; LiteSpeed gets the same block without a promise, result measured.
+- D20 Block editing lives in a root shared class `SFX\HtaccessBlock`, so purge and module-disable
+  cleanup need no new module edge.
+- D21 Atomic publication keeps mode, owner and group or refuses; symlinked `.htaccess` refused;
+  ACLs not preserved (stated limit).
 
 ## Risks and how they are covered
 
@@ -403,6 +451,7 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
 | CDN or proxy masks the origin | token header required in the page answer (D18) |
 | Process killed mid-write | "not checked" state, manual undo text (D10) |
 | Partial or failed write | temp file + `rename`; old file untouched on any failure |
+| Ownership or permissions lost by the new file | mode, owner, group copied and checked, else refused (D21) |
 | Directive or expression injection | serialisation and refusal rules (D14), fixed names |
 | Duplicates | PHP responses excluded; unset + always set in scope (D2) |
 | Foreign bytes changed | splice of own block only, identity re-check before `rename`; remaining window = one `rename()` call against non-locking writers (accepted) |
@@ -410,8 +459,8 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
 | Cache plugin drops the block | reconcile in admin and cron (D13) |
 | Concurrent theme writes | `flock` (D7); intent re-read inside the lock |
 | Failed sync leaves old server values | outdated notice and retry (D13) |
-| Later or scoped foreign rules | listed; check measures |
-| LiteSpeed differs | after-check records effective or not; not verified here |
+| Later or scoped foreign rules | listed; check measures and shows "conflict" / "differs" |
+| LiteSpeed differs | not a supported server (D19); after-check records effective or not |
 | PHP mapped to unusual names | outside the supported contract; stated |
 
 ## Verification (story AC-13)
@@ -440,7 +489,17 @@ run, plus a `php:8.2-apache` container for mod_php:
   (no header echoed).
 - Builder: a builder user on `?bricks=run` gets no CSP (unchanged; PHP response).
 - Markers damaged (lone BEGIN, two ENDs) → no write, lines shown.
-- Polylang-like redirect: canonical URL follows `/` → `/de/` (unit test with a mocked response).
+- Polylang-like redirect: canonical URL follows `/` → `/de` → `/de/` (two hops) in both checks
+  (unit tests with mocked responses).
+- Delivery matrix: a disabled CSP still present on the cached page → "still sent"; equal stale
+  answers on the module page → red against the settings; a later foreign `<FilesMatch>` setting the
+  same header → "conflict" or "differs".
+- Metadata: a temporary file whose group cannot be set (unit test) → refused, old file untouched;
+  a symlinked `.htaccess` → refused.
+- Lifecycle: module disabled while a block exists → removal on the next admin request; purge with a
+  busy lock → state and cron kept.
+- Permission: a `manage_options` user excluded by `SFX_THEME_ADMINS` sees no notice and cannot run
+  Check now.
 - Screenshots of the Security Header page (switch, status panel, outdated notice, snippet state)
   for the orchestrator.
 
