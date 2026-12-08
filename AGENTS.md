@@ -38,7 +38,11 @@ Bricks parent theme.
   priority 11 via `\Bricks\Elements::register_element()`.
 - **Dependency direction** — modules depend on the theme bootstrap and on WordPress.
   Root-level shared services (`inc/AccessControl.php`, `inc/SFXBricksChildAdmin.php`,
-  `inc/MetaFieldManager.php`, `inc/DataPurge.php`, `inc/TelNormalizer.php`) are available to every module.
+  `inc/MetaFieldManager.php`, `inc/DataPurge.php`, `inc/TelNormalizer.php`, `inc/Challenge.php`,
+  `inc/HtaccessBlock.php`, `inc/PageCache.php`, `inc/HeaderDelivery.php`) are available to every module.
+  General Theme Options (module disabled) and `DataPurge` remove the Security Header block from the
+  root `.htaccess` through `HtaccessBlock` by its marker name (`DataPurge::remove_security_header_block()`),
+  never through a SecurityHeader class.
   `ImportExport` is a catalogue: it names the explicit exportable contracts of fourteen
   other modules by design — with deliberate omissions, see the Don'ts — so it sits outside the
   edge count below rather than being an exception to it.
