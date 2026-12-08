@@ -39,7 +39,7 @@ class Controller
         add_action('send_headers', [Origin::class, 'echo_header'], 1);
 
         // The server block follows the settings (AC-5, AC-6)
-        add_action('updated_option', [self::class, 'note_option'], 10, 1);
+        add_action('updated_option', [self::class, 'note_option'], 10, 3);
         add_action('added_option', [self::class, 'note_option'], 10, 1);
         add_action('admin_init', [self::class, 'reconcile_in_admin']);
         add_action(self::CRON, [self::class, 'reconcile_by_cron']);
@@ -50,9 +50,15 @@ class Controller
     }
 
     /** A module option changed: reconcile once, at the end of this request. */
-    public static function note_option($option): void
+    public static function note_option($option, $old = null, $new = null): void
     {
         if (self::$shutdown_queued || !in_array($option, array_merge(Settings::OPTIONS, [ServerSync::SWITCH, 'sfx_general_options']), true)) {
+            return;
+        }
+        // General Theme Options holds every module's switch: only this module's switch counts,
+        // so saving another module never ends a pause (AC-15).
+        if ($option === 'sfx_general_options' && is_array($old) && is_array($new)
+            && !empty($old['enable_security_header']) === !empty($new['enable_security_header'])) {
             return;
         }
         self::$shutdown_queued = true;

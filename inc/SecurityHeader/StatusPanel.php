@@ -50,6 +50,7 @@ final class StatusPanel
             'rollback_failed'    => __('the site stopped answering after the change and undoing it failed', 'sfxtheme'),
             'not_checked'        => __('not checked — run Check now', 'sfxtheme'),
             'paused'             => __('paused — the server does not accept the lines: after the last change the site stopped answering, so it was undone. The theme tries again only when you press Try again or change a setting', 'sfxtheme'),
+            'paused_check_failed' => __('paused — after the last change the theme\'s check of the site failed (see the last reconcile), so it was undone. The theme tries again only when you press Try again or change a setting', 'sfxtheme'),
             'paused_rollback_failed' => __('paused — after the last change the site stopped answering, and undoing it failed: check the .htaccess now. The theme tries again only when you press Try again or change a setting', 'sfxtheme'),
             'pending_removal'    => __('the theme\'s lines are still in the .htaccess although they are switched off', 'sfxtheme'),
             'missing'            => __('the theme\'s lines are not in the .htaccess yet', 'sfxtheme'),

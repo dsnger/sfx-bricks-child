@@ -11541,3 +11541,6 @@ msgstr "angehalten – nach der letzten Änderung hat die Website nicht mehr gea
 
 msgid "the site stopped answering without them, and putting them back failed: check the .htaccess now"
 msgstr "die Website hat ohne sie nicht mehr geantwortet, und das Zurücklegen ist fehlgeschlagen: Prüfe jetzt die .htaccess"
+
+msgid "paused — after the last change the theme's check of the site failed (see the last reconcile), so it was undone. The theme tries again only when you press Try again or change a setting"
+msgstr "angehalten – nach der letzten Änderung ist die Prüfung der Website durch das Theme fehlgeschlagen (siehe letzter Abgleich), deshalb wurde sie rückgängig gemacht. Das Theme versucht es erst wieder, wenn du „Erneut versuchen“ drückst oder eine Einstellung änderst"

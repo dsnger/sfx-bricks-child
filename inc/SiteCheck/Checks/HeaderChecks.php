@@ -489,7 +489,7 @@ final class HeaderChecks
         $same_cause = [];
         foreach ($same_url ? (array) ($delivered['rows'] ?? []) : [] as $header => $row) {
             if (($row['page']['result'] ?? '') === 'missing') {
-                $same_cause[$header === 'x-frame-options' ? 'framing' : $header] = true;
+                $same_cause[$header] = true; // framing is judged from two headers: its finding always stays
             }
         }
         $findings = [];

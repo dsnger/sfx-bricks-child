@@ -42,6 +42,8 @@ enable();
 $GLOBALS['site'] = site();
 Controller::note_option('blogname');
 check(!isset($GLOBALS['hooks']['shutdown']), 'a foreign option queues nothing');
+Controller::note_option('sfx_general_options', ['enable_security_header' => 1, 'enable_smooth_scroll' => 0], ['enable_security_header' => 1, 'enable_smooth_scroll' => 1]);
+check(!isset($GLOBALS['hooks']['shutdown']), 'another module switched in General Theme Options queues nothing (it must not end a pause)');
 Controller::note_option('sfx_csp');
 Controller::note_option(ServerSync::SWITCH);
 check(count($GLOBALS['hooks']['shutdown'] ?? []) === 1, 'a module option queues one shutdown reconcile');

@@ -222,7 +222,7 @@ function site(array $o = []): callable
         }
         $_GET = $q;
         $echo = Origin::echo_value();
-        if ($echo !== null && empty($o['cdn'])) {
+        if ($echo !== null && empty($o['cdn']) && !(!empty($o['cdn_with_block']) && $has_block)) {
             $headers['x-sfx-origin-check'] = $echo;
         }
 

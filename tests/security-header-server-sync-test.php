@@ -143,9 +143,22 @@ HtaccessBlock::$writer = static function ($fh, string $bytes, bool $restore = fa
 ServerSync::reconcile('admin');
 HtaccessBlock::$writer = null;
 check(ServerSync::paused() && ServerSync::outdated() === 'paused_rollback_failed', 'failed undo after a write → paused, reason says the undo failed');
+// Try again with the failed block still in place checks the site again; still failing → the block goes, paused again.
+$stuck = file_get_contents($htaccess);
+check(ServerSync::reconcile('retry')['last']['result'] === 'rolled_back' && ServerSync::paused() && file_get_contents($htaccess) === $foreign, 'Try again on a still failing site: checked, block taken out, paused again');
+file_put_contents($htaccess, $stuck);
+$GLOBALS['site'] = site();
+check(ServerSync::reconcile('retry')['last']['result'] === 'current' && !ServerSync::paused() && ServerSync::outdated() === null, 'Try again on a recovered site: checked, block current');
+// A failed check that is no server error (PHP's proof missing) pauses with a reason that does not blame the lines.
+reset_state($foreign);
+enable();
+$GLOBALS['site'] = site(['cdn_with_block' => true]);
+ServerSync::reconcile('admin');
+check(ServerSync::paused() && ServerSync::outdated() === 'paused_check_failed', 'proof missing after the write → paused, check_failed: ' . json_encode(ServerSync::state()['last']));
 $GLOBALS['site'] = site();
 file_put_contents($htaccess, $foreign);
-check(!isset(ServerSync::reconcile('cron')['last']['hash']) || ServerSync::paused(), 'still paused for cron');
+ServerSync::reconcile('cron');
+check(ServerSync::paused(), 'still paused for cron');
 check(file_get_contents($htaccess) === $foreign, 'paused: cron wrote nothing');
 // Records written by others keep the pause: only Try again or a settings change end it.
 $state = ServerSync::state();

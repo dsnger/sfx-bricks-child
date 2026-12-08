@@ -286,18 +286,26 @@ says "not checked" with the reason.
   time of the last reconcile.
 - **Paused after a rollback** (orchestrator, msg_9ad801415f33, story AC-15): when a **write** made
   the site fail — the block was taken back, or taking it back failed too — the state gets its own
-  `paused` entry (time, and `site_failed` or `rollback_failed`). While it is set the admin and cron
+  `paused` entry (time, and `site_failed` for a server error, `check_failed` for a failed check
+  without one — PHP's proof missing, a challenge, a timeout — or `rollback_failed`). While it is set the admin and cron
   reconciles make no attempt, and Check now only measures (it neither writes nor removes). The
-  entry is written and read past the object cache, under the lock of D7; records of other runs
-  (busy, measurements, the theme-switch removal) keep it. Only "Try again" (`admin-post.php`
+  entry is written and read past the object cache (also by the origin token store), under the lock
+  of D7; records of other runs (busy, measurements, the theme-switch removal) keep it; when the
+  entry cannot be read, the automatic triggers count it as set. Shortcut, accepted: a "busy" record
+  is written outside the lock, so a pause stored in the milliseconds between that record's fresh
+  read and its write is lost; the next admin reconcile then makes one more attempt. Only "Try again" (`admin-post.php`
   action with `manage_options`, `AccessControl::can_access_theme_settings()` and nonce, like Check
   now) or a change to one of the module's options (the settings trigger) clears it, inside the
-  lock, right before its own attempt — which pauses again if the site fails again. Turning the
-  switch off or disabling the module is such a settings change; purge deletes the state with it; a
+  lock, right before its own attempt — which pauses again if the site fails again. When the block
+  that failed is still in place (undoing failed) and equals what is wanted, that attempt checks the
+  site: healthy → "current"; still failing → the theme's block comes out and the pause stays.
+  Turning the switch off or disabling the module is such a settings change; saving General Theme
+  Options with only another module's switch changed is not; purge deletes the state with it; a
   theme switch keeps it, so after switching back the red notice is still there. The outdated notice
   is red and offers Try again; its reason says what happened: "paused — the server does not accept
-  the lines: after the last change the site stopped answering, so it was undone …" or, when undoing
-  failed, "… and undoing it failed: check the .htaccess now …". A **removal** the site fails after
+  the lines: after the last change the site stopped answering, so it was undone …" (server error),
+  "… the theme's check of the site failed (see the last reconcile) …" (no server error), or, when
+  undoing failed, "… and undoing it failed: check the .htaccess now …". A **removal** the site fails after
   pauses nothing: our block is not the cause there; the block is put back and the removal paths
   keep their own retries (`rolled_back`, `site_failed`); when putting it back fails, the removal
   reports `rollback_failed` (never "removed") in the panel and in the purge / disable notices.
@@ -488,7 +496,10 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
   A column that could not be measured joins the same finding ("cached home page: not checked —
   <reason>"), so there is one delivery finding in every outcome except a delivery part that did not
   run at all. The browser's "missing" is dropped only when the delivery part measured the address
-  the browser graded (the home page); when the home page redirects (e.g. to `/de/`), both stay. The
+  the browser graded (the home page), and only for single headers: the framing finding (X-Frame-
+  Options or CSP frame-ancestors) always stays; when the home page redirects (e.g. to `/de/`), both
+  stay. The browser answer may still differ from the server's (a CDN in front); the delivery
+  finding then still names each missing header in red, so nothing is hidden. The
   Site Check stores finding texts cut to 300 bytes; this one finding (at most one per run) is
   marked long and keeps up to 4000 bytes — the worst English case (all 15 headers, mixed results in
   both columns) is about 1,800 bytes, so header lists, cause, remedy and cache name stay whole
@@ -566,9 +577,11 @@ run, plus a `php:8.2-apache` container for mod_php:
   retried; switch off with a read-only file → outdated notice.
 - Permission: a `manage_options` user excluded by `SFX_THEME_ADMINS` sees no notice and cannot run
   Check now or Try again.
-- Pause (AC-15): after a write rollback the admin reconcile, cron and Check now write nothing (real
-  run: no request from the theme); a busy lock, Check now and a theme-switch removal keep the pause;
-  Try again and a settings change write again; a failed undo pauses with its own reason; a removal
+- Pause (AC-15): after a write rollback the admin reconcile and cron make no request and write
+  nothing (real run), Check now measures and writes nothing; a busy lock, Check now and a theme-switch removal keep the pause;
+  Try again and a settings change write again; saving another module's switch does not; a failed
+  undo pauses with its own reason, and Try again then checks the site (healthy → current, failing →
+  block out, paused); a failed check without a server error pauses as `check_failed`; a removal
   rollback pauses nothing; a failed put-back after a removal is reported, never "removed" (unit
   tests).
 - Screenshots of the Security Header page (switch, status panel, outdated notice, snippet state)

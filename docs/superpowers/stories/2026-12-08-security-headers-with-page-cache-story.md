@@ -56,6 +56,7 @@
 | Earlier condition | Fate | AC operation |
 |---|---|---|
 | AC-6 "retried every 5 minutes in admin and daily by cron" (second change record) | kept for failures without an outage (read-only, not checkable, busy, refused value); dropped — per the decision ("keine automatische Wiederholung mehr") — after a rollback because the site failed | narrowed |
+| AC-5 "the theme notices … restores it under the same safety check as AC-4" | kept, except while paused after a write the site failed on — dropped there per the decision ("keine automatische Wiederholung mehr") | narrowed |
 | AC-9 "mark missing or wrong headers red" | kept; the Site Check says it in one delivery finding, and the browser part's "missing" for a header the delivery part found missing for the same reason is not repeated | none |
 | every other condition | kept | none |
 
@@ -92,7 +93,8 @@ the module's configured security headers exactly once: PHP-generated pages throu
 pages a cache plugin serves as files and all plain files through the server (narrowed 2026-12-08,
 see the first change record). A cache that answers from PHP before the theme cannot be covered by
 the theme; the check reports it red with cause and remedy. The theme keeps this true by itself when a cache plugin rewrites the
-`.htaccess`, never leaves the site broken after changing that file, and shows the real state:
+`.htaccess` (except while paused after a write the site failed on, until the owner presses Try
+again or changes a setting — fourth change record, AC-15), never leaves the site broken after changing that file, and shows the real state:
 the module page and the Site Check fetch a cached page and a static file and say in red when
 headers are missing, naming the cache plugin found. Where the theme cannot write server
 configuration (nginx, unknown server), the owner gets a ready-made snippet and a clear message

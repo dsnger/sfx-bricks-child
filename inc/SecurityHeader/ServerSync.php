@@ -112,7 +112,11 @@ final class ServerSync
      */
     public static function paused(): bool
     {
-        return !empty(self::stored()['paused']);
+        try {
+            return !empty(((array) HtaccessBlock::fresh_option(self::STATE))['paused']);
+        } catch (\RuntimeException $e) {
+            return true; // cannot tell: no automatic attempt
+        }
     }
 
     /** Why the server headers are outdated, or null when they match the intent. */
@@ -125,7 +129,9 @@ final class ServerSync
         }
         $pause = (array) ($state['paused'] ?? []);
         if ($pause !== []) {
-            return ($pause['reason'] ?? '') === 'rollback_failed' ? 'paused_rollback_failed' : 'paused';
+            $why = (string) ($pause['reason'] ?? '');
+
+            return in_array($why, ['rollback_failed', 'check_failed'], true) ? 'paused_' . $why : 'paused';
         }
         $block = HtaccessBlock::read(self::path(), self::MARKER);
         if ($block['markers'] === 'damaged') {
@@ -149,9 +155,10 @@ final class ServerSync
 
     private static function reconcile_locked(string $trigger): array
     {
-        if (self::paused()) {
-            if (!in_array($trigger, ['retry', 'settings'], true)) {
-                return self::state();
+        $resumed = self::paused();
+        if ($resumed) {
+            if (in_array($trigger, ['admin', 'cron', 'check_now'], true)) {
+                return self::state(); // the automatic triggers; Check now goes on to measure only
             }
             self::set('paused', null); // the attempt below pauses again if the site fails again
         }
@@ -187,6 +194,20 @@ final class ServerSync
             return self::record(['result' => 'refused', 'reason' => 'values', 'settings' => array_values(array_unique($wanted['refused'])), 'trigger' => $trigger]);
         }
         $hash = ServerRules::hash($wanted['lines']);
+        if ($read['block'] === $wanted['lines'] && $resumed) {
+            // The block that failed may still be in place (undo failed): equal bytes prove nothing.
+            // Healthy now → current; still failing → our block comes out and the pause stays.
+            $url = Origin::canonical_url()['url'] ?? ((string) (self::state()['url'] ?? '') ?: home_url('/'));
+            $now = self::probe($url);
+            if ($now['ok']) {
+                return self::record(['result' => 'current', 'reason' => '', 'hash' => $hash, 'url' => $url, 'trigger' => $trigger]);
+            }
+            $out = HtaccessBlock::remove($path, self::MARKER, !empty(self::state()['created_file']));
+            $reason = $out['ok'] ? 'site_failed' : 'rollback_failed';
+            self::set('paused', ['time' => time(), 'reason' => $reason]);
+
+            return self::record(['result' => 'rolled_back', 'reason' => $reason, 'seen' => $now['seen'], 'url' => $url, 'trigger' => $trigger]);
+        }
         if ($read['block'] === $wanted['lines']) {
             $last = (array) (self::state()['last'] ?? []);
             if (in_array($last['result'] ?? '', ['written', 'write_started'], true) && ($last['hash'] ?? '') === $hash) {
@@ -228,7 +249,8 @@ final class ServerSync
                 ? HtaccessBlock::put($path, self::MARKER, $previous)
                 : HtaccessBlock::remove($path, self::MARKER, $w['created']);
             $again = self::probe($url);
-            self::set('paused', ['time' => time(), 'reason' => $back['ok'] ? 'site_failed' : 'rollback_failed']);
+            $server_error = (int) $after['page']['status'] >= 500 || (int) $after['file']['status'] >= 500;
+            self::set('paused', ['time' => time(), 'reason' => !$back['ok'] ? 'rollback_failed' : ($server_error ? 'site_failed' : 'check_failed')]);
 
             return self::record([
                 'result'  => 'rolled_back',
@@ -325,9 +347,8 @@ final class ServerSync
         return ['ok' => $seen === [] && $page['status'] === 200, 'seen' => implode('; ', $seen), 'page' => $page, 'file' => $file, 'comparison' => $comparison];
     }
 
-    /** Stores the outcome of a run; the same failure again keeps its first time. */
     /** The state read past the object cache, so a write keeps entries another process stored (the pause). */
-    private static function stored(): array
+    public static function stored(): array
     {
         try {
             return (array) (HtaccessBlock::fresh_option(self::STATE) ?? []);
@@ -336,6 +357,7 @@ final class ServerSync
         }
     }
 
+    /** Stores the outcome of a run; the same failure again keeps its first time. */
     private static function record(array $result): array
     {
         $state = self::stored();

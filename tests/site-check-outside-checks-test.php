@@ -1017,7 +1017,8 @@ stub_reset(['route_fn' => delivery_site(['php' => $php_two, 'cached' => ['conten
 [, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => []]]);
 stub_reset();
 $s = statuses($r);
-assert_true(!isset($s['security_headers:framing']) && !isset($s['security_headers:strict-transport-security']), 'missing on the browser page for the cause delivery names → not repeated: ' . json_encode(array_keys($s)));
+assert_true(!isset($s['security_headers:strict-transport-security']), 'missing on the browser page for the cause delivery names → not repeated: ' . json_encode(array_keys($s)));
+assert_same(Status::YELLOW, $s['security_headers:framing'] ?? null, 'framing is judged from X-Frame-Options and CSP frame-ancestors together → its browser finding stays');
 assert_same(Status::YELLOW, $s['security_headers:permissions-policy'] ?? null, 'a header PHP does not send either stays its own finding');
 assert_same(Status::RED, $s['security_headers:delivery-summary'] ?? null, 'the delivery summary carries the missing ones');
 assert_true(strpos($r['findings'][array_search('security_headers:delivery-summary', array_column($r['findings'], 'id'), true)]['label'], 'missing (2): strict-transport-security, x-frame-options') !== false, 'both listed');
