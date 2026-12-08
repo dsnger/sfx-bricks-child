@@ -284,6 +284,13 @@ says "not checked" with the reason.
   while it stays the same. WP-Cron runs only on a request that reaches WordPress; on a site whose
   every visit is cached and that nobody opens in wp-admin the retry waits (D13). The page shows the
   time of the last reconcile.
+- **Paused after a rollback** (orchestrator, msg_9ad801415f33, story AC-15): when the last run took
+  the block back because the site failed (`rolled_back`, after a write or a removal), the admin and
+  cron reconciles and Check now make no attempt; the state reads "paused — the server does not
+  accept the lines". The outdated notice is red, names that reason and offers "Try again"
+  (`admin-post.php` action with `manage_options`, `AccessControl::can_access_theme_settings()` and
+  nonce, like Check now). Only that button or a change to one of the module's options (the
+  settings trigger) runs the next attempt. Failures without an outage keep the automatic retry (D23).
 - **Outdated notice** (orchestrator decision 2): whenever the block in the file differs from what
   the intent asks for — a different or missing block while intent is on, or a block still present
   while the switch is off (refused value, read-only file, damaged markers, site not checkable, busy,
@@ -391,7 +398,8 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
   then redirect back) that runs reconcile and the check inside the one lock of D7 ("busy" when
   it is held).
 - **Site Check `security_headers`**: the browser part stays as it is (policy grading of the home
-  page as the browser receives it; `site-check.js` unchanged). A new server-side part, like the
+  page as the browser receives it; `site-check.js` unchanged), except that its "missing" for a
+  header the delivery part found missing on the cached home page is left out (D24). A new server-side part, like the
   Loopback request `usernames_public` already makes, resolves the canonical frontend URL with the
   same rule as the module (at most two same-host redirects, each URL validated by
   `Fetch::allowed_url()`; unresolved → delivery "not checked: the home page redirects off-site or
@@ -458,7 +466,12 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
 - D12 Switch and state are not exported.
 - D13 Retry every 5 minutes in admin and daily by cron; failures stored once, not logged repeatedly;
   outdated notice for `manage_options` users with reason and link (orchestrator, msg_a2f8ca9b85d6,
-  point 2).
+  point 2). Narrowed by D23.
+- D23 After a rollback because the site failed, no automatic retry: paused until Try again or a
+  settings change (orchestrator, msg_9ad801415f33; story fourth change record, AC-15).
+- D24 Site Check reports delivery in one finding (per column the headers grouped by result, with
+  the cause text), and drops the browser part's "missing" for a header the delivery part found
+  missing on the cached home page, since both name one cause (orchestrator, msg_9ad801415f33).
 - D14 Apache serialisation escapes `\`, `"`, `%`; refuses non-printable bytes, `${`, `expr=`,
   over-long lines. nginx snippet leaves out values it cannot write literally.
 - D15 Site Check stays decoupled from Security Header; cache detection in a root shared class.
@@ -489,7 +502,7 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
 | Damaged markers | refused, shown with line numbers |
 | Cache plugin drops the block | reconcile in admin and cron (D13) |
 | Concurrent theme writes | `flock` (D7); intent re-read inside the lock |
-| Failed sync leaves old server values | outdated notice and retry (D13) |
+| Failed sync leaves old server values | outdated notice and retry (D13); after a rollback paused with Try again (D23) |
 | Later or scoped foreign rules | listed; check measures and shows "conflict" / "differs" |
 | LiteSpeed differs | not a supported server (D19); after-check records effective or not |
 | PHP mapped to unusual names | outside the supported contract; stated |

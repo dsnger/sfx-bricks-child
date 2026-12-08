@@ -51,6 +51,22 @@
 - **Dependent artifacts:** docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md → updated in this change.
 - **Reviews already run:** Gate A spec cycle shpc7k2m passes 1–3 → pass 4 reviews the spec as amended, per `.claude/review-gates.md`.
 
+**Changed 2026-12-08 (fourth) — gap found.** Decided by the orchestrator, msg_9ad801415f33, after the real run (Daniel asked for a break-safe solution): "Wenn die Rücknahme wegen eines Serverfehlers durch unseren eigenen Block nötig war: Zustand „angehalten – Server verträgt die Zeilen nicht“, keine automatische Wiederholung mehr (weder Admin-Takt noch Cron), roter Hinweis mit Grund und einem Knopf „Erneut versuchen“; erst eine Einstellungsänderung oder dieser Knopf versucht es wieder. Automatische Wiederholung bleibt nur für Fälle ohne Ausfall (schreibgeschützt, nicht prüfbar)." and, for the Site Check: "zu einem Befund zusammenfassen … die bestehenden 6 Einzelbefunde nicht zusätzlich für dieselbe Ursache wiederholen". Baseline: `557d0d5`. The real run showed that the retry rule of the second change record makes a block the server rejects answer 500 to visitors for about a second at every retry, without end.
+
+| Earlier condition | Fate | AC operation |
+|---|---|---|
+| AC-6 "retried every 5 minutes in admin and daily by cron" (second change record) | kept for failures without an outage (read-only, not checkable, busy, refused value); dropped — per the decision ("keine automatische Wiederholung mehr") — after a rollback because the site failed | narrowed |
+| AC-9 "mark missing or wrong headers red" | kept; the Site Check says it in one delivery finding, and the browser part's "missing" for a header the delivery part found missing for the same reason is not repeated | none |
+| every other condition | kept | none |
+
+- **Added without an earlier condition:** AC-15: "After the theme took its block back because the site failed, it makes no further automatic attempt; a red notice names the reason and offers Try again, and only that button or a settings change tries again" → per the decision: "keine automatische Wiederholung mehr (weder Admin-Takt noch Cron), roter Hinweis mit Grund und einem Knopf „Erneut versuchen“; erst eine Einstellungsänderung oder dieser Knopf versucht es wieder … Test dazu."
+- **Unaccounted:** none.
+- **Intervening changes:** the third change record of 2026-12-08; the build (Units 1–3) and the real run, `docs/superpowers/evidence/2026-12-08-security-headers-with-page-cache-real-run.md`.
+- **Scope boundary:** in: pausing after a rollback, the Try again action, the Site Check's single delivery finding; out: any change to when the theme writes otherwise.
+- **Open questions:** none.
+- **Dependent artifacts:** docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md → updated in this change; docs/superpowers/plans/2026-12-08-security-headers-with-page-cache.md → open — permitted by CLAUDE.md §4 "Local choices" (the plan's tasks are done; the change is built and reviewed in this unit's Gate B).
+- **Reviews already run:** spec Gate A cycle shpc7k2m (closed) and plan Gate A cycle plhc4m7q (closed) reviewed the earlier retry rule → this change is reviewed by the unit's Gate B cycle against the amended spec, per `.claude/review-gates.md` ("Gate B reviews every code diff"); a new Gate A on the amendment: no rule found (`.claude/review-gates.md` paragraphs "Gate A …" and "A spec is approved …" checked) → orchestrator to decide, reported with the PR.
+
 ## 1. Problem statement
 
 The Security Header module sends its headers only from PHP. On conrizon.com (Apache, WP Fastest
@@ -98,6 +114,7 @@ _IDs are permanent once the story is committed: never renumber or reuse one; a n
 - [ ] **AC-12** Deactivating the module or purging the theme's data removes the theme's part of the `.htaccess`.
 - [ ] **AC-13** Real run on an Apache site with WP Fastest Cache: before the change a cached page and a static file lack the headers; after it they carry them, with screenshots of the settings UI.
 - [ ] **AC-14** Only the theme's own marked block in the `.htaccess` is created, replaced or removed; every other byte of the file stays identical, also when the switch is turned off (Daniel, 2026-12-08), tested on a file with WordPress and WP Fastest Cache blocks and hand-written lines.
+- [ ] **AC-15** After the theme took its block back because the site failed, it makes no further automatic attempt; a red notice names the reason and offers Try again, and only that button or a settings change tries again (added 2026-12-08, fourth change record).
 
 ## 4. Affected AGENTS.md invariants
 - `## Key invariants` — "**Every admin settings write checks a capability AND a nonce.**"
