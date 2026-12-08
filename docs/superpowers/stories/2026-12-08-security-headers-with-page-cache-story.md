@@ -3,6 +3,22 @@
 **Date:** 2026-12-08 · **Size:** story · **Checkpoints:** merge
 **Risk:** high · **Security:** high · **Validation:** battery+check+verification+abuse-path
 
+**Changed 2026-12-08 — changed requirement.** Decided by Daniel (16:21, relayed by the orchestrator, msg_7d3b5d6a2db4: "Die .htaccess wird nie überschrieben, nur sinnvoll ergänzt – wie Cache-Plugins es tun … Beim Ausschalten wird nur der eigene Block entfernt.") and by the orchestrator (decision A on the block's scope, decided by Daniel and relayed in msg_e0900645ecaa: "Block gilt nur für nicht-PHP-Antworten (Cache-Dateien und statische Dateien); PHP-Seiten behalten ihre PHP-Kopfzeilen; Lücke „via php“ wird von der Prüfung rot mit Ursache und Abhilfe gemeldet."). Baseline: `818fe82`. Gate A pass 1 (cycle shpc7k2m) showed that a block applying to PHP responses needs exceptions Apache cannot make reliably (builder, admin, REST, duplicates); the block now applies only to responses Apache serves from a file.
+
+| Earlier condition | Fate | AC operation |
+|---|---|---|
+| AC-1 "a page served from the cache … answer with every security header" | kept for pages the cache serves as a file; a cache answering from PHP before the theme stays uncovered and is reported red with cause and remedy (AC-9) | narrowed |
+| AC-4 "the previous file is restored at once" | kept as: the theme's previous block is restored, the rest of the file is never rewritten | reworded |
+| AC-2, AC-3, AC-5 … AC-13 | kept | none |
+
+- **Added without an earlier condition:** AC-14: "Only the theme's own marked block in the `.htaccess` is created, replaced or removed; every other byte stays identical, also when switching off" → per the decision: "nur der eigene markierte Block … wird angelegt/ersetzt/entfernt, alle anderen Zeilen bleiben byte-gleich. Bitte als Akzeptanzkriterium aufnehmen und testen".
+- **Unaccounted:** none.
+- **Intervening changes:** none.
+- **Scope boundary:** in: file-served responses on Apache/LiteSpeed, the check, the snippets; out: headers on PHP responses from the server, caches answering from PHP before the theme, multisite writes.
+- **Open questions:** none.
+- **Dependent artifacts:** docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md → updated in this change.
+- **Reviews already run:** Gate A spec cycle shpc7k2m pass 1 → its findings are dispositioned against the amended spec in pass 2, per `.claude/review-gates.md` (passes continue on the artifact as left).
+
 ## 1. Problem statement
 
 The Security Header module sends its headers only from PHP. On conrizon.com (Apache, WP Fastest
@@ -33,10 +49,10 @@ instead.
 
 ## 3. Acceptance criteria
 _IDs are permanent once the story is committed: never renumber or reuse one; a new criterion takes the next number unused here and on the branch it merges into, and a collision stops for a human; a removed one stays, struck through and dated; a narrowed one keeps its ID with a dated note; cite as `<story path> AC-<n>`; full rules: dev-workflow:intake, "Acceptance-criterion IDs"._
-- [ ] **AC-1** On an Apache site with WP Fastest Cache and the new switch on, a page served from the cache and a static file (CSS, image, PDF) answer with every security header the module has enabled, with the values its settings define.
+- [ ] **AC-1** On an Apache site with WP Fastest Cache and the new switch on, a page served from the cache and a static file (CSS, image, PDF) answer with every security header the module has enabled, with the values its settings define. (narrowed 2026-12-08: pages the cache serves as a file; a cache answering from PHP before the theme is reported red with cause and remedy, not covered)
 - [ ] **AC-2** No response carries one of the module's headers twice — PHP-generated pages, cached pages, static files, redirects and 404s alike — under PHP-FPM and under mod_php.
 - [ ] **AC-3** The switch is a separate setting on the Security Header page and is off by default (Daniel's decision, 2026-12-08); while it is off the theme never writes the `.htaccess`, and turning it off removes what the theme wrote.
-- [ ] **AC-4** After every write to the `.htaccess`, the site is checked from outside; if the site no longer answers as it did before the write, the previous file is restored at once and the admin sees why. When the check cannot be made, nothing is written and the admin sees why.
+- [ ] **AC-4** After every write to the `.htaccess`, the site is checked from outside; if the site no longer answers as it did before the write, the theme's previous block is restored at once (reworded 2026-12-08: never the whole file) and the admin sees why. When the check cannot be made, nothing is written and the admin sees why.
 - [ ] **AC-5** When a cache plugin or anything else removes or alters the theme's part of the `.htaccess`, the theme notices without the admin having to do anything, restores it under the same safety check as AC-4, and reports what happened.
 - [ ] **AC-6** A change to a Security Header setting reaches the server-level headers, so cached pages and static files never keep an older value than PHP-generated pages.
 - [ ] **AC-7** No setting value can add server directives to the `.htaccess` or break it: a value that cannot be written safely is not written, and the admin is told which setting to fix.
@@ -46,6 +62,7 @@ _IDs are permanent once the story is committed: never renumber or reuse one; a n
 - [ ] **AC-11** An existing hand-written header block in the `.htaccess` (as now on conrizon.com) is not touched, and the Security Header page warns that it sets the same headers.
 - [ ] **AC-12** Deactivating the module or purging the theme's data removes the theme's part of the `.htaccess`.
 - [ ] **AC-13** Real run on an Apache site with WP Fastest Cache: before the change a cached page and a static file lack the headers; after it they carry them, with screenshots of the settings UI.
+- [ ] **AC-14** Only the theme's own marked block in the `.htaccess` is created, replaced or removed; every other byte of the file stays identical, also when the switch is turned off (Daniel, 2026-12-08), tested on a file with WordPress and WP Fastest Cache blocks and hand-written lines.
 
 ## 4. Affected AGENTS.md invariants
 - `## Key invariants` — "**Every admin settings write checks a capability AND a nonce.**"
