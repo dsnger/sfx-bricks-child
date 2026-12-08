@@ -648,6 +648,20 @@ namespace {
     assert_true($bytes < Runs::MAX_BYTES, "150 targets save under 512 KB ({$bytes} bytes)");
     assert_same(51, count(saved()['results']['inactive_plugins']['findings']), '150 findings → 50 kept and one overflow line');
     assert_true(strlen(saved()['results']['inactive_plugins']['findings'][0]['label']) <= 304, 'stored labels are size-limited');
+    // The one delivery summary per run is marked long: its header list and cause fit, still bounded.
+    $bounded = new ReflectionMethod(Runs::class, 'bounded');
+    $bounded->setAccessible(true);
+    $compact = new ReflectionMethod(Runs::class, 'compact');
+    $compact->setAccessible(true);
+    $kept = $bounded->invoke(null, $compact->invoke(null, 'security_headers', ['status' => 'red', 'findings' => [
+        ['id' => 'a', 'status' => 'red', 'label' => str_repeat('x', 1000), 'long' => true],
+        ['id' => 'b', 'status' => 'red', 'label' => str_repeat('y', 5000), 'long' => true],
+        ['id' => 'c', 'status' => 'red', 'label' => str_repeat('z', 1000)],
+    ]]));
+    assert_same(1000, strlen($kept['findings'][0]['label']), 'a long finding keeps 1000 bytes');
+    assert_true(strlen($kept['findings'][1]['label']) <= 1504, 'a long finding is still bounded');
+    assert_true(strlen($kept['findings'][2]['label']) <= 304, 'an ordinary finding stays at 300 bytes');
+    assert_true(!isset($kept['findings'][0]['long']), 'the flag is not stored');
 
     // Too large even after compaction: several checks at their cap whose IDs carry ~2.5 KB target paths.
     $previous = saved();

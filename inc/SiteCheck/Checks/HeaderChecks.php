@@ -458,7 +458,8 @@ final class HeaderChecks
                 $summary .= ' ' . sprintf(__('Page cache found: %s.', 'sfxtheme'), $cache);
             }
         }
-        $findings[] = Observations::finding('security_headers', 'delivery-summary', Status::worst($states, Status::GREEN), $summary);
+        // Marked long: the header list plus cause and remedy run past the usual stored-text limit.
+        $findings[] = Observations::finding('security_headers', 'delivery-summary', Status::worst($states, Status::GREEN), $summary) + ['long' => true];
 
         return $findings;
     }

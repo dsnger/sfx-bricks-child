@@ -44,6 +44,8 @@ final class Runs
 
     /** Stored labels and notes are cut to this many bytes. */
     private const MAX_TEXT = 300;
+    /** A finding a grader marks `long` (one per run: the header delivery summary) keeps this many. */
+    private const MAX_LONG_TEXT = 1500;
 
     /** Failure kinds a browser may report instead of a token. */
     private const FAILURES = ['request_failed', 'timeout'];
@@ -482,7 +484,7 @@ final class Runs
         }
 
         $graded['findings'] = array_map(
-            static fn(array $f): array => ['id' => (string) ($f['id'] ?? ''), 'status' => (string) ($f['status'] ?? Status::UNKNOWN), 'label' => (string) ($f['label'] ?? '')],
+            static fn(array $f): array => ['id' => (string) ($f['id'] ?? ''), 'status' => (string) ($f['status'] ?? Status::UNKNOWN), 'label' => (string) ($f['label'] ?? '')] + (empty($f['long']) ? [] : ['long' => true]),
             array_merge($kept, $overflow)
         );
 
@@ -514,7 +516,7 @@ final class Runs
             $findings[] = [
                 'id' => (string) ($f['id'] ?? ''),
                 'status' => (string) ($f['status'] ?? Status::UNKNOWN),
-                'label' => Observations::short((string) ($f['label'] ?? ''), self::MAX_TEXT),
+                'label' => Observations::short((string) ($f['label'] ?? ''), empty($f['long']) ? self::MAX_TEXT : self::MAX_LONG_TEXT),
             ];
         }
         return [

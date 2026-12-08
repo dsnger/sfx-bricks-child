@@ -136,6 +136,26 @@ and left no state, the next admin request wrote the block.
   such a rollback the sync is paused until Try again or a settings change; see "Second run" below.
 - On nginx the disabled checkbox is not submitted, so saving the form there stores the switch as off.
 
+## Second run: pause after a rollback and the Site Check summary
+
+The same throwaway project was set up again (Apache-FPM, WordPress, WP Fastest Cache, Bricks, the
+theme from `git archive` of `a300394`, then the working tree's `inc/` for the Site Check storage fix
+below) and deleted afterwards.
+
+- **Pause (AC-15):** with the one-shot break from above, an admin request wrote the block, saw 500,
+  took it back (`rolled_back`, `site_failed`; file byte-identical to before). Then, with the throttle
+  cleared: one admin request, a `wp-cron.php` request and the daily reconcile hook — the theme made
+  **0** requests and wrote nothing; the state stayed `rolled_back`. The module page showed the red
+  notice "angehalten – der Server verträgt die Zeilen nicht …" with "Erneut versuchen" (screenshot 8);
+  pressing it wrote and checked the block ("Aktuell", screenshot 9).
+- **Site Check summary:** one finding "Auslieferung (vom Server geprüft): gecachte Startseite: fehlt
+  (13): <all 13 names>; style.css: alle kommen an." with cause, remedy and "Gefundener Seiten-Cache:
+  WP Fastest Cache" (screenshot 10); the six per-header browser findings for the same cause are gone.
+  "Permissions-Policy: fehlt" stays: the field is empty in the module, so PHP does not send it either —
+  a different cause. The first attempt showed the finding cut after about 300 bytes: the Site Check
+  stores finding texts with a 300-byte limit. Fixed: a finding a check marks `long` (only this
+  summary) keeps up to 1500 bytes (`tests/site-check-runs-test.php`).
+
 ## Not covered here
 
 Purge (`DataPurge`) was not run live (unit tests `tests/data-purge-test.php`,
@@ -147,9 +167,10 @@ duplicate-header warning (AC-11) were not exercised in this run (unit tests).
 Sent to the orchestrator; kept in the session scratchpad only:
 1 switch, 2 after saving (written and checked), 3 Check now ("via php" red with cause),
 4 outdated notice (read-only `.htaccess`), 5 nginx snippet, 6 nginx switch disabled,
-7 Site Check delivery rows.
+7 Site Check delivery rows (before the summary change), 8 paused notice with Try again,
+9 after Try again, 10 Site Check summary finding.
 
 ## Cleanup
 
-DDEV project `sfx-proof-headercache` deleted (`ddev delete -O -y`) and its directory removed; the
+DDEV project `sfx-proof-headercache` deleted (`ddev delete -O -y`) and its directory removed, after both runs; the
 mod_php container removed by the harness; the earlier mod_php scratch directory removed.
