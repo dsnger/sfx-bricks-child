@@ -319,3 +319,16 @@ ok   uploads disclosure starts closed: Nur in /var/www/html/wp-content/uploads/.
 On this nginx demo the uploads indicator sees no server rule (nginx hands missing `.php` to PHP-FPM), so `php_in_uploads` stays "Selbst prüfen — Nicht angefragt", as the spec's fallback row says; the Hinweis row is proven by `tests/site-check-probe-test.php`, and the 403/404 signal it reads by the Apache run 3 above. The first attempt of this script failed one line because a hash-only `goto` does not reload the page (a test error); the run above reloads explicitly.
 
 Screenshots (not committed): `1-no-run.png` (every block folded, "run the check first"), `2-php-in-uploads-row.png`, `3-after-run.png` (sensitive files offered, the rest folded with reasons), `4-uploads-open.png` (the uploads disclosure opened), `5-tab-top.png`.
+
+## Real WordPress on Apache: the uploads indicator (2026-12-08, after the orchestrator's review)
+
+A disposable WordPress (`wordpress:php8.2-apache`, Apache 2.4.69, mod_rewrite loaded, pretty permalinks working through the root `.htaccess`) with this branch's theme, German locale, and a throwaway database container; one `trap` removes both containers and the network. Script: `/private/tmp/claude-501/s/965431118361/scratchpad/apache-wp/run.sh`, browser step `/private/tmp/claude-501/s/965431118361/scratchpad/apache-wp/row.mjs`. The check was started from the page (active test not ticked), saved, and the row `php_in_uploads` read after a reload.
+
+| State | missing `.php` / `.txt` in uploads | Row `PHP-Ausführung im Uploads-Ordner` |
+|---|---|---|
+| no uploads `.htaccess` | 404 / 404 | Selbst prüfen — "Nicht angefragt: Der aktive Test wurde für diesen Lauf nicht angehakt." |
+| template block `sfx-uploads-php` in `wp-content/uploads/.htaccess` | 403 / 404, home page 200 | Info — "Indiz: Der Server sperrt .php-Adressen im Uploads-Ordner (HTTP 403 für eine nicht vorhandene Datei). Gewissheit gibt der aktive Test mit echter Datei." |
+
+Screenshots (local): `/private/tmp/claude-501/s/965431118361/scratchpad/apache-wp/1-php-in-uploads-ohne-sperre.png`, `/private/tmp/claude-501/s/965431118361/scratchpad/apache-wp/2-php-in-uploads-mit-sperre.png`.
+
+Date on the template tab: it uses `Runs::date_display()` (the site's own date and time format, like every date in the check). The DDEV demo's General Settings hold the English formats `F j, Y` / `g:i a`, hence "Dezember 8, 2026 2:48 p.m."; with the German formats the same call gives "8. Dezember 2026 14:28" (`wp_date()` checked on the demo).
