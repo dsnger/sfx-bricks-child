@@ -124,8 +124,8 @@ All file and URL checks resolve their places from WordPress, never from fixed pa
    the same request guard (rule 6) as every target; a refused comparison is not requested,
    and the batch then has no soft-404 evidence (its `200` answers are Nicht prüfbar).
    One exception (amended 2026-12-08): the uploads indicator batch (Uploads probe →
-   "Without the active test") uses a sibling `.txt` address in the probe folder as its
-   only comparison.
+   "Without the active test") uses a sibling `.txt` address directly in the uploads folder as
+   its only comparison.
 3. **"Not reachable from here now"** = `403`, `404`, `410`, a redirect, or — **only
    when the comparison URL itself answered `404`/`410`** — a response with the same
    status as the comparison. It never means "the file does not exist". Only together
@@ -467,10 +467,13 @@ Cleanup failure is its own line: Gelb "Testdatei konnte nicht gelöscht werden: 
 
 **Without the active test** (amended 2026-12-08). When the probe is not ticked, the row
 no longer stops at "Nicht angefordert". One Loopback batch, no file written: a never-created
-address `<uploads url>/sfx-site-check/<random 32-hex>.php` (the indicator) and, as this
+address `<uploads url>/sfx-site-check-<random 32-hex>.php` (the indicator — directly in the
+uploads folder, not in the probe subfolder: under a missing subfolder WordPress' rewrite
+answers before a folder's `FilesMatch` does) and, as this
 batch's only comparison (rule 2's exception), the same name with `.txt`, fetched first.
-The indicator is requested only when nothing exists at its path on disk (checked right
-before the fetch); rule 6 lets exactly that URL through while it is fetched, as for the
+The indicator is requested only when its path is proven absent on disk (FileChecks'
+`disk_state()` = `absent`, checked after the comparison, right before the fetch; `present`
+or `unknown` → not fetched, Nicht prüfbar); rule 6 lets exactly that URL through while it is fetched, as for the
 probe. Both answers count only when usable: an answer, no redirect, no challenge (the
 challenge detection Fetch already applies), a non-empty body, not truncated. Outcome:
 
@@ -671,7 +674,8 @@ The blocks:
   "Only into <uploads>/.htaccess. In the root .htaccess this block takes the whole site
   down." No Apache uploads block is given — with a note to ask the host, as for nginx —
   when the uploads folder is unknown, or when its directory equals or contains the web root
-  or the WordPress root (compared as resolved paths, trailing slash ignored): obeying the
+  or the WordPress root (compared as resolved paths, `realpath()`, trailing slash ignored;
+  a path that does not resolve counts as unsafe): obeying the
   shown destination would deny `index.php` there. A path-scoped `<If>` rule that is harmless
   anywhere was not taken: `<If>` does not exist on Apache 2.2, which the template still
   serves, and it matches the URL, not the file the server opens.
@@ -889,6 +893,7 @@ fixed prefix `/sfx-site-check-missing-` makes them recognisable.
 - **Scope boundary:** in: the template tab, the `php_in_uploads` grade without consent, rule 6's list. out: the other checks' grading, the monitor, nginx text (unchanged), writing any server file.
 - **Open questions:** none.
 - **Dependent artifacts:** `docs/superpowers/plans/` site-check plan 1 → open — permitted by the amendment route (a built plan is history, not re-run); `tests/site-check-template-test.php` → updated in this change.
+- **Corrected 2026-12-08 after plan Gate A (cycle pl8htq4c pass 1), before any build:** the indicator address moved from the probe subfolder to the uploads folder itself (an Apache run showed WordPress' rewrite answering first under a missing subfolder); its absence check names `disk_state()`; the uploads guard names `realpath()`. Same decision, its mechanism made workable.
 - **Reviews already run:** Gate A/B cycles of PR #59–#61 reviewed the old text → their results stand for what is unchanged; this amendment gets its own Gate A (story risk `high`), per `.claude/review-gates.md` "Gate A … reviews a spec … else only at risk `high`".
 
 ## Open for the plan
