@@ -65,6 +65,16 @@ final class HtaccessBlock
         }
     }
 
+    /** The site's root .htaccess. */
+    public static function path(): string
+    {
+        if (!function_exists('get_home_path')) {
+            require_once ABSPATH . 'wp-admin/includes/file.php';
+        }
+
+        return get_home_path() . '.htaccess';
+    }
+
     /**
      * The stored option value straight from the options row, bypassing
      * WordPress' option caches (get_option() answers from alloptions and
@@ -118,7 +128,8 @@ final class HtaccessBlock
     {
         return self::locked(static function () use ($path, $marker, $urls, $delete_if_empty): array {
             $previous = self::read($path, $marker)['block'];
-            $healthy = $previous !== null && self::all_ok($urls);
+            // A file that cannot be written fails without the before-requests.
+            $healthy = $previous !== null && is_writable($path) && self::all_ok($urls);
             $r = self::remove($path, $marker, $delete_if_empty);
             $r['checked'] = false;
             $r['rolled_back'] = false;

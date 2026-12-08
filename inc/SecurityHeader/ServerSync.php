@@ -21,11 +21,7 @@ final class ServerSync
 
     public static function path(): string
     {
-        if (!function_exists('get_home_path')) {
-            require_once ABSPATH . 'wp-admin/includes/file.php';
-        }
-
-        return get_home_path() . '.htaccess';
+        return HtaccessBlock::path();
     }
 
     /** apache|litespeed|nginx|unknown */

@@ -166,6 +166,7 @@ class DataPurge
         'sfx_disable_x_content_type_options_header',
         'sfx_disable_x_frame_options_header',
         'sfx_restrict_sensitive_browser_features',
+        'sfx_security_header_htaccess',
 
         // Password Protected
         'sfx_password_protected_options',
@@ -206,6 +207,20 @@ class DataPurge
         'sfx_site_check_probes',
         'sfx_site_check_mutex',
     ];
+
+    /**
+     * The Security Header module's block in the root .htaccess, removed here
+     * by its marker name through the root HtaccessBlock service, so the purge
+     * and General Theme Options need no SecurityHeader class (spec D20).
+     * Literals for the same reason; keep them equal to ServerSync's.
+     */
+    public const SECURITY_HEADER_MARKER = 'SFX Security Headers';
+
+    /** Its state: deleted only once no block of ours is left, so a pending removal stays known. */
+    public const SECURITY_HEADER_STATE = 'sfx_security_header_server_state';
+
+    /** The module's retry event and General Theme Options' cleanup event. */
+    public const SECURITY_HEADER_CRON = ['sfx_security_header_reconcile_daily', 'sfx_general_options_htaccess_cleanup'];
 
     /**
      * Per-user preferences: the page sizes of the Redirects lists. Kept on
@@ -294,7 +309,38 @@ class DataPurge
      */
     public static function option_names(): array
     {
-        return array_merge(self::OPTION_NAMES, self::SITE_CHECK_OPTION_NAMES);
+        return array_merge(self::OPTION_NAMES, self::SITE_CHECK_OPTION_NAMES, [self::SECURITY_HEADER_STATE]);
+    }
+
+    /**
+     * Removes the Security Header block from the root .htaccess (status-only
+     * check, D22). Once no block is left, the state and both cron events go;
+     * a failed or busy removal keeps them, so the removal is retried. Never
+     * touches the file on multisite (D11).
+     *
+     * @return array{present: bool, ok: bool, reason: string, state_deleted?: bool} present: a block (or a damaged marker) was found
+     */
+    public static function remove_security_header_block(): array
+    {
+        $path = HtaccessBlock::path();
+        $present = HtaccessBlock::read($path, self::SECURITY_HEADER_MARKER)['markers'] !== 'none';
+        if ($present && is_multisite()) {
+            return ['present' => true, 'ok' => false, 'reason' => 'multisite'];
+        }
+        if ($present) {
+            $state = (array) get_option(self::SECURITY_HEADER_STATE, []);
+            $url = (string) ($state['url'] ?? '') ?: home_url('/');
+            $r = HtaccessBlock::remove_checked($path, self::SECURITY_HEADER_MARKER, [$url, get_stylesheet_uri()], !empty($state['created_file']));
+            if (!$r['ok'] || !empty($r['rolled_back'])) {
+                return ['present' => true, 'ok' => false, 'reason' => $r['ok'] ? 'site_failed' : (string) $r['reason']];
+            }
+        }
+        $deleted = delete_option(self::SECURITY_HEADER_STATE);
+        foreach (self::SECURITY_HEADER_CRON as $hook) {
+            wp_clear_scheduled_hook($hook);
+        }
+
+        return ['present' => $present, 'ok' => true, 'reason' => '', 'state_deleted' => $deleted];
     }
 
     /**
@@ -371,7 +417,7 @@ class DataPurge
      * listeners are not loaded. When its critical section is busy, nothing at
      * all is deleted and `busy` says so — a retry then finds everything in place.
      *
-     * @return array{options:int, meta_keys:int, transients:int, tables:int, tables_locked:bool, tables_failed:bool, probes_failed:list<string>, probes_unregistered:list<string>, site_check_refused:list<string>, site_check_hooks_failed:list<string>, busy:bool}
+     * @return array{options:int, meta_keys:int, transients:int, tables:int, tables_locked:bool, tables_failed:bool, probes_failed:list<string>, probes_unregistered:list<string>, site_check_refused:list<string>, site_check_hooks_failed:list<string>, htaccess_busy:bool, htaccess_failed:string, busy:bool}
      *         what was actually removed, so the screen can report the real
      *         outcome instead of assuming one. An irreversible operation that
      *         always claims success is worse than one that admits a partial
@@ -381,7 +427,11 @@ class DataPurge
      *         `probes_unregistered` files in its test folder no test run
      *         recorded (kept); `site_check_refused` SiteCheck options whose
      *         delete did not go through — a partial purge, to be run again;
-     *         `site_check_hooks_failed` SiteCheck cron hooks that could not be unscheduled.
+     *         `site_check_hooks_failed` SiteCheck cron hooks that could not be unscheduled;
+     *         `htaccess_busy` the Security Header block was not removed because
+     *         another .htaccess change held the lock; `htaccess_failed` why it
+     *         could not be removed ('' when removed or absent). Either keeps the
+     *         module's state and cron events, so the removal is retried.
      */
     public static function run(bool $include_media_credits = false): array
     {
@@ -398,11 +448,16 @@ class DataPurge
                 'probes_unregistered' => [],
                 'site_check_refused'  => [],
                 'site_check_hooks_failed' => [],
+                'htaccess_busy'   => false,
+                'htaccess_failed' => '',
                 'busy'          => true,
             ];
         }
 
-        $options = $site_check['options'];
+        // Before the options: the switch going first must not hide a block still in the file.
+        $htaccess = self::remove_security_header_block();
+
+        $options = $site_check['options'] + (!empty($htaccess['state_deleted']) ? 1 : 0);
 
         foreach (self::OPTION_NAMES as $option) {
             if (delete_option($option)) {
@@ -453,6 +508,9 @@ class DataPurge
         // not linger in the cron array after the theme's data is gone.
         wp_clear_scheduled_hook('sfx_redirects_cleanup');
 
+        // The Security Header reconcile throttle: a single transient, not a prefix of keys.
+        delete_transient('sfx_security_header_reconcile_throttle');
+
         return [
             'options'       => $options,
             'meta_keys'     => $meta_keys,
@@ -464,6 +522,8 @@ class DataPurge
             'probes_unregistered' => $site_check['probes_unregistered'] ?? [],
             'site_check_refused'  => $site_check['refused'] ?? [],
             'site_check_hooks_failed' => $site_check['hooks_failed'] ?? [],
+            'htaccess_busy'   => $htaccess['reason'] === 'busy',
+            'htaccess_failed' => !$htaccess['ok'] && $htaccess['reason'] !== 'busy' ? $htaccess['reason'] : '',
             'busy'          => false,
         ];
     }

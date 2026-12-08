@@ -400,6 +400,62 @@ DataPurge::run();
 assert_same(['sfx_animation_options'], array_keys($GLOBALS['test_options']), 'Case 10c: intro option deleted, foreign stays');
 assert_true(in_array('_sfx_markdown_llms_exclude', $GLOBALS['test_meta_deleted'], true), 'Case 10d: exclusion meta deleted without the media flag');
 
+// ------------- Case 11: the Security Header block in the .htaccess goes first
+
+$state_option = 'sfx_security_header_server_state';
+$cron_hooks = ['sfx_security_header_reconcile_daily', 'sfx_general_options_htaccess_cleanup'];
+$wordpress_block = "# BEGIN WordPress\nRewriteEngine On\n# END WordPress\n";
+assert_true(in_array('sfx_security_header_htaccess', DataPurge::option_names(), true), 'Case 11a: the switch is on the list');
+assert_true(in_array($state_option, DataPurge::option_names(), true), 'Case 11b: the state is owned');
+
+test_reset();
+$path = purge_site_with_block();
+$GLOBALS['test_options'] = ['sfx_security_header_htaccess' => '1', $state_option => ['url' => 'https://site.test/de/']];
+$GLOBALS['test_transients_deleted'] = [];
+$report = DataPurge::run();
+assert_same($wordpress_block, file_get_contents($path), 'Case 11c: the block is removed, the other bytes stay');
+assert_same(false, $report['htaccess_busy'], 'Case 11d: not busy');
+assert_same('', $report['htaccess_failed'], 'Case 11e: not failed');
+assert_same([], array_keys($GLOBALS['test_options']), 'Case 11f: switch and state deleted after the removal');
+assert_same($cron_hooks, array_values(array_intersect($GLOBALS['test_cleared_hooks'], $cron_hooks)), 'Case 11g: both cron events cleared');
+assert_same(['sfx_security_header_reconcile_throttle'], $GLOBALS['test_transients_deleted'], 'Case 11h: the throttle transient is deleted by name, nothing else through that API');
+
+test_reset();
+$path = purge_site_with_block();
+$before = file_get_contents($path);
+$GLOBALS['test_options'] = ['sfx_general_options' => ['a' => 1], $state_option => ['url' => 'https://site.test/']];
+$release = purge_hold_lock();
+$report = DataPurge::run();
+$release();
+assert_same(true, $report['htaccess_busy'], 'Case 11i: a held lock is reported busy');
+assert_same($before, file_get_contents($path), 'Case 11j: busy leaves the file alone');
+assert_same([$state_option], array_keys($GLOBALS['test_options']), 'Case 11k: busy keeps the state, the rest of the purge goes on');
+assert_same([], array_values(array_intersect($GLOBALS['test_cleared_hooks'], $cron_hooks)), 'Case 11l: busy keeps the cron events for the retry');
+
+test_reset();
+$path = purge_site_with_block();
+$before = file_get_contents($path);
+$GLOBALS['test_options'] = [$state_option => []];
+chmod($path, 0444);
+if (!is_writable($path)) {
+    $GLOBALS['test_requests'] = 0;
+    $report = DataPurge::run();
+    assert_same('not_writable', $report['htaccess_failed'], 'Case 11m: a read-only file is reported with its reason');
+    assert_same(false, $report['htaccess_busy'], 'Case 11n: and not as busy');
+    assert_same(0, $GLOBALS['test_requests'], 'Case 11o: no request for a file that cannot be written');
+    assert_true(array_key_exists($state_option, $GLOBALS['test_options']), 'Case 11p: the state is kept');
+}
+chmod($path, 0644);
+
+test_reset();
+$path = purge_site_with_block();
+$before = file_get_contents($path);
+$GLOBALS['test_multisite'] = true;
+$report = DataPurge::run();
+$GLOBALS['test_multisite'] = false;
+assert_same('multisite', $report['htaccess_failed'], 'Case 11q: multisite reports the block as left');
+assert_same($before, file_get_contents($path), 'Case 11r: multisite never touches the file');
+
 // ------------------------------------------------------------- epilogue
 
 global $failures;

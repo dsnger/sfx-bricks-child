@@ -11199,3 +11199,9 @@ msgstr "Der Uploads-Ordner enthält hier die PHP-Dateien der Website selbst; die
 
 msgid "Probably already blocked. For certainty, run the check with the uploads test ticked."
 msgstr "Wahrscheinlich schon gesperrt. Zur Gewissheit die Prüfung mit angehaktem Uploads-Test starten."
+
+msgid "The theme's lines in the .htaccess were not removed: the .htaccess was being changed at that moment. Run the purge again."
+msgstr "Die Zeilen des Themes in der .htaccess wurden nicht entfernt: Die .htaccess wurde in diesem Moment geändert. Starte das Löschen noch einmal."
+
+msgid "The theme's .htaccess block could not be removed: %s. Delete these lines by hand:"
+msgstr "Der .htaccess-Block des Themes ließ sich nicht entfernen: %s. Lösche diese Zeilen von Hand:"
