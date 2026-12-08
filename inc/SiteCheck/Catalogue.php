@@ -81,7 +81,7 @@ final class Catalogue
                 'steps' => [
                     __('Deploy without the .git folder, or delete it on the server.', 'sfxtheme'),
                     __('Move .env one level above the web folder if the setup allows it.', 'sfxtheme'),
-                    __('If they must stay: add "Root folder: sensitive files" and ".git folder: its own .htaccess inside .git" from the .htaccess template.', 'sfxtheme'),
+                    __('If they must stay: add "Root folder: sensitive files" and "Root folder: .git folder" from the .htaccess template, both into the root .htaccess.', 'sfxtheme'),
                     __('If a .env was readable, change the passwords and keys it contains.', 'sfxtheme'),
                 ],
                 'links' => [self::template_link()],

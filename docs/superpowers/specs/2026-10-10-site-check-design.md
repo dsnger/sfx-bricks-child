@@ -123,6 +123,9 @@ All file and URL checks resolve their places from WordPress, never from fixed pa
    non-existent URL under the prefix `/sfx-site-check-missing-<random>`. That URL passes
    the same request guard (rule 6) as every target; a refused comparison is not requested,
    and the batch then has no soft-404 evidence (its `200` answers are Nicht prüfbar).
+   One exception (amended 2026-12-08): the uploads indicator batch (Uploads probe →
+   "Without the active test") uses a sibling `.txt` address directly in the uploads folder as
+   its only comparison.
 3. **"Not reachable from here now"** = `403`, `404`, `410`, a redirect, or — **only
    when the comparison URL itself answered `404`/`410`** — a response with the same
    status as the comparison. It never means "the file does not exist". Only together
@@ -149,7 +152,8 @@ All file and URL checks resolve their places from WordPress, never from fixed pa
    of non-sensitive information (version numbers, readme/license, archive presence) takes the
    grade its catalogue row names.
 6. **No unknown PHP is ever requested.** Allowed requests to PHP: the module's own
-   endpoints, `xmlrpc.php`, `wp-admin/install.php` (GET), the module's own probe,
+   endpoints, `xmlrpc.php`, `wp-admin/install.php` (GET), the module's own probe, the
+   probe's never-created indicator address (below, amended 2026-12-08),
    WordPress' front end (`/`, `?author=…`, feeds, REST). A file counts as PHP when a
    PHP-like extension (`.php .phtml .php5 .php7 .phar .pht`) appears **anywhere** in its
    name — Apache can run `wp-config.php.bak` as PHP. Such files are read server-side
@@ -460,7 +464,35 @@ at most five minutes after it was created; until then it can still answer.
 | create or fetch failed, or the entry was gone before the fetch | **Nicht prüfbar**, with the failing step |
 
 Cleanup failure is its own line: Gelb "Testdatei konnte nicht gelöscht werden: <Pfad>".
-The result covers `.php` in that folder only and says so.
+
+**Without the active test** (amended 2026-12-08). When the probe is not ticked, the row
+no longer stops at "Nicht angefordert". One Loopback batch, no file written: a never-created
+address `<uploads url>/sfx-site-check-<random 32-hex>.php` (the indicator — directly in the
+uploads folder, not in the probe subfolder: under a missing subfolder WordPress' rewrite
+answers before a folder's `FilesMatch` does) and, as this
+batch's only comparison (rule 2's exception), the same name with `.txt`, fetched first.
+The indicator is requested only when its path is proven absent on disk (FileChecks'
+`disk_state()` = `absent`, checked after the comparison, right before the fetch; `present`
+or `unknown` → not fetched, Nicht prüfbar); rule 6 lets exactly that URL through while it is fetched, as for the
+probe. Both answers count only when usable: an answer, no redirect, no challenge (the
+challenge detection Fetch already applies), a non-empty body, not truncated. Outcome:
+
+| Indicator | Comparison | `php_in_uploads` |
+|---|---|---|
+| `403`, usable | `404` or `410`, usable | **Hinweis** — "Indiz: Der Server sperrt .php-Adressen im Upload-Ordner (HTTP 403 für eine nicht vorhandene Datei). Gewissheit gibt der aktive Test mit echter Datei." |
+| anything else | anything else | **Nicht prüfbar** — "Nicht angefordert", as before |
+
+It is an indication, never Grün (rule 1): a rule that denies only *missing* `.php` names
+(`RewriteCond %{REQUEST_FILENAME} !-f` before a deny) answers the same while an existing
+file still runs, and one address says nothing about other subfolders or `.phtml`/`.phar`.
+A `404` says nothing either way; both `403` means the folder refuses missing names in
+general. Bodies are not interpreted beyond these properties (no HTML is read). The
+template keeps offering the uploads block only on Rot/Gelb (".htaccess template"), so the
+Hinweis never hides a needed block, and the active test stays the confirmation.
+In the Hinweis state the row's recommendation and steps (copy the uploads block) are
+replaced by "Wahrscheinlich schon gesperrt. Zur Gewissheit die Prüfung mit angehaktem
+Uploads-Test starten." — no copy instruction for a block the server most likely already
+has (owner decision relayed by the orchestrator, 2026-12-08, after the real Apache run).
 
 ## Manual run
 
@@ -564,13 +596,58 @@ Monitoring off → never overdue.
 
 ## `.htaccess` template
 
+*Amended 2026-12-08 (see "Changes" at the end): grouped by target file, every root block
+harmless in any `.htaccess`, blocks the last saved run found not needed folded away.*
+
 Shown as copy text; the page states that Sicherheits-Check never writes these files (it does
 not speak for the whole theme). Steps per destination: 1. download the current `.htaccess` of that
 folder (file manager or SFTP) as a backup, or note that none exists; 2. root blocks go
-**above** `# BEGIN WordPress`, or at the top when that marker is absent; the uploads and
-`.git` blocks go at the top of their own folder's `.htaccess`, created if missing; 3. run
+**above** `# BEGIN WordPress`, or at the top when that marker is absent; the uploads block
+goes at the top of the uploads folder's own `.htaccess`, created if missing; 3. run
 the check again; 4. on a 500 error put the backup back (or delete the newly created file). Paths come from "Locations". Separate blocks, each with
-`# BEGIN sfx-…` / `# END sfx-…` markers, so they can be added one at a time:
+`# BEGIN sfx-…` / `# END sfx-…` markers, so they can be added one at a time.
+
+**Grouped by target file.** The blocks are shown in one group per target file — the root
+`.htaccess` first, the uploads folder's `.htaccess` second, nginx last — each group
+headed by its file path in large type and the line "Only into this file". A copy button
+copies one block, never a group or the page. **Placement rule for every Apache block:** by
+what it matches, a block placed in *any* `.htaccess` of the site leaves the home page
+(`index.php`) and ordinary files (images, CSS, JS) reachable. The one block that cannot
+meet it (uploads, below) sits alone in its group, its text inside a closed disclosure whose
+summary is the warning naming its file — so selecting and copying the page does not take
+it along. Separate from placement: any directive a host does not allow (`AllowOverride`)
+gives a 500 wherever it is put. `Require`/`Order` need `AuthConfig`, `RedirectMatch` needs
+`FileInfo` (which WordPress' own rewrite block needs too), `Options` needs `Options`; the
+page keeps naming that risk and the rollback step, and the directory-listing block repeats
+it in its own warning.
+
+**Offered or folded, from the last saved run** (owner: "nur Blöcke für Prüfungen, die
+rot/gelb sind"). Each block names the checks it answers. A block is **offered** (text shown,
+copy button) only when the last saved run graded at least one of them Rot or Gelb. Every
+other block is **folded**: its title, one line why, and its text inside a closed disclosure
+("Show the block anyway") — out of the copy flow, still there for hardening ahead. The why
+line: no saved run → "No check saved yet: run the check first."; all its checks Grün →
+"The check of <date> found no problem here."; otherwise (Hinweis, Nicht prüfbar, missing)
+→ "The check of <date> could not confirm a problem here; see its result." A block without
+checks (hidden files) is always folded, as optional hardening. The template states the date
+of the run it is based on. After a successful save or reset on the open page, the template
+panel shows "The results changed: reload the page to update this template." (the template
+is rendered on page load; a failed save or reset changes nothing). The paths shown are
+always the current Locations; a run saved before a site move is not matched to paths — the
+folded text stays reachable, so no block is lost. The mapping (coarse by design: a root
+block offered for a finding it only partly covers is harmless, and its note says what it
+covers):
+
+| Block | Checks |
+|---|---|
+| sensitive files | `logs_public`, `config_copies`, `backups_public`, `vcs_env`, `public_files` |
+| hidden files | — (always folded) |
+| `.git` | `vcs_env` |
+| directory listing | `dir_listing` |
+| uploads: no PHP | `php_in_uploads` |
+| XML-RPC | `xmlrpc` |
+
+The blocks:
 
 - **Root, sensitive files:** deny `wp-config` copies, `*.sql`, `*.log`, `error_log`,
   `.env`, `readme.html`, `license.txt` via `FilesMatch` — Apache 2.4 syntax inside
@@ -581,14 +658,31 @@ the check again; 4. on a 500 error put the backup back (or delete the newly crea
   sees file names only, and ACME tokens have no leading dot. The same fact means files inside a hidden folder (`.svn/entries`) are not covered; the note says to remove such folders, as for `.git` (a path rule would need `<If>`, which not every host supports). nginx: `location ~ /\.(?!well-known/)` covers folders too.
   Not taken from that comparison: `Header unset X-Powered-By` (a header change; `expose_php`
   is the place) and a `wp-includes` PHP block (needs rewrites; TinyMCE loads `wp-tinymce.php` directly).
-- **`.git` folder:** `FilesMatch` matches file names, not a folder path like `.git/`,
-  and a pattern for `HEAD` or `config` would hit unrelated files. The tip is to
-  remove `.git` from the web root; if it must stay, a separate one-line deny-all
-  `.htaccess` **inside** `.git/`, same two-version syntax.
-- **Root, directory listing:** `Options -Indexes` as its own block (a host can forbid it
-  via `AllowOverride`, which gives a 500).
+- **Root, `.git` folder** (amended 2026-12-08; was a deny-all `.htaccess` inside `.git/`,
+  which denies the whole site when pasted into the root): one `RedirectMatch 404` for
+  any path with a `.git` segment (`(?i)(^|/)\.git(/|$)`), inside
+  `<IfModule mod_alias.c>` so a server without `mod_alias` ignores it. It answers 404 —
+  no redirect target, no rewrite. Harmless in any `.htaccess`: it matches `.git` paths
+  only. It needs `FileInfo`, which WordPress' rewrite block already needs. In
+  `.htaccess` context `mod_rewrite` runs before `mod_alias`; WordPress' rules leave
+  existing files and folders alone (`!-f`, `!-d`), so `.git/HEAD` and `.git/config`
+  reach the `RedirectMatch`. The tip stays: best remove `.git` from the web folder.
+- **Root, directory listing:** `Options -Indexes` as its own block, offered only when
+  `dir_listing` was Rot or Gelb (listing really open), and always with the warning that a host can forbid it via
+  `AllowOverride`, which gives a 500 for the whole site — then remove it at once and ask
+  the host to switch listing off.
 - **Uploads folder** (`<uploads>/.htaccess`): deny the PHP-like extensions listed
   above via `FilesMatch`, matched anywhere in the name as in rule 6 (`x.php~`, `x.phtml.bak`).
+  It is the one block that breaks the placement rule (in the root it denies `index.php`), so
+  it sits alone in the uploads group, its text inside a closed disclosure whose summary reads:
+  "Only into <uploads>/.htaccess. In the root .htaccess this block takes the whole site
+  down." No Apache uploads block is given — with a note to ask the host, as for nginx —
+  when the uploads folder is unknown, or when its directory equals or contains the web root
+  or the WordPress root (compared as resolved paths, `realpath()`, trailing slash ignored;
+  a path that does not resolve counts as unsafe): obeying the
+  shown destination would deny `index.php` there. A path-scoped `<If>` rule that is harmless
+  anywhere was not taken: `<If>` does not exist on Apache 2.2, which the template still
+  serves, and it matches the URL, not the file the server opens.
   The nginx text scopes the same rule to the resolved uploads URL path — decoded once (nginx
   matches the decoded URI), regex characters escaped, quoted — and leaves it out, with a note,
   when the web root is not established, when that path is unknown, is the site root, or lies
@@ -597,7 +691,8 @@ the check again; 4. on a 500 error put the backup back (or delete the newly crea
   PHP deny. No `php_flag`, no handler changes.
 - **XML-RPC:** commented out, with the note that apps and Jetpack need it.
 
-Only access-control and `Options` directives: no `RewriteRule`, `Redirect` or `Header`,
+Only access-control and `Options` directives, plus the one `RedirectMatch 404` of the
+`.git` block (amended 2026-12-08): no `RewriteRule`, no redirect to a target and no `Header`,
 so the theme's Redirects module (PHP-only), caching-plugin blocks and WordPress' block
 are not touched. The page does **not** promise freedom from conflicts; it names the
 `AllowOverride` risk. nginx equivalents are shown as text when the server looks like
@@ -775,6 +870,35 @@ fixed prefix `/sfx-site-check-missing-` makes them recognisable.
     still grades; a truncated feed whose generator appears in the bytes read → Gelb; a
     redirected feed → Nicht prüfbar; server/PHP header → Hinweis. No extra request beyond
     the home page, the feed and the batch's comparison URL (rule 2).
+
+## Changes
+
+**Gate A:** runs — risk high; security standard; evidence battery+check+verification (story 2026-12-08)
+
+**Changed 2026-12-08 — gap found.** Decided by Daniel (owner), reported through the orchestrator session after the live incident on conrizon.com, brief of 2026-12-08: "Vorlage nur mit Blöcken für Prüfungen, die rot/gelb sind … Blöcke nach Zieldatei gruppieren … Options -Indexes nur anbieten, wenn das Listing wirklich offen ist … git-Block so, dass er auch versehentlich in der Root nichts sperrt … Uploads-PHP-Prüfung: Außenabruf einer nicht vorhandenen uploads/…/x.php (403 = Server-Regel greift) als Indiz" and "jeder Block darf, in die falsche Datei kopiert, die Site nicht sperren – oder es steht unübersehbar dran, wohin er gehört". Baseline: 4630ac098761fca83617773bf3d35a2da366b8a2. Copying the whole template into the root `.htaccess` took a live site down (Forbidden, then 500): the `.git` deny-all and the uploads PHP block deny everything or `index.php` there, and `Options -Indexes` gives a 500 on hosts without `AllowOverride Options`. Story: `docs/superpowers/stories/2026-12-08-site-check-htaccess-template-safety-story.md`.
+
+| Earlier condition | Fate | AC operation |
+|---|---|---|
+| "Separate blocks, each with `# BEGIN sfx-…` / `# END sfx-…` markers, so they can be added one at a time" | kept | none |
+| "`.git` folder: … a separate one-line deny-all `.htaccess` **inside** `.git/`" | dropped — denies the whole site in the root; per the decision: "git-Block so, dass er auch versehentlich in der Root nichts sperrt (z. B. RedirectMatch 404 /\.git)"; replaced by the root `RedirectMatch 404` block | none |
+| "the uploads and `.git` blocks go at the top of their own folder's `.htaccess`" | kept for uploads; dropped for `.git` (now a root block) | none |
+| "Root, directory listing: `Options -Indexes` as its own block (a host can forbid it via `AllowOverride`, which gives a 500)" | kept, narrowed: offered only when needed, with a warning; per the decision: "Options -Indexes nur anbieten, wenn das Listing wirklich offen ist, mit Warnung" | none |
+| "Only access-control and `Options` directives: no `RewriteRule`, `Redirect` or `Header`" | kept, narrowed: one `RedirectMatch 404` allowed for `.git`; no redirect to a target, no rewrite, no header | none |
+| Every block always shown | dropped — per the decision: "Vorlage nur mit Blöcken für Prüfungen, die rot/gelb sind; was die Außenprüfung schon als gesperrt sieht, weglassen oder als ‚nicht nötig, Server sperrt schon' zeigen"; offered only on Rot/Gelb, otherwise folded with the reason | none |
+| Rule 6: "Allowed requests to PHP: … the module's own probe …" | kept, extended by the probe's never-created indicator address | none |
+| Rule 2: "Every outside batch … also fetches one random non-existent URL under the prefix `/sfx-site-check-missing-<random>`" | kept, with one exception: the indicator batch's comparison is its sibling `.txt` | none |
+| Uploads probe: not ticked → "Nicht angefordert" (Nicht prüfbar) | narrowed: an indicator 403 against a 404/410 comparison → Hinweis (an indication, rule 1 keeps Grün for the real test); per the decision: "Außenabruf einer nicht vorhandenen uploads/…/x.php (403 = Server-Regel greift) als Indiz statt nur ‚selbst prüfen'; optionaler Test mit echter Datei bleibt" | none |
+| "Uploads folder (`<uploads>/.htaccess`): deny the PHP-like extensions" | kept; withheld when uploads is unknown or contains the web/WordPress root | none |
+| Acceptance criterion 3: "No request is made to any PHP file outside the allowed list in rule 6" | kept (the list grows by the indicator only) | none |
+
+- **Added without an earlier condition:** "grouped by target file … each group headed by its file path in large type" → per the decision: "Blöcke nach Zieldatei gruppieren, kein gemeinsames Kopieren über Dateigrenzen; Zieldatei groß über jedem Block, Warnhinweis"; the placement rule for every Apache block and the uploads block's closed disclosure → per the decision: "jeder Block darf, in die falsche Datei kopiert, die Site nicht sperren – oder es steht unübersehbar dran, wohin er gehört"; the reload line after save/reset → Gate A pass 1 finding 6 (keeps the offered/folded state honest on the open page).
+- **Unaccounted:** none.
+- **Intervening changes:** spec unchanged since the baseline; the implementation's block titles and notes (hidden files 2026-10-12, nginx scoping) match the spec text as it stood → no accounting needed.
+- **Scope boundary:** in: the template tab, the `php_in_uploads` grade without consent, rule 6's list. out: the other checks' grading, the monitor, nginx text (unchanged), writing any server file.
+- **Open questions:** none.
+- **Dependent artifacts:** `docs/superpowers/plans/` site-check plan 1 → open — permitted by the amendment route (a built plan is history, not re-run); `tests/site-check-template-test.php` → updated in this change.
+- **Corrected 2026-12-08 after plan Gate A (cycle pl8htq4c pass 1), before any build:** the indicator address moved from the probe subfolder to the uploads folder itself (an Apache run showed WordPress' rewrite answering first under a missing subfolder); its absence check names `disk_state()`; the uploads guard names `realpath()`. Same decision, its mechanism made workable.
+- **Reviews already run:** Gate A/B cycles of PR #59–#61 reviewed the old text → their results stand for what is unchanged; this amendment gets its own Gate A (story risk `high`), per `.claude/review-gates.md` "Gate A … reviews a spec … else only at risk `high`".
 
 ## Open for the plan
 

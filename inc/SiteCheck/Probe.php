@@ -36,10 +36,18 @@ final class Probe
     /** The one PHP URL Fetch may request, set only while run() fetches it. */
     private static ?string $fetching = null;
 
-    /** Rule 6: true only for the exact URL of the probe run() is fetching right now. */
+    /** The indicator's disk path while it is fetched: its URL is allowed only while this stays absent. */
+    private static ?string $fetching_absent = null;
+
+    /**
+     * Rule 6: true only for the exact URL run() is fetching right now — and,
+     * for the indicator, only while its path is still proven absent on disk
+     * (asked again before every attempt, Fetch's TLS retry included).
+     */
     public static function fetching(string $url): bool
     {
-        return self::$fetching !== null && hash_equals(self::$fetching, $url);
+        return self::$fetching !== null && hash_equals(self::$fetching, $url)
+            && (self::$fetching_absent === null || FileChecks::disk_state(self::$fetching_absent) === 'absent');
     }
 
     /**
@@ -54,7 +62,7 @@ final class Probe
     public static function run(RunContext $ctx, ?callable $valid = null): array
     {
         if (!$ctx->probe()) {
-            return self::observation('consent');
+            return self::indicator();
         }
 
         $loc = Locations::current();
@@ -132,6 +140,51 @@ final class Probe
         }
 
         return $facts;
+    }
+
+    /**
+     * Without consent (spec "Without the active test", amended 2026-12-08):
+     * nothing is written. A never-created `.txt` and `.php` address directly
+     * in the uploads folder are fetched by Loopback, the `.txt` first as the
+     * batch's only comparison; the `.php` only while its path is proven absent
+     * on disk, checked right before the fetch (rule 6). Facts only, no body.
+     * Step stays `consent`: the active test was not requested.
+     */
+    private static function indicator(): array
+    {
+        $loc = Locations::current();
+        if ($loc['uploads'] === null || isset($loc['reasons']['uploads'])) {
+            return self::observation('consent');
+        }
+        // Directly in uploads: under a missing subfolder WordPress' rewrite answers before a FilesMatch would.
+        $name = self::FOLDER . '-' . bin2hex(random_bytes(16));
+        $url = $loc['uploads']['url'] . $name;
+
+        Fetch::start_budget();
+        $comparison = self::indicator_facts(Fetch::loopback('GET', $url . '.txt'));
+        $path = $loc['uploads']['dir'] . $name . '.php';
+        if (FileChecks::disk_state($path) !== 'absent') {
+            return self::observation('consent');
+        }
+        self::$fetching = $url . '.php';
+        self::$fetching_absent = $path;
+        try {
+            $response = Fetch::loopback('GET', $url . '.php');
+        } finally {
+            self::$fetching = null;
+            self::$fetching_absent = null;
+        }
+
+        return self::observation('consent', ['indicator' => self::indicator_facts($response), 'indicator_comparison' => $comparison]);
+    }
+
+    /** An answer counts only when usable: an answer, no redirect, no challenge, a body, not cut. */
+    private static function indicator_facts(array $r): array
+    {
+        return [
+            'status' => (int) $r['status'],
+            'usable' => $r['error'] === '' && !$r['redirect'] && !$r['challenge'] && (string) $r['body'] !== '' && !$r['truncated'],
+        ];
     }
 
     /**
@@ -448,6 +501,15 @@ final class Probe
         $f = static fn(string $status, string $label): array => ServerChecks::finding('php_in_uploads', 'probe', $status, $label);
         $step = (string) ($obs['step'] ?? 'missing');
 
+        if ($step === 'consent') {
+            $php = is_array($obs['indicator'] ?? null) ? $obs['indicator'] : [];
+            $txt = is_array($obs['indicator_comparison'] ?? null) ? $obs['indicator_comparison'] : [];
+            if (!empty($php['usable']) && (int) ($php['status'] ?? 0) === 403
+                && !empty($txt['usable']) && in_array((int) ($txt['status'] ?? 0), [404, 410], true)) {
+                // An indication, never Grün (rule 1): a rule denying only missing .php names answers the same.
+                return $f(Status::HINT, __('Indication: the server blocks .php addresses in the uploads folder (HTTP 403 for a file that does not exist). The active test with a real file gives certainty.', 'sfxtheme'));
+            }
+        }
         if ($step !== '') {
             $labels = [
                 'consent'  => __('Not requested: the active test was not ticked for this run.', 'sfxtheme'),

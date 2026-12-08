@@ -453,7 +453,14 @@ namespace {
 
     // template: block text and paths escaped at output; nginx note only on nginx
     require_once __DIR__ . '/../inc/SiteCheck/Template.php';
-    $blocks = [['id' => 'uploads', 'title' => 'T', 'file' => '/srv/<i>up/.htaccess', 'note' => 'Note <b>sub</b>', 'text' => "# BEGIN sfx-x\n<FilesMatch \"a\">\n# END sfx-x\n"]];
+    require_once __DIR__ . '/../inc/SiteCheck/Runs.php';
+    if (!function_exists('wp_date')) {
+        function wp_date($format, $timestamp = null, $timezone = null)
+        {
+            return gmdate('d.m.Y H:i', (int) $timestamp);
+        }
+    }
+    $blocks = [['id' => 'uploads', 'title' => 'T', 'file' => '/srv/<i>up/.htaccess', 'note' => 'Note <b>sub</b>', 'text' => "# BEGIN sfx-x\n<FilesMatch \"a\">\n# END sfx-x\n", 'group' => 'uploads', 'checks' => ['php_in_uploads'], 'withheld' => '']];
     ob_start();
     AdminPage::render_template($blocks, false);
     $html = (string) ob_get_clean();
@@ -464,7 +471,7 @@ namespace {
     assert_true(!str_contains($html, 'nginx'), 'no nginx note on Apache');
     assert_true(str_contains($html, 'Note &lt;b&gt;sub&lt;/b&gt;'), 'block note shown, escaped');
     ob_start();
-    AdminPage::render_template([['id' => 'git', 'title' => 'G', 'file' => null, 'note' => '', 'text' => "# BEGIN sfx-git\n# END sfx-git\n"]], false);
+    AdminPage::render_template([['id' => 'git', 'title' => 'G', 'file' => null, 'note' => '', 'text' => "# BEGIN sfx-git\n# END sfx-git\n", 'group' => 'root', 'checks' => ['vcs_env'], 'withheld' => '']], false);
     $html = (string) ob_get_clean();
     assert_true(str_contains($html, 'could not be determined') && !str_contains($html, '<code>'), 'unknown location said so, no bare path');
     ob_start();
@@ -477,12 +484,45 @@ namespace {
     foreach ([
         'or note that none exists' => 'backup step names the case without a file',
         'at the top of the file when that line is missing' => 'root: at the top when # BEGIN WordPress is absent',
-        'at the top of the .htaccess in their own folder; create that file if it does not exist' => 'uploads and .git: top of their own file, created if missing',
+        'at the top of the .htaccess in the uploads folder; create that file if it does not exist' => 'uploads: top of its own file, created if missing',
         'delete the file if you created it' => 'recovery: delete a newly created file',
     ] as $needle => $what) {
         assert_true(str_contains($html, $needle), "template steps: {$what}");
     }
     assert_true(str_contains($html, 'Where: at the top of this folder'), 'the uploads block says where it goes');
+
+    // Amended 2026-12-08: groups by target file, offered/folded from the last saved run, uploads behind its warning.
+    $tpl = array_map(static fn(array $b): array => $b + ['withheld' => ''], [
+        ['id' => 'sensitive', 'title' => 'S', 'file' => '/srv/.htaccess', 'note' => '', 'text' => "# BEGIN sfx-sensitive-files\nSENS\n# END sfx-sensitive-files\n", 'group' => 'root', 'checks' => ['logs_public']],
+        ['id' => 'indexes', 'title' => 'I', 'file' => '/srv/.htaccess', 'note' => '', 'text' => "# BEGIN sfx-indexes\nOptions -Indexes\n# END sfx-indexes\n", 'group' => 'root', 'checks' => ['dir_listing']],
+        ['id' => 'uploads', 'title' => 'U', 'file' => '/srv/up/.htaccess', 'note' => '', 'text' => "# BEGIN sfx-uploads-php\nUPL\n# END sfx-uploads-php\n", 'group' => 'uploads', 'checks' => ['php_in_uploads']],
+    ]);
+    $last = ['run' => 'r', 'date' => 1765000000, 'user' => 1, 'profile' => 'live', 'results' => ['logs_public' => ['status' => 'red'], 'dir_listing' => ['status' => 'green'], 'php_in_uploads' => ['status' => 'red']]];
+    ob_start();
+    AdminPage::render_template($tpl, false, $last);
+    $html = (string) ob_get_clean();
+    assert_true(substr_count($html, 'class="sfx-sc-tgroup-file"') === 2 && strpos($html, 'File: <code>/srv/.htaccess</code>') < strpos($html, 'File: <code>/srv/up/.htaccess</code>'), 'one group per target file, root first, the path as its heading');
+    assert_same(2, substr_count($html, 'Only into this file.'), 'each group says: only into this file');
+    $outside_details = preg_replace('#<details[\s\S]*?</details>#', '', $html);
+    assert_true(str_contains($outside_details, 'SENS'), 'red check → block offered, text in the copy flow');
+    assert_true(!str_contains($outside_details, 'Options -Indexes') && str_contains($html, 'Options -Indexes'), 'green check → folded: text only inside a disclosure');
+    assert_true(str_contains($html, 'found no problem here'), 'folded block says why');
+    assert_true(!str_contains($outside_details, 'UPL') && preg_match('#<details class="sfx-sc-tpl-more sfx-sc-tpl-danger"><summary>Only into /srv/up/.htaccess. In the root .htaccess this block takes the whole site down.#', $html) === 1, 'uploads text only behind its warning, even when offered');
+    assert_true(!str_contains($html, '<details open') && !str_contains($html, ' open>'), 'every disclosure starts closed');
+    assert_true(str_contains($html, 'id="sfx-sc-template-stale"') && str_contains($html, 'hidden'), 'reload line present, hidden until a stored change');
+    ob_start();
+    AdminPage::render_template($tpl, false, null);
+    $html = (string) ob_get_clean();
+    $outside_details = preg_replace('#<details[\s\S]*?</details>#', '', $html);
+    assert_true(!str_contains($outside_details, 'SENS') && !str_contains($outside_details, 'Options -Indexes') && substr_count($html, 'run the check first') === 3, 'no saved run → every block folded, saying to run the check');
+    $w = $tpl[2]; $w['withheld'] = 'WITHHELD <b>'; $w['text'] = '';
+    ob_start();
+    AdminPage::render_template([$w], false, $last);
+    $html = (string) ob_get_clean();
+    assert_true(str_contains($html, 'WITHHELD &lt;b&gt;') && !str_contains($html, 'sfx-sc-copy') && !str_contains($html, '<pre'), 'withheld uploads block: the reason, no text, no copy button');
+    // Catalogue and tab: the obsolete inner-.git placement is gone everywhere.
+    $all = file_get_contents(__DIR__ . '/../inc/SiteCheck/Catalogue.php') . file_get_contents(__DIR__ . '/../inc/SiteCheck/AdminPage.php') . file_get_contents(__DIR__ . '/../inc/SiteCheck/Template.php');
+    assert_true(stripos($all, 'own .htaccess inside .git') === false && stripos($all, 'own file inside .git') === false && stripos($all, 'Uploads and .git blocks') === false, 'no "inside .git" placement left');
 
     // a stored allow entry that is not offered any more is listed separately, still checked: unticking removes it
     $odd = $got;

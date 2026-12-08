@@ -11125,3 +11125,77 @@ msgstr "Das Token konnte auf diesem Server nicht verschlüsselt werden. Es wurde
 
 msgid "The security keys AUTH_KEY and AUTH_SALT are not set in wp-config.php, so WordPress keeps them in the database. The saved token is then only as safe as the database. Add the keys to wp-config.php."
 msgstr "Die Sicherheitsschlüssel AUTH_KEY und AUTH_SALT stehen nicht in der wp-config.php, daher legt WordPress sie in der Datenbank ab. Das gespeicherte Token ist dann nur so sicher wie die Datenbank. Trage die Schlüssel in die wp-config.php ein."
+
+msgid "The results changed: reload the page to update this template."
+msgstr "Die Ergebnisse haben sich geändert: Lade die Seite neu, damit diese Vorlage sie berücksichtigt."
+
+msgid "Root folder blocks: insert them above # BEGIN WordPress, or at the top of the file when that line is missing. The uploads block: insert it at the top of the .htaccess in the uploads folder; create that file if it does not exist."
+msgstr "Blöcke für den Hauptordner: über # BEGIN WordPress einfügen, oder ganz oben in der Datei, wenn diese Zeile fehlt. Den Uploads-Block: ganz oben in die .htaccess im Uploads-Ordner einfügen; die Datei anlegen, wenn es sie nicht gibt."
+
+msgid "Add one block at a time, and only into the file named above its group. A host can forbid some directives (AllowOverride), which shows as a 500 error. Conflicts with other rules cannot be ruled out."
+msgstr "Füge einen Block nach dem anderen ein, und nur in die Datei, die über seiner Gruppe steht. Ein Hoster kann manche Anweisungen verbieten (AllowOverride); das zeigt sich als Fehler 500. Konflikte mit anderen Regeln lassen sich nicht ausschließen."
+
+msgid "No check saved yet. Blocks are offered once a saved check finds a problem they answer."
+msgstr "Noch keine Prüfung gespeichert. Blöcke werden angeboten, sobald eine gespeicherte Prüfung ein Problem findet, das sie lösen."
+
+#, php-format
+msgid "Based on the check of %s. Blocks are offered only for problems that check found (red or yellow); the others are folded away."
+msgstr "Stand: Prüfung vom %s. Angeboten werden nur Blöcke für Probleme, die diese Prüfung gefunden hat (rot oder gelb); die übrigen sind eingeklappt."
+
+msgid "nginx server configuration (for the host)"
+msgstr "nginx-Serverkonfiguration (für den Hoster)"
+
+msgid "File: .htaccess in the uploads folder"
+msgstr "Datei: .htaccess im Uploads-Ordner"
+
+msgid "File: .htaccess in the root folder"
+msgstr "Datei: .htaccess im Hauptordner"
+
+msgid "Only into this file."
+msgstr "Nur in diese Datei."
+
+msgid "Only into the .htaccess of the uploads folder. In the root .htaccess this block takes the whole site down. Open to show it."
+msgstr "Nur in die .htaccess des Uploads-Ordners. In der .htaccess des Hauptordners legt dieser Block die ganze Website lahm. Zum Anzeigen öffnen."
+
+#, php-format
+msgid "Only into %s. In the root .htaccess this block takes the whole site down. Open to show it."
+msgstr "Nur in %s. In der .htaccess des Hauptordners legt dieser Block die ganze Website lahm. Zum Anzeigen öffnen."
+
+msgid "Show the block anyway"
+msgstr "Block trotzdem anzeigen"
+
+msgid "If they must stay: add \"Root folder: sensitive files\" and \"Root folder: .git folder\" from the .htaccess template, both into the root .htaccess."
+msgstr "Wenn sie bleiben müssen: die Blöcke „Hauptordner: sensible Dateien“ und „Hauptordner: .git-Ordner“ aus der .htaccess-Vorlage einfügen, beide in die .htaccess des Hauptordners."
+
+msgid "Indication: the server blocks .php addresses in the uploads folder (HTTP 403 for a file that does not exist). The active test with a real file gives certainty."
+msgstr "Indiz: Der Server sperrt .php-Adressen im Uploads-Ordner (HTTP 403 für eine nicht vorhandene Datei). Gewissheit gibt der aktive Test mit echter Datei."
+
+msgid "Root folder: .git folder"
+msgstr "Hauptordner: .git-Ordner"
+
+msgid "Best remove .git from the web folder. If it must stay, this block makes every address inside .git answer \"not found\"."
+msgstr "Am besten .git aus dem Web-Ordner entfernen. Wenn er bleiben muss, antwortet mit diesem Block jede Adresse in .git mit „nicht gefunden“."
+
+msgid "Warning: some hosts do not allow this directive (AllowOverride). The whole site then shows error 500. If that happens, remove the block at once and ask the host to switch directory listing off."
+msgstr "Achtung: Manche Hoster erlauben diese Anweisung nicht (AllowOverride). Dann zeigt die ganze Website Fehler 500. In dem Fall den Block sofort wieder entfernen und den Hoster bitten, die Verzeichnisliste abzuschalten."
+
+msgid "Optional hardening: no check asks for it."
+msgstr "Zusätzliche Härtung: Keine Prüfung verlangt sie."
+
+msgid "No check saved yet: run the check first."
+msgstr "Noch keine Prüfung gespeichert: zuerst prüfen."
+
+msgid "The last saved check found no problem here."
+msgstr "Die letzte gespeicherte Prüfung hat hier kein Problem gefunden."
+
+msgid "The last saved check could not confirm a problem here; see its result."
+msgstr "Die letzte gespeicherte Prüfung konnte hier kein Problem bestätigen; siehe ihr Ergebnis."
+
+msgid "The uploads folder could not be resolved on this server, so no uploads rule is given; ask the host."
+msgstr "Der Uploads-Ordner ließ sich auf diesem Server nicht auflösen, daher gibt es keine Uploads-Regel; frag den Hoster."
+
+msgid "The uploads folder holds the site's own PHP files here, so this rule would take the whole site down; none is given — ask the host."
+msgstr "Der Uploads-Ordner enthält hier die PHP-Dateien der Website selbst; diese Regel würde die ganze Website lahmlegen. Sie wird daher nicht angeboten – frag den Hoster."
+
+msgid "Probably already blocked. For certainty, run the check with the uploads test ticked."
+msgstr "Wahrscheinlich schon gesperrt. Zur Gewissheit die Prüfung mit angehaktem Uploads-Test starten."

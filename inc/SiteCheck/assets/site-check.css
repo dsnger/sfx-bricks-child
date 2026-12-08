@@ -178,6 +178,16 @@
 
 .sfx-sc-dirty { margin-left: 8px; color: #8a2424; font-style: italic; }
 .sfx-sc-template { background: #f6f7f7; border: 1px solid var(--sfx-sc-line); padding: 8px 12px; overflow-x: auto; white-space: pre; }
+.sfx-sc-tgroup { margin: 24px 0; padding: 4px 0 4px 16px; border-left: 4px solid var(--sfx-sc-blue); }
+.sfx-sc-tgroup-uploads { border-left-color: var(--sfx-sc-red); }
+.sfx-sc-tgroup-nginx { border-left-color: var(--sfx-sc-grey); }
+.sfx-sc-tgroup-file { font-size: 1.3em; margin: 0 0 4px; }
+.sfx-sc-tgroup-file code { font-size: inherit; }
+.sfx-sc-tgroup h4 { margin: 20px 0 4px; }
+.sfx-sc-folded { color: var(--sfx-sc-ink-3); font-style: italic; }
+.sfx-sc-tpl-more > summary { cursor: pointer; color: var(--sfx-sc-blue); }
+.sfx-sc-tpl-danger { border: 1px solid var(--sfx-sc-red); background: #fcf0f1; padding: 8px 12px; }
+.sfx-sc-tpl-danger > summary { color: #8a2424; font-weight: 600; }
 
 @media (max-width: 782px) {
 	.sfx-sc-head-panel { padding: 16px; }

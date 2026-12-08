@@ -597,10 +597,86 @@ namespace {
     reset_state();
     $obs = probe(null, false);
     assert_same('consent', $obs['step'], 'without consent the probe refuses');
-    assert_same([], $GLOBALS['stub']['requests'], 'without consent nothing is fetched');
+    $req = $GLOBALS['stub']['requests'];
+    assert_true(count($req) === 2 && preg_match('#^https://ex\.test/wp-content/uploads/sfx-site-check-[0-9a-f]{32}\.txt$#', $req[0]) === 1 && $req[1] === substr($req[0], 0, -4) . '.php',
+        'without consent: only the indicator pair, .txt first, directly in uploads (amended 2026-12-08)');
     assert_true(!is_dir($folder), 'without consent no folder is created');
     assert_same([], entries(), 'without consent nothing is recorded');
-    assert_same(Status::UNKNOWN, grade($obs)['status'], 'not requested → Nicht prüfbar');
+    assert_same([], folder_files($uploads) === [] ? [] : array_values(array_filter(folder_files($uploads), static fn($n) => strpos($n, 'sfx-site-check') === 0)), 'without consent nothing is written into uploads');
+    assert_same(Status::UNKNOWN, grade($obs)['status'], 'not requested, 404/404 → Nicht prüfbar');
+
+    // The indicator's outcome table (spec "Without the active test").
+    $ind = static function (array $php, array $txt): array {
+        reset_state();
+        return probe(static fn(string $u) => substr($u, -4) === '.php' ? $php : $txt, false);
+    };
+    $hint = grade($ind([403, 'Forbidden'], [404, 'Not found']));
+    assert_same(Status::HINT, $hint['status'], 'usable 403 against usable 404 → Hinweis');
+    assert_true(strpos(main_finding($hint)['label'], 'Indication') === 0 && strpos(main_finding($hint)['label'], 'active test') !== false, 'labelled as an indication, the active test named');
+    assert_same(Status::HINT, grade($ind([403, 'Forbidden'], [410, 'Gone']))['status'], '403 against 410 → Hinweis');
+    foreach ([
+        '403 / 403 (folder refuses missing names)' => [[403, 'Forbidden'], [403, 'Forbidden']],
+        '404 / 404'                                => [[404, 'Not found'], [404, 'Not found']],
+        '200 / 404'                                => [[200, 'x'], [404, 'Not found']],
+        '403 empty body'                           => [[403, ''], [404, 'Not found']],
+        '403 challenge'                            => [[403, 'x', ['cf-mitigated' => 'challenge']], [404, 'Not found']],
+        '403 redirect'                             => [[302, 'x', ['location' => 'https://ex.test/']], [404, 'Not found']],
+        'comparison empty'                         => [[403, 'Forbidden'], [404, '']],
+        'comparison challenged'                    => [[403, 'Forbidden'], [404, 'x', ['cf-mitigated' => 'challenge']]],
+        'comparison redirected'                    => [[403, 'Forbidden'], [301, 'x', ['location' => 'https://ex.test/']]],
+    ] as $what => [$php, $txt]) {
+        assert_same(Status::UNKNOWN, grade($ind($php, $txt))['status'], "{$what} → Nicht prüfbar");
+    }
+    reset_state();
+    $obs = probe(static fn(string $u) => substr($u, -4) === '.php' ? new WP_Error('http_request_failed', 'timeout') : [404, 'Not found'], false);
+    assert_same(Status::UNKNOWN, grade($obs)['status'], 'indicator fetch error → Nicht prüfbar');
+    // A truncated 403 (bigger than the read limit) is no evidence.
+    reset_state();
+    $obs = probe(static fn(string $u) => substr($u, -4) === '.php' ? [403, str_repeat('x', 70000)] : [404, 'Not found'], false);
+    assert_same(Status::UNKNOWN, grade($obs)['status'], 'truncated 403 → Nicht prüfbar');
+
+    // Rule 6: the .php is fetched only while proven absent on disk, checked after the comparison.
+    reset_state();
+    $created = null;
+    $obs = probe(static function (string $u) use (&$created, $uploads): array {
+        if (substr($u, -4) === '.txt') {
+            $created = $uploads . '/' . basename($u, '.txt') . '.php';
+            file_put_contents($created, '<?php echo 1;');
+        }
+        return [403, 'Forbidden'];
+    }, false);
+    assert_same(1, count($GLOBALS['stub']['requests']), 'a .php created during the comparison is never fetched');
+    assert_same(Status::UNKNOWN, grade($obs)['status'], 'and the row stays Nicht prüfbar');
+    @unlink((string) $created);
+    reset_state();
+    $link = null;
+    probe(static function (string $u) use (&$link, $uploads): array {
+        if (substr($u, -4) === '.txt') {
+            $link = $uploads . '/' . basename($u, '.txt') . '.php';
+            symlink($uploads . '/nowhere-' . bin2hex(random_bytes(4)), $link);
+        }
+        return [403, 'Forbidden'];
+    }, false);
+    assert_same(1, count($GLOBALS['stub']['requests']), 'a dangling link at the indicator path (disk state unknown) is never fetched');
+    @unlink((string) $link);
+    // Gate B gbhtx5r2wq pass 1: a .php that appears during a failed TLS attempt is not fetched by the retry.
+    reset_state();
+    $made = null;
+    probe(static function (string $u) use (&$made, $uploads) {
+        if (substr($u, -4) === '.php' && $made === null) {
+            $made = $uploads . '/' . basename($u);
+            file_put_contents($made, '<?php echo 1;');
+            return new WP_Error('http_request_failed', 'cURL error 60: SSL certificate problem: self-signed certificate');
+        }
+        return [404, 'Not found'];
+    }, false);
+    $php_requests = array_values(array_filter($GLOBALS['stub']['requests'], static fn($u) => substr((string) $u, -4) === '.php'));
+    assert_true($made !== null && count($php_requests) === 1, 'the TLS retry asks the guard again: a file created meanwhile is never requested');
+    @unlink((string) $made);
+    reset_state();
+    probe(null, false);
+    assert_true(!Fetch::allowed_url($GLOBALS['stub']['requests'][1]), 'outside its fetch window the indicator URL is refused (rule 6)');
+    assert_true(!Fetch::allowed_url('https://ex.test/wp-content/uploads/sfx-site-check-' . str_repeat('a', 32) . '.php'), 'any other uploads .php is refused');
 
     reset_state();
     $GLOBALS['stub']['uploads'] = ['basedir' => '', 'baseurl' => '', 'error' => 'no uploads'];

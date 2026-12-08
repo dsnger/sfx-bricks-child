@@ -190,7 +190,11 @@ final class Fetch
         }
         $r = self::remote($method, $url, $body);
         // Only a certificate that cannot be verified is retried; other TLS failures stay failures.
+        // The guard is asked again: what it allowed may have changed on disk meanwhile (rule 6).
         if ($r['error'] === 'tls' && !empty($r['cert']) && !$strict_tls) {
+            if (!self::allowed_url($url)) {
+                return self::no_answer('refused');
+            }
             $r = self::remote($method, $url, $body, false);
         }
 

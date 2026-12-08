@@ -763,8 +763,11 @@
         fillResult(row, graded);
       }
       var green = status === 'green';
-      row.guide.fix.hidden = green;
-      row.guide.none.hidden = !green;
+      var hintGuidance = strings.hintGuidance || {};
+      var hinted = status === 'hint' && own(hintGuidance, row.id);
+      row.guide.fix.hidden = green || hinted;
+      row.guide.none.hidden = !(green || hinted);
+      row.guide.none.textContent = hinted ? hintGuidance[row.id] : strings.noAction;
     }
 
     // ---------------------------------------------------------- state → page
@@ -1088,8 +1091,18 @@
       });
     }
 
+    /** The template tab is rendered from the run stored at page load: after a stored change it says to reload. */
+    function templateStale() {
+      var line = doc.getElementById('sfx-sc-template-stale');
+      if (line) {
+        line.textContent = strings.templateStale;
+        line.hidden = false;
+      }
+    }
+
     /** The page shows exactly what was stored. */
     function stored(data) {
+      templateStale();
       var last = data && data.last;
       if (last && last.results) {
         saved = { results: last.results, date_display: last.date_display || '', user: config.currentUser, profile: last.profile };
@@ -1176,6 +1189,7 @@
         Object.keys(rows).forEach(function (id) { rows[id].details.open = false; });
         clearItems();
         notice(null);
+        templateStale();
         setStatus(strings.resetDone);
       }, function (e) {
         if (mine !== op) {

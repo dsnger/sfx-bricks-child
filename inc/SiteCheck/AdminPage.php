@@ -160,6 +160,10 @@ final class AdminPage
                 'groupFine' => __('In order', 'sfxtheme'),
                 'selfCaveat' => __('A "checking your browser" page or an error page from the host settles nothing: try again later or ask the host.', 'sfxtheme'),
                 // By check where the general text would not settle it, else by perspective.
+                // A Hinweis that means "probably fine": replaces the recommendation and steps, so nobody copies a block the server already has.
+                'hintGuidance' => [
+                    'php_in_uploads' => __('Probably already blocked. For certainty, run the check with the uploads test ticked.', 'sfxtheme'),
+                ],
                 'selfStep' => [
                     'server' => __('By hand: look at the setting named above in wp-admin, or ask the host.', 'sfxtheme'),
                     'browser' => __('By hand: open the address named above in a private browser window. "Not found" or "forbidden" means it is closed; if you see the file\'s content, it is open.', 'sfxtheme'),
@@ -210,6 +214,7 @@ final class AdminPage
                 'resetFailed' => __('Could not reset: %1$s', 'sfxtheme'),
                 'resetUnknown' => __('No answer to the reset: the results may already be deleted. Reload the page to see what is stored.', 'sfxtheme'),
                 'copy' => __('Copy', 'sfxtheme'),
+                'templateStale' => __('The results changed: reload the page to update this template.', 'sfxtheme'),
                 'copied' => __('Copied', 'sfxtheme'),
                 'copyFailed' => __('Copying is not possible here – the text is selected, copy it with Ctrl+C or Cmd+C.', 'sfxtheme'),
                 'settingsDirty' => __('not saved', 'sfxtheme'),
@@ -340,7 +345,8 @@ final class AdminPage
             $nginx,
             Settings::get(),
             self::entry_types(get_post_types([], 'objects'), get_taxonomies([], 'objects'), Runs::last()),
-            self::themes()
+            self::themes(),
+            Runs::last()
         );
         echo '</div>';
     }
@@ -352,11 +358,11 @@ final class AdminPage
      * @param array<string,string> $offered stylesheet => name
      * @param array<string,string> $themes  stylesheet => name
      */
-    public static function render_panels(array $blocks, bool $nginx, array $settings, array $offered, array $themes): void
+    public static function render_panels(array $blocks, bool $nginx, array $settings, array $offered, array $themes, ?array $last = null): void
     {
         echo '<div id="sfx-sc-app" class="sfx-sc-app">';
         echo '<div id="sfx-sc-panel-htaccess" class="sfx-sc-panel">';
-        self::render_template($blocks, $nginx);
+        self::render_template($blocks, $nginx, $last);
         echo '</div>';
         echo '<div id="sfx-sc-panel-einstellungen" class="sfx-sc-panel">';
         echo '<h2>' . esc_html__('Settings', 'sfxtheme') . '</h2>';
@@ -399,46 +405,111 @@ final class AdminPage
     }
 
     /**
-     * The .htaccess template: steps, then each block as copy text.
+     * The .htaccess template (spec, amended 2026-12-08): one group per target
+     * file, headed by its path; a block is offered (text and copy button) only
+     * when the last saved run found a problem it answers, otherwise folded
+     * into a closed disclosure with the reason. The uploads block's text is
+     * always inside a closed disclosure whose summary names its file, so a
+     * select-and-copy of the page never takes it into the root .htaccess.
      *
-     * @param list<array{id:string, title:string, file:?string, note:string, text:string}> $blocks
+     * @param list<array{id:string, title:string, file:?string, note:string, text:string, group?:string, checks?:list<string>, withheld?:string}> $blocks
+     * @param array{date:int, results:array}|null $last Runs::last()
      */
-    public static function render_template(array $blocks, bool $nginx): void
+    public static function render_template(array $blocks, bool $nginx, ?array $last = null): void
     {
         echo '<h2>' . esc_html__('Template for .htaccess', 'sfxtheme') . '</h2>';
+        echo '<p id="sfx-sc-template-stale" class="notice notice-warning sfx-sc-template-stale" hidden></p>';
         echo '<p>' . esc_html__('The security check never writes these files. To use a block:', 'sfxtheme') . '</p><ol>';
         foreach ([
             __('Download the current .htaccess of that folder (file manager or SFTP) and keep it as a backup, or note that none exists.', 'sfxtheme'),
-            __('Root folder blocks: insert them above # BEGIN WordPress, or at the top of the file when that line is missing. Uploads and .git blocks: insert them at the top of the .htaccess in their own folder; create that file if it does not exist.', 'sfxtheme'),
+            __('Root folder blocks: insert them above # BEGIN WordPress, or at the top of the file when that line is missing. The uploads block: insert it at the top of the .htaccess in the uploads folder; create that file if it does not exist.', 'sfxtheme'),
             __('Run the check again.', 'sfxtheme'),
             __('If the site shows a 500 error, put the backup back, or delete the file if you created it.', 'sfxtheme'),
         ] as $step) {
             echo '<li>' . esc_html($step) . '</li>';
         }
         echo '</ol>';
-        echo '<p>' . esc_html__('Add one block at a time. A host can forbid some directives (AllowOverride), which shows as a 500 error. Conflicts with other rules cannot be ruled out.', 'sfxtheme') . '</p>';
+        echo '<p>' . esc_html__('Add one block at a time, and only into the file named above its group. A host can forbid some directives (AllowOverride), which shows as a 500 error. Conflicts with other rules cannot be ruled out.', 'sfxtheme') . '</p>';
         if ($nginx) {
             echo '<p><strong>' . esc_html__('This server looks like nginx. An Apache rule does nothing for files nginx serves itself; give the nginx text to the host.', 'sfxtheme') . '</strong></p>';
         }
+        echo '<p>' . ($last === null
+            ? esc_html__('No check saved yet. Blocks are offered once a saved check finds a problem they answer.', 'sfxtheme')
+            : esc_html(sprintf(
+                /* translators: %s: date and time of the saved check */
+                __('Based on the check of %s. Blocks are offered only for problems that check found (red or yellow); the others are folded away.', 'sfxtheme'),
+                Runs::date_display((int) $last['date'])
+            ))) . '</p>';
 
+        $groups = ['root' => [], 'uploads' => [], 'nginx' => []];
         foreach ($blocks as $block) {
-            $id = 'sfx-sc-tpl-' . $block['id'];
-            echo '<h3>' . esc_html($block['title']) . '</h3>';
-            if (($block['note'] ?? '') !== '') {
-                echo '<p>' . esc_html($block['note']) . '</p>';
+            $groups[$block['group'] ?? 'root'][] = $block;
+        }
+        foreach ($groups as $group => $members) {
+            if ($members === []) {
+                continue;
             }
-            if (in_array($block['id'], ['uploads', 'git'], true)) {
-                echo '<p>' . esc_html__('Where: at the top of this folder\'s own .htaccess; create the file if it does not exist.', 'sfxtheme') . '</p>';
-            } elseif ($block['id'] !== 'nginx') {
-                echo '<p>' . esc_html__('Where: above # BEGIN WordPress, or at the top of the file when that line is missing.', 'sfxtheme') . '</p>';
-            }
-            if ($block['file'] === null) {
+            $file = $members[0]['file'];
+            echo '<section class="sfx-sc-tgroup sfx-sc-tgroup-' . esc_attr($group) . '">';
+            if ($group === 'nginx') {
+                echo '<h3 class="sfx-sc-tgroup-file">' . esc_html__('nginx server configuration (for the host)', 'sfxtheme') . '</h3>';
+            } elseif ($file === null) {
+                echo '<h3 class="sfx-sc-tgroup-file">' . esc_html($group === 'uploads' ? __('File: .htaccess in the uploads folder', 'sfxtheme') : __('File: .htaccess in the root folder', 'sfxtheme')) . '</h3>';
                 echo '<p>' . esc_html__('File: the folder this file belongs in could not be determined on this site; ask the host where it is.', 'sfxtheme') . '</p>';
-            } elseif ($block['file'] !== '') {
-                echo '<p>' . esc_html__('File:', 'sfxtheme') . ' <code>' . esc_html($block['file']) . '</code></p>';
+            } else {
+                echo '<h3 class="sfx-sc-tgroup-file">' . esc_html__('File:', 'sfxtheme') . ' <code>' . esc_html($file) . '</code></h3>';
             }
+            if ($group !== 'nginx') {
+                echo '<p class="sfx-sc-tgroup-only"><strong>' . esc_html__('Only into this file.', 'sfxtheme') . '</strong> '
+                    . esc_html($group === 'uploads'
+                        ? __('Where: at the top of this folder\'s own .htaccess; create the file if it does not exist.', 'sfxtheme')
+                        : __('Where: above # BEGIN WordPress, or at the top of the file when that line is missing.', 'sfxtheme'))
+                    . '</p>';
+            }
+            foreach ($members as $block) {
+                self::render_block($block, $group, $last);
+            }
+            echo '</section>';
+        }
+    }
+
+    /** One block of a group: offered, folded or withheld. */
+    private static function render_block(array $block, string $group, ?array $last): void
+    {
+        $id = 'sfx-sc-tpl-' . $block['id'];
+        echo '<h4>' . esc_html($block['title']) . '</h4>';
+        if (($block['note'] ?? '') !== '') {
+            echo '<p>' . esc_html($block['note']) . '</p>';
+        }
+        if (($block['withheld'] ?? '') !== '') {
+            echo '<p>' . esc_html($block['withheld']) . '</p>';
+            return;
+        }
+        $state = Template::state($block + ['group' => $group, 'checks' => []], $last);
+        if (!$state['offered']) {
+            echo '<p class="sfx-sc-folded">' . esc_html($state['reason']) . '</p>';
+        }
+        $code = static function () use ($id, $block): void {
             echo '<pre id="' . esc_attr($id) . '" class="sfx-sc-template">' . esc_html($block['text']) . '</pre>';
             echo '<p><button type="button" class="button sfx-sc-copy" data-target="' . esc_attr($id) . '">' . esc_html__('Copy', 'sfxtheme') . '</button></p>';
+        };
+        if ($group === 'uploads') {
+            $summary = $block['file'] === null
+                ? __('Only into the .htaccess of the uploads folder. In the root .htaccess this block takes the whole site down. Open to show it.', 'sfxtheme')
+                : sprintf(
+                    /* translators: %s: server path of the uploads folder's .htaccess */
+                    __('Only into %s. In the root .htaccess this block takes the whole site down. Open to show it.', 'sfxtheme'),
+                    (string) $block['file']
+                );
+            echo '<details class="sfx-sc-tpl-more sfx-sc-tpl-danger"><summary>' . esc_html($summary) . '</summary>';
+            $code();
+            echo '</details>';
+        } elseif ($state['offered']) {
+            $code();
+        } else {
+            echo '<details class="sfx-sc-tpl-more"><summary>' . esc_html__('Show the block anyway', 'sfxtheme') . '</summary>';
+            $code();
+            echo '</details>';
         }
     }
 

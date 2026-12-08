@@ -379,6 +379,7 @@ const STRINGS = {
   tag: { running: 'vorläufig', unsaved: 'nicht gespeichert', unknown: 'Speicherstatus unbekannt' },
   findingOne: '%1$s Fund', findingMany: '%1$s Funde',
   why: 'Warum', recommendation: 'Empfehlung', steps: "So geht's", noAction: 'Nichts zu tun.',
+  hintGuidance: { php_in_uploads: 'WOHL SCHON GESPERRT' },
   groupAct: 'Handeln', groupSelf: 'Selbst prüfen', groupSelfIntro: 'SELF-INTRO', groupFine: 'In Ordnung',
   selfStep: { server: 'SELBST-SERVER', browser: 'SELBST-BROWSER', loopback: 'SELBST-LOOPBACK', robots_txt: 'SELBST-ROBOTS' }, notChecked: 'Noch nicht geprüft.', intro: 'INTRO', noActionTab: 'Kein Handlungsbedarf in diesem Bereich.',
   meta: 'Zuletzt: %1$s von %2$s, Profil %3$s.', nextProfile: 'Nächste Prüfung: Profil %1$s.', change: 'ändern',
@@ -388,7 +389,7 @@ const STRINGS = {
   running: 'PRÜFUNG LÄUFT', progress: '%1$s von %2$s', saving: 'Speichere', saved: 'GESPEICHERT', startFailed: 'START-FEHLER %1$s',
   notSaved: 'NICHT GESPEICHERT %1$s', unknownSave: 'SPEICHERSTATUS UNBEKANNT',
   statusStartFailed: 'START KURZ', statusNotSaved: 'NICHT GESPEICHERT KURZ', statusUnknown: 'UNBEKANNT KURZ', retry: 'Erneut speichern', recheck: 'Neu prüfen', reload: 'Seite neu laden',
-  requestFailed: 'Anfrage fehlgeschlagen', timeout: 'Keine Antwort in 60 Sekunden', itemsTitle: 'Von Hand geprüft', itemDone: 'erledigt von %1$s am %2$s', reset: 'Ergebnisse zurücksetzen', resetConfirm: 'Sicher?', resetDone: 'ZURÜCKGESETZT', resetFailed: 'RESET-FEHLER %1$s', resetUnknown: 'RESET UNBEKANNT',
+  requestFailed: 'Anfrage fehlgeschlagen', timeout: 'Keine Antwort in 60 Sekunden', itemsTitle: 'Von Hand geprüft', itemDone: 'erledigt von %1$s am %2$s', reset: 'Ergebnisse zurücksetzen', resetConfirm: 'Sicher?', resetDone: 'ZURÜCKGESETZT', resetFailed: 'RESET-FEHLER %1$s', resetUnknown: 'RESET UNBEKANNT', templateStale: 'VORLAGE VERALTET',
   copy: 'KOPIEREN', copied: 'Kopiert', copyFailed: 'KOPIEREN NICHT MÖGLICH', settingsDirty: 'nicht gespeichert', tablist: 'Bereiche',
 };
 const TABS = [
@@ -405,6 +406,7 @@ function page({ hash = '', last = null, settingsProfile = 'live', items = [], au
   doc.querySelectorAll = (sel) => doc.body.querySelectorAll(sel);
   const app = doc.body.appendChild(new El('div')); app.id = 'sfx-sc-app';
   const tpl = app.appendChild(new El('div')); tpl.id = 'sfx-sc-panel-htaccess';
+  const stale = tpl.appendChild(new El('p')); stale.id = 'sfx-sc-template-stale'; stale.hidden = true;
   const pre = tpl.appendChild(new El('pre')); pre.id = 'sfx-sc-tpl-x'; pre.textContent = 'BLOCK TEXT';
   const copy = tpl.appendChild(new El('button')); copy.className = 'button sfx-sc-copy'; copy.setAttribute('data-target', 'sfx-sc-tpl-x');
   doc.createRange = () => ({ selectNodeContents(n) { doc.selected = n; } });
@@ -452,7 +454,7 @@ function page({ hash = '', last = null, settingsProfile = 'live', items = [], au
   const resetButton = () => doc.getElementById('sfx-sc-reset');
   const status = () => doc.getElementById('sfx-sc-status');
   const notice = () => doc.getElementById('sfx-sc-notice');
-  return { api, win, requests, tab, panel, row, summary, reply, take, pending, startButton, runbar, resetButton, status, notice, form, input, save, dirty, copy };
+  return { api, win, requests, tab, panel, row, summary, reply, take, pending, startButton, runbar, resetButton, status, notice, form, input, save, dirty, copy, stale };
 }
 const ok = (data) => [200, { success: true, data }];
 const settle = async () => { for (let i = 0; i < 40; i++) await flush(); };
@@ -537,6 +539,18 @@ const STARTED = { run: 'r1', checks: CATALOGUE.map(({ id, how, perspective }) =>
     q.win.go(frag);
     assert.equal(q.tab('ergebnis').getAttribute('aria-selected'), 'true', `${frag} later → Ergebnis`);
   }
+}
+
+// ---- an indication (Hinweis) on php_in_uploads: no recommendation, no copy steps (owner decision 2026-12-08)
+
+{
+  const p = page({ last: savedRun({ php_in_uploads: g('hint', [['hint', 'Indiz 403']], '', 'loopback'), table_prefix: g('hint', [['hint', 'wp_']]) }) });
+  const row = p.row('php_in_uploads');
+  const own = find(row, (e) => e.className === 'sfx-sc-noaction' && e.textContent === 'WOHL SCHON GESPERRT');
+  assert.ok(own && visible(own), 'Hinweis on php_in_uploads: its own sentence instead of the fix');
+  assert.ok(!visible(find(row, (e) => e.tagName === 'p' && e.textContent === 'REC-php_in_uploads')) && !visible(find(row, (e) => e.tagName === 'ol')), 'Hinweis on php_in_uploads: recommendation and copy steps hidden');
+  const rec = find(p.row('table_prefix'), (e) => e.tagName === 'p' && e.textContent === 'REC-table_prefix');
+  assert.ok(rec && visible(rec), 'a Hinweis without its own sentence keeps its recommendation');
 }
 
 // ---- verdict, groups, rows, findings, guidance (owner ruling 2026-10-11: Website-Zustand pattern)
@@ -676,6 +690,7 @@ const STARTED = { run: 'r1', checks: CATALOGUE.map(({ id, how, perspective }) =>
   const recheck = byText(p.notice(), 'button', 'Neu prüfen');
   assert.ok(recheck && !byText(p.notice(), 'button', 'Erneut speichern'), 'not busy → "Neu prüfen", no retry');
   assert.ok(!p.save.disabled && !p.startButton().disabled, 'controls free again');
+  assert.ok(p.stale.hidden && p.stale.textContent === '', 'refused save: the template is not marked stale');
 }
 
 {
@@ -700,6 +715,7 @@ const STARTED = { run: 'r1', checks: CATALOGUE.map(({ id, how, perspective }) =>
   p.reply('sfx_site_check_save', { last: savedRun({ config_copies: g('yellow', [['yellow', 'STORED']]) }, { date_display: '11.10.2026, 00:01' }) });
   await settle();
   assert.equal(p.status().textContent, 'GESPEICHERT', 'delayed success → saved');
+  assert.ok(!p.stale.hidden && p.stale.textContent === 'VORLAGE VERALTET', 'a stored save marks the template stale (reload)');
   assert.ok(p.row('config_copies').textContent.includes('STORED') && !p.row('config_copies').textContent.includes('nicht gespeichert'), 'on success the stored run is shown');
   assert.ok(p.runbar().textContent.includes('11.10.2026, 00:01'), 'the server-formatted date is shown as is');
   assert.equal(p.notice().textContent, '', 'the notice is gone');
@@ -717,6 +733,7 @@ const STARTED = { run: 'r1', checks: CATALOGUE.map(({ id, how, perspective }) =>
   reload.click();
   assert.ok(p.win.reloaded, 'reload button reloads');
   assert.ok(!p.notice().textContent.includes('NICHT GESPEICHERT'), 'no claim that it was not saved');
+  assert.ok(p.stale.hidden, 'lost save answer: the template is not marked stale');
 
   p = page({ last: savedRun({ logs_public: g('yellow', [['yellow', 'SAVED-ROW']]) }), auto: (f) => [503, { success: false, data: { message: 'Belegt.' } }] });
   p.startButton().click();
@@ -862,6 +879,7 @@ const STARTED = { run: 'r1', checks: CATALOGUE.map(({ id, how, perspective }) =>
   p.reply('sfx_site_check_reset', {});
   await settle();
   assert.equal(p.status().textContent, 'ZURÜCKGESETZT', 'reset is announced');
+  assert.ok(!p.stale.hidden && p.stale.textContent === 'VORLAGE VERALTET', 'a done reset marks the template stale');
   assert.ok(!box('ITEM-A').checked && !box('ITEM-B').checked && !box('ITEM-A').disabled, 'ticks cleared and items enabled');
   assert.equal(ov.textContent.includes('erledigt'), false, 'done notes removed');
   assert.ok(p.runbar().textContent.includes('Noch nicht geprüft.') && !visible(p.row('logs_public')), 'the page is back to "not checked yet"');
@@ -892,6 +910,7 @@ const STARTED = { run: 'r1', checks: CATALOGUE.map(({ id, how, perspective }) =>
   await settle();
   assert.ok(byText(p.notice(), 'button', 'Erneut speichern'), 'a busy reset keeps the retry');
   assert.equal(p.status().textContent, 'RESET-FEHLER Belegt.', 'a refused reset is announced in the live status');
+  assert.ok(p.stale.hidden, 'a refused reset does not mark the template stale');
   assert.ok(p.row('config_copies').textContent.includes('X'), 'and the page still shows what it had');
 
   // Lost answer or partial reset: what is stored is unknown → offer a reload.

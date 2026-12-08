@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Sicherheits-Check, .htaccess template: copying the whole tab into the root `.htaccess` no longer takes a site down. The `.git` block is now a root rule that only answers "not found" for `.git` addresses (it used to deny everything, meant for a file inside `.git`). The blocks are grouped by target file with the path as the heading, and the uploads block — which in the root would block `index.php` — sits behind a closed disclosure that names its file, so selecting and copying the page leaves it out; it is not offered at all where the uploads folder holds the site's own PHP files.
+
+### Changed
+
+- Sicherheits-Check, .htaccess template: a block is offered only when the last saved check found a problem it answers (red or yellow); the others are folded with the reason ("no check saved yet", "no problem found", "could not confirm"). `Options -Indexes` is offered only when directory listing was found open, with a warning about error 500. After a check is saved or reset, the tab says to reload the page.
+- Sicherheits-Check, PHP in the uploads folder: without the active test, the check now asks the server for a `.php` and a `.txt` address in the uploads folder that do not exist; a 403 for the `.php` against a 404 for the `.txt` shows as "Info: indication — the server blocks .php in uploads" instead of "check yourself". The active test with a real file still gives certainty.
+
 ## [0.44.3] - 2026-12-08
 
 ### Fixed
