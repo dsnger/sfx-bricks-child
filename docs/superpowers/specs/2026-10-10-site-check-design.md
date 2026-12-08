@@ -123,6 +123,9 @@ All file and URL checks resolve their places from WordPress, never from fixed pa
    non-existent URL under the prefix `/sfx-site-check-missing-<random>`. That URL passes
    the same request guard (rule 6) as every target; a refused comparison is not requested,
    and the batch then has no soft-404 evidence (its `200` answers are Nicht prüfbar).
+   One exception (amended 2026-12-08): the uploads indicator batch (Uploads probe →
+   "Without the active test") uses a sibling `.txt` address in the probe folder as its
+   only comparison.
 3. **"Not reachable from here now"** = `403`, `404`, `410`, a redirect, or — **only
    when the comparison URL itself answered `404`/`410`** — a response with the same
    status as the comparison. It never means "the file does not exist". Only together
@@ -465,20 +468,24 @@ Cleanup failure is its own line: Gelb "Testdatei konnte nicht gelöscht werden: 
 **Without the active test** (amended 2026-12-08). When the probe is not ticked, the row
 no longer stops at "Nicht angefordert". One Loopback batch, no file written: a never-created
 address `<uploads url>/sfx-site-check/<random 32-hex>.php` (the indicator) and, as this
-batch's comparison, the same name with `.txt`. The indicator is requested only when nothing
-exists at its path on disk (checked right before the fetch); rule 6 lets exactly that URL
-through while it is fetched, as for the probe. Outcome:
+batch's only comparison (rule 2's exception), the same name with `.txt`, fetched first.
+The indicator is requested only when nothing exists at its path on disk (checked right
+before the fetch); rule 6 lets exactly that URL through while it is fetched, as for the
+probe. Both answers count only when usable: an answer, no redirect, no challenge (the
+challenge detection Fetch already applies), a non-empty body, not truncated. Outcome:
 
 | Indicator | Comparison | `php_in_uploads` |
 |---|---|---|
-| `403`, non-empty body, no redirect, no challenge | `404` or `410`, no redirect | **Grün** — "Server sperrt PHP im Upload-Ordner (HTTP 403 für eine nicht vorhandene .php-Adresse); der aktive Test mit echter Datei bestätigt es" |
-| anything else | anything else | **Nicht prüfbar** — "Nicht angefordert", as before, plus what the indicator answered |
+| `403`, usable | `404` or `410`, usable | **Hinweis** — "Indiz: Der Server sperrt .php-Adressen im Upload-Ordner (HTTP 403 für eine nicht vorhandene Datei). Gewissheit gibt der aktive Test mit echter Datei." |
+| anything else | anything else | **Nicht prüfbar** — "Nicht angefordert", as before |
 
-A `403` for a name that does not exist can only come from a rule that matches the name
-before PHP runs (an Apache `FilesMatch`, an nginx `location`, a WAF); a `404` says nothing
-either way, so it stays Nicht prüfbar. Both `403` means the folder refuses missing files
-by name in general — no evidence. Bodies are not read beyond emptiness.
-The result covers `.php` in that folder only and says so.
+It is an indication, never Grün (rule 1): a rule that denies only *missing* `.php` names
+(`RewriteCond %{REQUEST_FILENAME} !-f` before a deny) answers the same while an existing
+file still runs, and one address says nothing about other subfolders or `.phtml`/`.phar`.
+A `404` says nothing either way; both `403` means the folder refuses missing names in
+general. Bodies are not interpreted beyond these properties (no HTML is read). The
+template keeps offering the uploads block only on Rot/Gelb (".htaccess template"), so the
+Hinweis never hides a needed block, and the active test stays the confirmation.
 
 ## Manual run
 
@@ -596,23 +603,38 @@ the check again; 4. on a 500 error put the backup back (or delete the newly crea
 **Grouped by target file.** The blocks are shown in one group per target file — the root
 `.htaccess` first, the uploads folder's `.htaccess` second, nginx last — each group
 headed by its file path in large type and the line "Only into this file". A copy button
-copies one block, never a group or the page. **Safety rule for every Apache block:**
-placed in *any* `.htaccess` of the site, a block must leave the home page (`index.php`)
-and ordinary files (images, CSS, JS) reachable. The one block that cannot meet it (uploads,
-below) carries a warning box naming its file and what it does in the root.
+copies one block, never a group or the page. **Placement rule for every Apache block:** by
+what it matches, a block placed in *any* `.htaccess` of the site leaves the home page
+(`index.php`) and ordinary files (images, CSS, JS) reachable. The one block that cannot
+meet it (uploads, below) sits alone in its group, its text inside a closed disclosure whose
+summary is the warning naming its file — so selecting and copying the page does not take
+it along. Separate from placement: any directive a host does not allow (`AllowOverride`)
+gives a 500 wherever it is put. `Require`/`Order` need `AuthConfig`, `RedirectMatch` needs
+`FileInfo` (which WordPress' own rewrite block needs too), `Options` needs `Options`; the
+page keeps naming that risk and the rollback step, and the directory-listing block repeats
+it in its own warning.
 
-**Needed or not, from the last saved run.** Each block names the checks it answers. When
-the last saved run graded all of them Grün, the block is shown as "Not needed now: the
-check of <date> found no problem here", its text inside a closed disclosure ("Show the
-block anyway") — out of the copy flow, still there for an admin hardening ahead. Any
-other status (Rot, Gelb, Hinweis, Nicht prüfbar), a check missing from the run, or no
-saved run at all → the block is offered as before. A block without checks is always
-offered. The mapping:
+**Offered or folded, from the last saved run** (owner: "nur Blöcke für Prüfungen, die
+rot/gelb sind"). Each block names the checks it answers. A block is **offered** (text shown,
+copy button) only when the last saved run graded at least one of them Rot or Gelb. Every
+other block is **folded**: its title, one line why, and its text inside a closed disclosure
+("Show the block anyway") — out of the copy flow, still there for hardening ahead. The why
+line: no saved run → "No check saved yet: run the check first."; all its checks Grün →
+"The check of <date> found no problem here."; otherwise (Hinweis, Nicht prüfbar, missing)
+→ "The check of <date> could not confirm a problem here; see its result." A block without
+checks (hidden files) is always folded, as optional hardening. The template states the date
+of the run it is based on. After a successful save or reset on the open page, the template
+panel shows "The results changed: reload the page to update this template." (the template
+is rendered on page load; a failed save or reset changes nothing). The paths shown are
+always the current Locations; a run saved before a site move is not matched to paths — the
+folded text stays reachable, so no block is lost. The mapping (coarse by design: a root
+block offered for a finding it only partly covers is harmless, and its note says what it
+covers):
 
 | Block | Checks |
 |---|---|
 | sensitive files | `logs_public`, `config_copies`, `backups_public`, `vcs_env`, `public_files` |
-| hidden files | — (always offered) |
+| hidden files | — (always folded) |
 | `.git` | `vcs_env` |
 | directory listing | `dir_listing` |
 | uploads: no PHP | `php_in_uploads` |
@@ -634,17 +656,25 @@ The blocks:
   any path with a `.git` segment (`(?i)(^|/)\.git(/|$)`), inside
   `<IfModule mod_alias.c>` so a server without `mod_alias` ignores it. It answers 404 —
   no redirect target, no rewrite. Harmless in any `.htaccess`: it matches `.git` paths
-  only. The tip stays: best remove `.git` from the web folder.
-- **Root, directory listing:** `Options -Indexes` as its own block, offered only as the
-  needed-rule above decides, and always with the warning that a host can forbid it via
+  only. It needs `FileInfo`, which WordPress' rewrite block already needs. In
+  `.htaccess` context `mod_rewrite` runs before `mod_alias`; WordPress' rules leave
+  existing files and folders alone (`!-f`, `!-d`), so `.git/HEAD` and `.git/config`
+  reach the `RedirectMatch`. The tip stays: best remove `.git` from the web folder.
+- **Root, directory listing:** `Options -Indexes` as its own block, offered only when
+  `dir_listing` was Rot or Gelb (listing really open), and always with the warning that a host can forbid it via
   `AllowOverride`, which gives a 500 for the whole site — then remove it at once and ask
   the host to switch listing off.
 - **Uploads folder** (`<uploads>/.htaccess`): deny the PHP-like extensions listed
   above via `FilesMatch`, matched anywhere in the name as in rule 6 (`x.php~`, `x.phtml.bak`).
-  It is the one block that breaks the safety rule (in the root it denies `index.php`), so it
-  sits alone in the uploads group under a warning box: "Only into <uploads>/.htaccess. In the
-  root .htaccess this block takes the whole site down." A rule scoped by path that is harmless
-  anywhere would need `<If>` (Apache 2.4, `AllowOverride All`) — not taken.
+  It is the one block that breaks the placement rule (in the root it denies `index.php`), so
+  it sits alone in the uploads group, its text inside a closed disclosure whose summary reads:
+  "Only into <uploads>/.htaccess. In the root .htaccess this block takes the whole site
+  down." No Apache uploads block is given — with a note to ask the host, as for nginx —
+  when the uploads folder is unknown, or when its directory equals or contains the web root
+  or the WordPress root (compared as resolved paths, trailing slash ignored): obeying the
+  shown destination would deny `index.php` there. A path-scoped `<If>` rule that is harmless
+  anywhere was not taken: `<If>` does not exist on Apache 2.2, which the template still
+  serves, and it matches the URL, not the file the server opens.
   The nginx text scopes the same rule to the resolved uploads URL path — decoded once (nginx
   matches the decoded URI), regex characters escaped, quoted — and leaves it out, with a note,
   when the web root is not established, when that path is unknown, is the site root, or lies
@@ -846,12 +876,14 @@ fixed prefix `/sfx-site-check-missing-` makes them recognisable.
 | "the uploads and `.git` blocks go at the top of their own folder's `.htaccess`" | kept for uploads; dropped for `.git` (now a root block) | none |
 | "Root, directory listing: `Options -Indexes` as its own block (a host can forbid it via `AllowOverride`, which gives a 500)" | kept, narrowed: offered only when needed, with a warning; per the decision: "Options -Indexes nur anbieten, wenn das Listing wirklich offen ist, mit Warnung" | none |
 | "Only access-control and `Options` directives: no `RewriteRule`, `Redirect` or `Header`" | kept, narrowed: one `RedirectMatch 404` allowed for `.git`; no redirect to a target, no rewrite, no header | none |
-| Every block always shown | dropped — per the decision: "Vorlage nur mit Blöcken für Prüfungen, die rot/gelb sind; was die Außenprüfung schon als gesperrt sieht, weglassen oder als ‚nicht nötig, Server sperrt schon' zeigen"; shown as not needed when all its checks were Grün | none |
+| Every block always shown | dropped — per the decision: "Vorlage nur mit Blöcken für Prüfungen, die rot/gelb sind; was die Außenprüfung schon als gesperrt sieht, weglassen oder als ‚nicht nötig, Server sperrt schon' zeigen"; offered only on Rot/Gelb, otherwise folded with the reason | none |
 | Rule 6: "Allowed requests to PHP: … the module's own probe …" | kept, extended by the probe's never-created indicator address | none |
-| Uploads probe: not ticked → "Nicht angefordert" (Nicht prüfbar) | narrowed: an indicator 403 against a 404/410 comparison → Grün; per the decision: "Außenabruf einer nicht vorhandenen uploads/…/x.php (403 = Server-Regel greift) als Indiz statt nur ‚selbst prüfen'; optionaler Test mit echter Datei bleibt" | none |
+| Rule 2: "Every outside batch … also fetches one random non-existent URL under the prefix `/sfx-site-check-missing-<random>`" | kept, with one exception: the indicator batch's comparison is its sibling `.txt` | none |
+| Uploads probe: not ticked → "Nicht angefordert" (Nicht prüfbar) | narrowed: an indicator 403 against a 404/410 comparison → Hinweis (an indication, rule 1 keeps Grün for the real test); per the decision: "Außenabruf einer nicht vorhandenen uploads/…/x.php (403 = Server-Regel greift) als Indiz statt nur ‚selbst prüfen'; optionaler Test mit echter Datei bleibt" | none |
+| "Uploads folder (`<uploads>/.htaccess`): deny the PHP-like extensions" | kept; withheld when uploads is unknown or contains the web/WordPress root | none |
 | Acceptance criterion 3: "No request is made to any PHP file outside the allowed list in rule 6" | kept (the list grows by the indicator only) | none |
 
-- **Added without an earlier condition:** "grouped by target file … each group headed by its file path in large type" → per the decision: "Blöcke nach Zieldatei gruppieren, kein gemeinsames Kopieren über Dateigrenzen; Zieldatei groß über jedem Block, Warnhinweis"; the safety rule for every Apache block → per the decision: "jeder Block darf, in die falsche Datei kopiert, die Site nicht sperren – oder es steht unübersehbar dran, wohin er gehört".
+- **Added without an earlier condition:** "grouped by target file … each group headed by its file path in large type" → per the decision: "Blöcke nach Zieldatei gruppieren, kein gemeinsames Kopieren über Dateigrenzen; Zieldatei groß über jedem Block, Warnhinweis"; the placement rule for every Apache block and the uploads block's closed disclosure → per the decision: "jeder Block darf, in die falsche Datei kopiert, die Site nicht sperren – oder es steht unübersehbar dran, wohin er gehört"; the reload line after save/reset → Gate A pass 1 finding 6 (keeps the offered/folded state honest on the open page).
 - **Unaccounted:** none.
 - **Intervening changes:** spec unchanged since the baseline; the implementation's block titles and notes (hidden files 2026-10-12, nginx scoping) match the spec text as it stood → no accounting needed.
 - **Scope boundary:** in: the template tab, the `php_in_uploads` grade without consent, rule 6's list. out: the other checks' grading, the monitor, nginx text (unchanged), writing any server file.
