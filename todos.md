@@ -73,6 +73,16 @@ references an entry here must still be able to find it.
 - [ ] **Site-check: passive uploads indicator should say why it gave no evidence** (Gate A cycle
       htac7q2m pass 2, MINOR 2) — every non-differential outcome keeps "Nicht angefordert"; a timeout,
       a refused location or an inconclusive pair could each name its own reason.
+- [ ] **Security headers with page cache: delivery evidence on the module page (Gate A spec cycle shpc7k2m pass 5 #1, AC-9)** —
+      an empty `style.css` answer or a catch-all/maintenance page answering 200 must give "not checked"
+      on the module page and in the after-write check, not a verdict. To be settled in the plan of
+      [the spec](docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md) and reviewed by its Gate A
+      (orchestrator msg_693cd647028e).
+- [ ] **Security headers with page cache: shared challenge detector (Gate A spec cycle shpc7k2m pass 5 #2)** —
+      `SiteCheck\Observations::challenge()` becomes a root shared class under `inc/` that Site Check delegates to
+      (behaviour unchanged) and Security Header uses; AGENTS.md § Architecture root-service list updated in the
+      same PR. Settled in the plan (orchestrator msg_693cd647028e).
+
 
 - [x] **Updater token encryption: record the WordPress 6.1 sources** (Gate A cycle encr6t4kq2 pass 2 #2,
       MINOR) — the spec's Sources note cites `wp_salt` from the current reference and the
