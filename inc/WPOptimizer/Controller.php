@@ -282,7 +282,7 @@ class Controller
 		// Remove search functionality
 		add_action('template_redirect', function () {
             if (is_search()) {
-                wp_redirect(home_url(), 301);
+                wp_redirect(home_url('/'), 301);
                 exit;
             }
 		});
@@ -934,7 +934,7 @@ class Controller
     {
         add_action('template_redirect', function () {
             if (is_author()) {
-                wp_redirect(home_url(), 301);
+                wp_redirect(home_url('/'), 301);
                 exit;
             }
         });
@@ -949,7 +949,7 @@ class Controller
                     wp_redirect(get_permalink($post->post_parent), 301);
                     exit;
                 } else {
-                    wp_redirect(home_url(), 301);
+                    wp_redirect(home_url('/'), 301);
                     exit;
                 }
             }
