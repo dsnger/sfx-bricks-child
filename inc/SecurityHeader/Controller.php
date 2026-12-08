@@ -25,6 +25,9 @@ class Controller
         
         // Method 3: Fallback for frontend pages (template_redirect)
         add_action('template_redirect', [self::class, 'send_security_headers'], 1);
+
+        // Origin proof for the theme's own checks of the server block (D18)
+        add_action('send_headers', [Origin::class, 'echo_header'], 1);
     }
 
     /**
