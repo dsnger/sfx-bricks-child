@@ -17,6 +17,7 @@ function __($text, $domain = null)
 }
 
 require_once __DIR__ . '/../inc/SiteCheck/Checks/FileChecks.php';
+require_once __DIR__ . '/../inc/SiteCheck/Status.php';
 require_once __DIR__ . '/../inc/SiteCheck/Template.php';
 
 use SFX\SiteCheck\Template;
@@ -37,10 +38,24 @@ function assert_same($expected, $actual, string $message): void
     }
 }
 
+// Real folders: the uploads guard resolves paths. One teardown, declared before the first fixture.
+$T = realpath(sys_get_temp_dir()) . '/sfx-tpl-' . bin2hex(random_bytes(6));
+register_shutdown_function(static function () use ($T): void {
+    if (strpos($T, '/sfx-tpl-') !== false && is_dir($T)) {
+        exec('rm -rf ' . escapeshellarg($T));
+    }
+});
+foreach (['/srv/www/wp', '/data/media/uploads', '/x/www', '/x/www-uploads', '/x/www/wp-content/uploads'] as $d) {
+    if (!mkdir($T . $d, 0755, true)) {
+        fwrite(STDERR, "FAIL: fixture {$d}\n");
+        exit(1);
+    }
+}
+
 $locations = [
-    'wordpress' => ['dir' => '/srv/www/wp/', 'url' => 'https://ex.test/wp/'],
-    'web'       => ['dir' => '/srv/www/', 'url' => 'https://ex.test/'],
-    'uploads'   => ['dir' => '/data/media/uploads/', 'url' => 'https://ex.test/media/uploads/'],
+    'wordpress' => ['dir' => $T . '/srv/www/wp/', 'url' => 'https://ex.test/wp/'],
+    'web'       => ['dir' => $T . '/srv/www/', 'url' => 'https://ex.test/'],
+    'uploads'   => ['dir' => $T . '/data/media/uploads/', 'url' => 'https://ex.test/media/uploads/'],
 ];
 
 $blocks = [];
@@ -61,9 +76,12 @@ function files_match(string $text): string
 $allowed = ['<FilesMatch', '</FilesMatch>', '<Files', '</Files>', '<IfModule', '</IfModule>', 'Require', 'Order', 'Deny', 'Options'];
 foreach ($blocks as $id => $block) {
     $lines = explode("\n", rtrim($block['text'], "\n"));
+    $allowed_here = $id === 'git' ? array_merge($allowed, ['RedirectMatch']) : $allowed;
     assert_true(preg_match('/^# BEGIN sfx-[a-z-]+$/', $lines[0]) === 1, "{$id}: starts with # BEGIN sfx-…");
     assert_same('# END ' . substr($lines[0], 8), end($lines), "{$id}: ends with the matching # END sfx-…");
-    assert_true(preg_match('/\b(Rewrite\w*|Redirect\w*|Header|php_flag|php_value|\w*Handler)\b/i', $block['text']) !== 1, "{$id}: no RewriteRule, Redirect, Header, php_flag or handler change");
+    $without_404 = preg_replace('/^\s*RedirectMatch 404 "[^"]+"$/m', '', $block['text']);
+    assert_true($id === 'git' || $without_404 === $block['text'], "{$id}: RedirectMatch only in the .git block");
+    assert_true(preg_match('/\b(Rewrite\w*|Redirect\w*|Header|php_flag|php_value|\w*Handler)\b/i', $without_404) !== 1, "{$id}: no RewriteRule, Redirect to a target, Header, php_flag or handler change");
     foreach ($lines as $line) {
         $line = trim($line);
         if ($line === '' || $line[0] === '#') {
@@ -71,12 +89,12 @@ foreach ($blocks as $id => $block) {
         }
         $first = strtok($line, ' >');
         $first = in_array($first . '>', $allowed, true) ? $first . '>' : $first;
-        assert_true(in_array($first, $allowed, true), "{$id}: only access-control and Options directives (found '{$line}')");
+        assert_true(in_array($first, $allowed_here, true), "{$id}: only access-control and Options directives (found '{$line}')");
     }
     assert_true($block['title'] !== '', "{$id}: has a title");
 }
 
-foreach (['sensitive', 'hidden', 'git', 'uploads'] as $id) {
+foreach (['sensitive', 'hidden', 'uploads'] as $id) {
     $text = $blocks[$id]['text'];
     assert_true(strpos($text, "<IfModule mod_authz_core.c>") !== false && strpos($text, 'Require all denied') !== false, "{$id}: Apache 2.4 syntax");
     assert_true(strpos($text, "<IfModule !mod_authz_core.c>") !== false && strpos($text, 'Deny from all') !== false && strpos($text, 'Order allow,deny') !== false, "{$id}: Apache 2.2 syntax");
@@ -84,7 +102,7 @@ foreach (['sensitive', 'hidden', 'git', 'uploads'] as $id) {
 
 // ------------------------------------------------------------ sensitive files
 
-assert_same('/srv/www/.htaccess', $blocks['sensitive']['file'], 'root blocks go into the web root');
+assert_same($T . '/srv/www/.htaccess', $blocks['sensitive']['file'], 'root blocks go into the web root');
 $sensitive = files_match($blocks['sensitive']['text']);
 foreach (['.wp-config.php.swo', 'wp-config.php.swo', 'wp-config.php.bak', 'wp-config.bak', 'wp-config.php.old', 'wp-config.php.save', 'wp-config.php.orig', 'wp-config.php.txt', 'wp-config.php~', '.wp-config.php.swp', 'WP-CONFIG.PHP.BAK',
           'dump.sql', 'DUMP.SQL', 'site.sql.gz', 'debug.log', 'php_errors.LOG', 'error_log', '.env', 'readme.html', 'license.txt', 'README.HTML'] as $name) {
@@ -107,7 +125,7 @@ assert_true(preg_match('/subfolder/i', $blocks['sensitive']['note']) === 1 && st
 
 // ------------------------------------------------------------ hidden files
 
-assert_same('/srv/www/.htaccess', $blocks['hidden']['file'], 'hidden-files block goes into the web root');
+assert_same($T . '/srv/www/.htaccess', $blocks['hidden']['file'], 'hidden-files block goes into the web root');
 $hidden = files_match($blocks['hidden']['text']);
 foreach (['.user.ini', '.htpasswd', '.DS_Store', '.gitignore', '.env'] as $name) {
     assert_true(preg_match($hidden, $name) === 1, "hidden-files block denies {$name}");
@@ -120,17 +138,27 @@ foreach (['acme-token', 'apple-app-site-association', 'index.php', 'style.css', 
 
 // ------------------------------------------------------------ .git
 
-assert_same('/srv/www/.git/.htaccess', $blocks['git']['file'], '.git block is its own inner .htaccess');
-assert_true(strpos($blocks['git']['text'], 'FilesMatch') === false, '.git block denies everything, no file-name pattern');
+assert_same($T . '/srv/www/.htaccess', $blocks['git']['file'], '.git block goes into the root .htaccess (amended 2026-12-08)');
+assert_true(strpos($blocks['git']['text'], 'Require') === false && strpos($blocks['git']['text'], 'Deny') === false, '.git block denies nothing site-wide');
+assert_true(strpos($blocks['git']['text'], '<IfModule mod_alias.c>') !== false, '.git block is ignored without mod_alias');
+assert_true(preg_match('/RedirectMatch 404 "([^"]+)"/', $blocks['git']['text'], $m) === 1, '.git block answers 404');
+$git = "\x01" . $m[1] . "\x01";
+foreach (['/.git/HEAD', '/.git/config', '/sub/dir/.git/objects/ab/cd', '/.GIT/config', '/.git', '/.git/'] as $path) {
+    assert_true(preg_match($git, $path) === 1, ".git block hits {$path}");
+}
+foreach (['/', '/index.php', '/style.css', '/.github/x', '/x.git', '/.gitignore', '/my.git/HEAD', '/wp-login.php', '/wp-content/uploads/a.jpg'] as $path) {
+    assert_true(preg_match($git, $path) !== 1, ".git block leaves {$path} alone");
+}
 
 // ------------------------------------------------------------ directory listing
 
 assert_true(strpos($blocks['indexes']['text'], 'Options -Indexes') !== false, 'Options -Indexes in its own block');
-assert_same('/srv/www/.htaccess', $blocks['indexes']['file'], 'listing block goes into the web root');
+assert_true(strpos($blocks['indexes']['note'], '500') !== false && strpos($blocks['indexes']['note'], 'AllowOverride') !== false, 'listing block warns about error 500 (AllowOverride)');
+assert_same($T . '/srv/www/.htaccess', $blocks['indexes']['file'], 'listing block goes into the web root');
 
 // ------------------------------------------------------------ uploads
 
-assert_same('/data/media/uploads/.htaccess', $blocks['uploads']['file'], 'uploads block path is the resolved uploads dir');
+assert_same($T . '/data/media/uploads/.htaccess', $blocks['uploads']['file'], 'uploads block path is the resolved uploads dir');
 $uploads = files_match($blocks['uploads']['text']);
 foreach (['x.php', 'X.PHP', 'x.php.jpg', 'shell.PhP.png', 'a.phtml', 'a.PHTML', 'b.php5', 'b.php7', 'c.phar', 'd.pht', 'e.Pht.gif', 'f.php7.jpg'] as $name) {
     assert_true(preg_match($uploads, $name) === 1, "uploads block denies {$name}");
@@ -155,12 +183,12 @@ $files = array_column(Template::blocks($no_web, false), 'file', 'id');
 foreach (['sensitive', 'hidden', 'git', 'indexes', 'xmlrpc'] as $id) {
     assert_same(null, $files[$id], "{$id}: web root unknown → location unknown, no bare .htaccess path");
 }
-assert_same('/data/media/uploads/.htaccess', $files['uploads'], 'uploads path unaffected by an unknown web root');
+assert_same($T . '/data/media/uploads/.htaccess', $files['uploads'], 'uploads path unaffected by an unknown web root');
 $no_uploads = $locations;
 $no_uploads['uploads'] = null;
 $files = array_column(Template::blocks($no_uploads, true), 'file', 'id');
 assert_same(null, $files['uploads'], 'uploads unknown → location unknown');
-assert_same('/srv/www/.htaccess', $files['sensitive'], 'root path unaffected by unknown uploads');
+assert_same($T . '/srv/www/.htaccess', $files['sensitive'], 'root path unaffected by unknown uploads');
 foreach (Template::blocks($no_uploads, true) as $block) {
     assert_true(strpos($block['text'], '.htaccess') === false || $block['id'] !== 'uploads', 'no bare path in block text');
 }
@@ -219,10 +247,86 @@ foreach (['https://cdn.example/' => 'CDN at the root', 'https://cdn.example/medi
 // Gate B pass 8: only with an established web root and uploads on its host below the root.
 $split = $locations;
 $split['web'] = null;
-$split['wordpress'] = ['dir' => '/srv/www/wp/', 'url' => 'https://wp.example/'];
+$split['wordpress'] = ['dir' => $T . '/srv/www/wp/', 'url' => 'https://wp.example/'];
 $split['uploads']['url'] = 'https://wp.example/media/';
 $text = array_column(Template::blocks($split, true), null, 'id')['nginx']['text'];
 assert_true(preg_match('/(php\|pht\|phar)/', $text) !== 1, 'web root not established → no uploads rule, never compared with the WordPress host');
 assert_true(strpos($text, 'not established') !== false, 'and the note says why');
+
+// ------------------------------------------------------------ amended 2026-12-08: placement, withholding, offered/folded
+
+// Groups: every Apache block but uploads targets the root .htaccess; uploads its own; nginx its own.
+$groups = array_column(Template::blocks($locations, true), 'group', 'id');
+assert_same(['sensitive' => 'root', 'hidden' => 'root', 'git' => 'root', 'indexes' => 'root', 'uploads' => 'uploads', 'xmlrpc' => 'root', 'nginx' => 'nginx'], $groups, 'target groups');
+
+// Placement rule: no root block, pasted anywhere, denies the entry points or ordinary files by what it matches.
+foreach ($blocks as $id => $block) {
+    if ($block['group'] !== 'root') {
+        continue;
+    }
+    assert_true(preg_match('/^\s*(Require all denied|Deny from all)/m', preg_replace('/<FilesMatch[\s\S]*?<\/FilesMatch>|^#.*$/m', '', $block['text'])) !== 1, "{$id}: no deny outside a file-name match");
+    if (preg_match('/<FilesMatch "([^"]+)">/', $block['text'], $m) === 1) {
+        foreach (['index.php', 'wp-login.php', 'wp-cron.php', 'style.css', 'app.js', 'image.jpg', 'admin-ajax.php', 'load-styles.php'] as $name) {
+            assert_true(preg_match("\x01" . $m[1] . "\x01", $name) !== 1, "{$id}: leaves {$name} reachable in any .htaccess");
+        }
+    }
+}
+// The uploads block is the one that would deny index.php: that is why it is withheld where its folder holds entry points.
+assert_true(preg_match($uploads, 'index.php') === 1, 'uploads block denies index.php (the reason for its own group)');
+
+$withheld = static function (array $loc): array {
+    return array_column(Template::blocks($loc, false), null, 'id')['uploads'];
+};
+assert_same('', $withheld($locations)['withheld'], 'separate uploads folder → block given');
+foreach ([
+    'uploads = web root'            => ['uploads' => $T . '/srv/www/'],
+    'uploads = WordPress root'      => ['uploads' => $T . '/srv/www/wp/'],
+    'uploads contains the web root' => ['uploads' => $T . '/srv/'],
+    'dot spelling of the web root'  => ['uploads' => $T . '/srv/www/wp/../'],
+    'unresolvable uploads'          => ['uploads' => $T . '/nope/uploads/'],
+] as $what => $set) {
+    $loc = $locations;
+    $loc['uploads']['dir'] = $set['uploads'];
+    $b = $withheld($loc);
+    assert_true($b['withheld'] !== '' && $b['text'] === '', "{$what}: no uploads block");
+}
+$loc = $locations;
+$loc['web'] = null;
+$loc['uploads']['dir'] = $T . '/srv/';
+assert_true($withheld($loc)['withheld'] !== '', 'web unknown, uploads contains the WordPress root → withheld');
+$loc = $locations;
+$loc['uploads'] = null;
+assert_true($withheld($loc)['withheld'] !== '' && $withheld($loc)['text'] === '', 'uploads unknown → withheld');
+if (@symlink($T . '/srv/www', $T . '/link-to-www')) {
+    $loc = $locations;
+    $loc['uploads']['dir'] = $T . '/link-to-www/';
+    assert_true($withheld($loc)['withheld'] !== '', 'symlink to the web root → withheld');
+}
+$loc = ['wordpress' => ['dir' => $T . '/x/www/', 'url' => 'https://ex.test/'], 'web' => ['dir' => $T . '/x/www/', 'url' => 'https://ex.test/'], 'uploads' => ['dir' => $T . '/x/www-uploads/', 'url' => 'https://ex.test/up/']];
+assert_same('', $withheld($loc)['withheld'], 'directory boundary, not string prefix: www-uploads beside www → given');
+$loc['uploads']['dir'] = $T . '/x/www/wp-content/uploads/';
+assert_same('', $withheld($loc)['withheld'], 'ordinary wp-content/uploads → given');
+
+// Offered only on Rot/Gelb (owner: "nur Blöcke für Prüfungen, die rot/gelb sind").
+$run = static fn(array $statuses): array => ['run' => 'r', 'date' => 1, 'user' => 1, 'profile' => 'live', 'results' => array_map(static fn(string $st): array => ['status' => $st], $statuses)];
+$state = static fn(string $id, ?array $last): array => Template::state($blocks[$id], $last);
+assert_same(false, $state('indexes', null)['offered'], 'no saved run → folded');
+assert_true(strpos($state('indexes', null)['reason'], 'run the check') !== false, 'no saved run → says so');
+assert_same(true, $state('indexes', $run(['dir_listing' => 'red']))['offered'], 'listing red → offered');
+assert_same(true, $state('indexes', $run(['dir_listing' => 'yellow']))['offered'], 'listing yellow → offered');
+assert_same(false, $state('indexes', $run(['dir_listing' => 'green']))['offered'], 'listing green → folded');
+assert_true(strpos($state('indexes', $run(['dir_listing' => 'green']))['reason'], 'no problem') !== false, 'green → "no problem"');
+foreach (['hint', 'unknown'] as $st) {
+    assert_same(false, $state('indexes', $run(['dir_listing' => $st]))['offered'], "listing {$st} → folded");
+    assert_true(strpos($state('indexes', $run(['dir_listing' => $st]))['reason'], 'could not confirm') !== false, "{$st} → could not confirm");
+}
+assert_same(false, $state('indexes', $run(['https' => 'red']))['offered'], 'check missing from the run → folded');
+assert_same(true, $state('sensitive', $run(['logs_public' => 'green', 'public_files' => 'yellow']))['offered'], 'one of several checks yellow → offered');
+assert_same(false, $state('sensitive', $run(['logs_public' => 'green', 'config_copies' => 'green', 'backups_public' => 'green', 'vcs_env' => 'green', 'public_files' => 'hint']))['offered'], 'hint among greens → folded');
+assert_same(false, $state('hidden', $run(['vcs_env' => 'red']))['offered'], 'hidden files: always folded (no check)');
+assert_same(true, $state('uploads', $run(['php_in_uploads' => 'red']))['offered'], 'PHP runs in uploads → offered');
+assert_same(false, $state('uploads', $run(['php_in_uploads' => 'hint']))['offered'], 'indicator hint → folded');
+assert_same(true, $state('git', $run(['vcs_env' => 'yellow']))['offered'], '.git exposed → offered');
+assert_same(true, Template::state(array_column(Template::blocks($locations, true), null, 'id')['nginx'], null)['offered'], 'nginx text unchanged: always shown');
 
 echo "site-check template: ok\n";

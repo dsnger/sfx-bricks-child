@@ -518,7 +518,9 @@ namespace {
     $run = start(false);
     $p = server($run, 'php_in_uploads');
     assert_true(!file_exists($probe_dir), 'default start: probe creates no folder');
-    assert_same([], $GLOBALS['stub']['requests'], 'default start: no request');
+    // Amended 2026-12-08: only the never-created indicator pair directly in uploads, nothing in the probe folder.
+    $reqs = array_map('strval', $GLOBALS['stub']['requests']);
+    assert_true(count($reqs) === 2 && preg_match('#/sfx-site-check-[0-9a-f]{32}\.txt$#', $reqs[0]) === 1 && preg_match('#/sfx-site-check-[0-9a-f]{32}\.php$#', $reqs[1]) === 1, 'default start: only the indicator pair is requested');
     assert_same('consent', $p['observation']['step'], 'default start: not requested');
     assert_same(Status::UNKNOWN, $p['graded']['status'], 'not requested → Nicht prüfbar');
 

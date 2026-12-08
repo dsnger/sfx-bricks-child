@@ -1088,8 +1088,18 @@
       });
     }
 
+    /** The template tab is rendered from the run stored at page load: after a stored change it says to reload. */
+    function templateStale() {
+      var line = doc.getElementById('sfx-sc-template-stale');
+      if (line) {
+        line.textContent = strings.templateStale;
+        line.hidden = false;
+      }
+    }
+
     /** The page shows exactly what was stored. */
     function stored(data) {
+      templateStale();
       var last = data && data.last;
       if (last && last.results) {
         saved = { results: last.results, date_display: last.date_display || '', user: config.currentUser, profile: last.profile };
@@ -1176,6 +1186,7 @@
         Object.keys(rows).forEach(function (id) { rows[id].details.open = false; });
         clearItems();
         notice(null);
+        templateStale();
         setStatus(strings.resetDone);
       }, function (e) {
         if (mine !== op) {
