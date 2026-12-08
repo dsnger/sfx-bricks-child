@@ -1021,10 +1021,18 @@ assert_true(!isset($s['security_headers:framing']) && !isset($s['security_header
 assert_same(Status::YELLOW, $s['security_headers:permissions-policy'] ?? null, 'a header PHP does not send either stays its own finding');
 assert_same(Status::RED, $s['security_headers:delivery-summary'] ?? null, 'the delivery summary carries the missing ones');
 assert_true(strpos($r['findings'][array_search('security_headers:delivery-summary', array_column($r['findings'], 'id'), true)]['label'], 'missing (2): strict-transport-security, x-frame-options') !== false, 'both listed');
+// Delivery measured another address than the browser (the home page redirects): both findings stay.
+stub_reset(['route_fn' => delivery_site(['php' => $php_two, 'cached' => ['content-type' => 'text/html', 'cf-cache-status' => 'HIT'], 'redirects' => ['https://ex.test/' => '/de/']])]);
+[$facts, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => []]]);
+stub_reset();
+$s = statuses($r);
+assert_same('https://ex.test/de/', $facts['delivery']['url'] ?? null, 'delivery followed the redirect');
+assert_true(isset($s['security_headers:framing'], $s['security_headers:strict-transport-security']), 'another address → the browser findings stay: ' . json_encode(array_keys($s)));
 
 [$d, $f] = delivery(['cached' => null]);
-assert_same(Status::HINT, $f['delivery-page']['status'] ?? null, 'no cache sign → cache not observed, Hinweis, not Grün');
-assert_true(strpos($f['delivery-page']['label'], 'cache not observed') !== false, 'and says why');
+assert_same(['delivery-summary'], array_keys($f), 'a column not checked joins the one finding');
+assert_same(Status::HINT, $f['delivery-summary']['status'] ?? null, 'no cache sign → cache not observed, Hinweis, not Grün');
+assert_true(strpos($f['delivery-summary']['label'], 'cached home page: not checked — cache not observed') !== false && strpos($f['delivery-summary']['label'], 'style.css: all arrive') !== false, 'and says why, beside style.css: ' . $f['delivery-summary']['label']);
 
 [$d, $f] = delivery(['busted' => new WP_Error('http_request_failed', 'Operation timed out after 10001 milliseconds')]);
 assert_same(['unknown', 'error'], [$d['state'], $d['reason']], 'cache-busted answer timed out → delivery Nicht prüfbar');
@@ -1042,10 +1050,12 @@ assert_same(['ok', 'https://ex.test/de/'], [$d['state'], $d['url']], 'two same-o
 assert_same('redirects', $d['reason'] ?? null, 'three hops refused');
 
 [$d, $f] = delivery(['cached' => ['content-type' => 'text/html', 'cf-cache-status' => 'HIT'], 'plain_status' => 403, 'plain_headers' => ['cf-mitigated' => 'challenge']]);
-assert_same(Status::UNKNOWN, $f['delivery-page']['status'] ?? null, 'challenge on the cached page → Nicht prüfbar, never missing');
+assert_same(['delivery-summary'], array_keys($f), 'challenge: still one finding');
+assert_same(Status::UNKNOWN, $f['delivery-summary']['status'] ?? null, 'challenge on the cached page → Nicht prüfbar, never missing');
 [$d, $f] = delivery(['cached' => ['content-type' => 'text/html', 'cf-cache-status' => 'HIT'], 'catch_all' => true]);
-assert_same(Status::UNKNOWN, $f['delivery-page']['status'] ?? null, 'soft-404 site → Nicht prüfbar, never missing');
-assert_true(strpos($f['delivery-page']['label'], 'every address answers with a page') !== false, 'soft-404 named');
+assert_same(['delivery-summary'], array_keys($f), 'soft-404: one finding for both columns');
+assert_same(Status::UNKNOWN, $f['delivery-summary']['status'] ?? null, 'soft-404 site → Nicht prüfbar, never missing');
+assert_true(strpos($f['delivery-summary']['label'], 'every address answers with a page') !== false, 'soft-404 named');
 
 $tick = 0;
 Fetch::use_clock(static function () use (&$tick): float {

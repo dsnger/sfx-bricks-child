@@ -45,7 +45,7 @@ final class Runs
     /** Stored labels and notes are cut to this many bytes. */
     private const MAX_TEXT = 300;
     /** A finding a grader marks `long` (one per run: the header delivery summary) keeps this many. */
-    private const MAX_LONG_TEXT = 1500;
+    private const MAX_LONG_TEXT = 4000;
 
     /** Failure kinds a browser may report instead of a token. */
     private const FAILURES = ['request_failed', 'timeout'];

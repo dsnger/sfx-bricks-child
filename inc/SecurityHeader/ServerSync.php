@@ -65,7 +65,7 @@ final class ServerSync
     public static function reconcile(string $trigger): array
     {
         $r = HtaccessBlock::locked(static fn () => self::reconcile_locked($trigger));
-        if (is_array($r) && ($r['reason'] ?? '') === 'busy' && !isset($r['result']) && !self::paused()) {
+        if (is_array($r) && ($r['reason'] ?? '') === 'busy' && !isset($r['result'])) {
             self::record(['result' => 'failed', 'reason' => 'busy', 'trigger' => $trigger]);
         }
 
@@ -106,10 +106,13 @@ final class ServerSync
         return self::state();
     }
 
-    /** The last run took the block back because the site failed: no automatic attempt until Try again or a settings change (AC-15). */
+    /**
+     * A write made the site fail (D23, AC-15): no automatic attempt until Try again or a settings
+     * change. Its own state entry, so records of later runs (busy, measurements) never end it.
+     */
     public static function paused(): bool
     {
-        return ((self::state()['last'] ?? [])['result'] ?? '') === 'rolled_back';
+        return !empty(self::stored()['paused']);
     }
 
     /** Why the server headers are outdated, or null when they match the intent. */
@@ -120,8 +123,9 @@ final class ServerSync
         if (($last['result'] ?? '') === 'write_started') {
             return 'not_checked';
         }
-        if (self::paused()) {
-            return 'paused';
+        $pause = (array) ($state['paused'] ?? []);
+        if ($pause !== []) {
+            return ($pause['reason'] ?? '') === 'rollback_failed' ? 'paused_rollback_failed' : 'paused';
         }
         $block = HtaccessBlock::read(self::path(), self::MARKER);
         if ($block['markers'] === 'damaged') {
@@ -145,8 +149,11 @@ final class ServerSync
 
     private static function reconcile_locked(string $trigger): array
     {
-        if (in_array($trigger, ['admin', 'cron', 'check_now'], true) && self::paused()) {
-            return self::state();
+        if (self::paused()) {
+            if (!in_array($trigger, ['retry', 'settings'], true)) {
+                return self::state();
+            }
+            self::set('paused', null); // the attempt below pauses again if the site fails again
         }
         try {
             $intent = self::intent();
@@ -163,8 +170,7 @@ final class ServerSync
         }
         if (!$intent) {
             if ($read['block'] === null) {
-                // Nothing wanted and nothing there: a pause has nothing left to hold back.
-                return self::paused() ? self::record(['result' => 'current', 'reason' => '', 'trigger' => $trigger]) : self::state();
+                return self::state();
             }
 
             return self::remove_locked($path, $trigger);
@@ -222,6 +228,7 @@ final class ServerSync
                 ? HtaccessBlock::put($path, self::MARKER, $previous)
                 : HtaccessBlock::remove($path, self::MARKER, $w['created']);
             $again = self::probe($url);
+            self::set('paused', ['time' => time(), 'reason' => $back['ok'] ? 'site_failed' : 'rollback_failed']);
 
             return self::record([
                 'result'  => 'rolled_back',
@@ -319,9 +326,19 @@ final class ServerSync
     }
 
     /** Stores the outcome of a run; the same failure again keeps its first time. */
+    /** The state read past the object cache, so a write keeps entries another process stored (the pause). */
+    private static function stored(): array
+    {
+        try {
+            return (array) (HtaccessBlock::fresh_option(self::STATE) ?? []);
+        } catch (\RuntimeException $e) {
+            return self::state();
+        }
+    }
+
     private static function record(array $result): array
     {
-        $state = self::state();
+        $state = self::stored();
         $last = (array) ($state['last'] ?? []);
         $now = time();
         $same = ($last['result'] ?? null) === $result['result'] && ($last['reason'] ?? null) === $result['reason'];
@@ -341,8 +358,12 @@ final class ServerSync
 
     private static function set(string $key, $value): array
     {
-        $state = self::state();
-        $state[$key] = $value;
+        $state = self::stored();
+        if ($value === null) {
+            unset($state[$key]);
+        } else {
+            $state[$key] = $value;
+        }
         update_option(self::STATE, $state, false);
 
         return $state;

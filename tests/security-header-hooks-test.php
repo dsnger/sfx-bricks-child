@@ -169,8 +169,12 @@ check(stops([Controller::class, 'handle_retry']) === 'nonce', 'Try again without
 check(!has_block(), 'refused Try again wrote nothing');
 $release = hold_lock_elsewhere();
 ServerSync::reconcile('admin');
+ServerSync::reconcile_and_check();
+ServerSync::remove('theme_switch');
 $release();
-check(ServerSync::paused(), 'a busy lock does not end the pause');
+check(ServerSync::paused(), 'a busy lock (reconcile, Check now, theme switch) does not end the pause');
+ServerSync::reconcile_and_check();
+check(ServerSync::paused() && !has_block() && isset(ServerSync::state()['check']['time']), 'Check now while paused measures, writes nothing');
 admin_user();
 check(stops([Controller::class, 'handle_retry']) === 'redirect' && has_block(), 'authorised Try again writes and redirects back');
 

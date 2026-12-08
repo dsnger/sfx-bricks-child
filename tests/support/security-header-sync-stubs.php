@@ -198,7 +198,7 @@ function site(array $o = []): callable
         $path = $p['path'] ?? '/';
         $host = $p['scheme'] . '://' . $p['host'] . (isset($p['port']) ? ':' . $p['port'] : '');
         $has_block = HtaccessBlock::read($GLOBALS['root'] . '/.htaccess', ServerSync::MARKER)['block'] !== null;
-        if (!empty($o['broken']) && $has_block) {
+        if ((!empty($o['broken']) && $has_block) || (!empty($o['broken_without']) && !$has_block)) {
             return [500, [], 'Internal Server Error'];
         }
         foreach ($o['redirects'] ?? [] as $from => $to) {

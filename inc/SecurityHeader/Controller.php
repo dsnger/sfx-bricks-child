@@ -113,7 +113,7 @@ class Controller
         if ($why === null) {
             return;
         }
-        if ($why === 'paused') {
+        if (ServerSync::paused()) {
             echo '<div class="notice notice-error"><p>' . esc_html(sprintf(
                 /* translators: %s: why the server block could not be updated */
                 __('Server headers outdated: pages from the page cache and files still send the previous security headers — %s', 'sfxtheme'),

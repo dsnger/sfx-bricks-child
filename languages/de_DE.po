@@ -11535,3 +11535,9 @@ msgstr "das Schreiben der .htaccess ist fehlgeschlagen und das Zurückschreiben 
 
 msgid "writing the file failed and writing its previous content back failed too: restore it from a backup now"
 msgstr "das Schreiben der Datei ist fehlgeschlagen und das Zurückschreiben ihres vorherigen Inhalts ebenfalls: Stelle sie jetzt aus einer Sicherung wieder her"
+
+msgid "paused — after the last change the site stopped answering, and undoing it failed: check the .htaccess now. The theme tries again only when you press Try again or change a setting"
+msgstr "angehalten – nach der letzten Änderung hat die Website nicht mehr geantwortet, und das Rückgängigmachen ist fehlgeschlagen: Prüfe jetzt die .htaccess. Das Theme versucht es erst wieder, wenn du „Erneut versuchen“ drückst oder eine Einstellung änderst"
+
+msgid "the site stopped answering without them, and putting them back failed: check the .htaccess now"
+msgstr "die Website hat ohne sie nicht mehr geantwortet, und das Zurücklegen ist fehlgeschlagen: Prüfe jetzt die .htaccess"

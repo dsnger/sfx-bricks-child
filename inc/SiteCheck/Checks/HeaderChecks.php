@@ -388,19 +388,20 @@ final class HeaderChecks
             return [Observations::finding('security_headers', 'delivery', Status::HINT, $prefix . __('the uncached home page sends none of the module\'s headers, so there is nothing to compare', 'sfxtheme'))];
         }
         $findings = [];
-        // A reason every row of a column shares is said once, not per header.
+        // A reason every row of a column shares is said once, not per header, inside the one finding.
         $shared = [];
+        $states = [];
         foreach (['page' => __('cached home page', 'sfxtheme'), 'file' => 'style.css'] as $col => $label) {
             $cells = array_column($rows, $col);
             $reasons_seen = array_unique(array_map(static fn(array $c): string => $c['result'] === 'not_checked' ? (string) $c['reason'] : '', $cells));
             if (count($reasons_seen) === 1 && $reasons_seen[0] !== '') {
-                $shared[$col] = true;
                 $code = $reasons_seen[0];
-                $findings[] = Observations::finding('security_headers', 'delivery-' . $col, $code === 'cache_not_observed' ? Status::HINT : Status::UNKNOWN, $prefix . $label . ': ' . sprintf(
+                $states[] = $code === 'cache_not_observed' ? Status::HINT : Status::UNKNOWN;
+                $shared[$col] = $label . ': ' . sprintf(
                     /* translators: %s: reason */
                     __('not checked — %s', 'sfxtheme'),
                     $why($code)
-                ));
+                );
             }
         }
         $labels = [
@@ -411,12 +412,12 @@ final class HeaderChecks
         ];
         // One finding for both columns: per column the headers grouped by result, so a cause that
         // hits every header is said once (orchestrator msg_9ad801415f33).
-        $states = [];
         $parts = [];
         $page_red = false;
         $file_ok = array_filter($rows, static fn(array $r): bool => ($r['file']['result'] ?? '') !== 'ok') === [];
         foreach (['page' => __('cached home page', 'sfxtheme'), 'file' => 'style.css'] as $col => $label) {
             if (isset($shared[$col])) {
+                $parts[] = $shared[$col];
                 continue;
             }
             $groups = [];
@@ -481,11 +482,12 @@ final class HeaderChecks
             'referrer-policy'           => 'Referrer-Policy',
             'permissions-policy'        => 'Permissions-Policy',
         ];
-        // Headers the delivery part found missing on the cached home page: the browser's
-        // "missing" for them has that cause and is not repeated.
+        // Headers the delivery part found missing on the cached home page at the address the
+        // browser graded: the browser's "missing" for them has that cause and is not repeated.
         $delivered = (array) ($facts['delivery'] ?? []);
+        $same_url = ($delivered['state'] ?? '') === 'ok' && ($delivered['url'] ?? '') === home_url('/');
         $same_cause = [];
-        foreach (($delivered['state'] ?? '') === 'ok' ? (array) ($delivered['rows'] ?? []) : [] as $header => $row) {
+        foreach ($same_url ? (array) ($delivered['rows'] ?? []) : [] as $header => $row) {
             if (($row['page']['result'] ?? '') === 'missing') {
                 $same_cause[$header === 'x-frame-options' ? 'framing' : $header] = true;
             }

@@ -298,6 +298,18 @@ foreach ($GLOBALS['test_http_urls'] as $u) {
     check(preg_match('/[?&]sfx-rc=[0-9a-f]{16}$/', $u) === 1, 'check requests carry a random query: ' . $u);
 }
 
+// Broken after, and putting the block back fails: reported, never "removed".
+file_put_contents($path, $block . $fixture);
+$GLOBALS['test_http'] = [200, 200, 500, 200];
+HtaccessBlock::$writer = static function ($fh, string $bytes, bool $restore = false) {
+    static $n = 0;
+    return ++$n === 2 ? false : fwrite($fh, $bytes);
+};
+$r = HtaccessBlock::remove_checked($path, M, $urls, false);
+HtaccessBlock::$writer = null;
+check(!$r['ok'] && $r['reason'] === 'rollback_failed' && $r['checked'] && !$r['rolled_back'], 'failed put-back after a removal → rollback_failed');
+file_put_contents($path, $block . $fixture);
+
 $GLOBALS['test_http'] = [503, 200];
 $r = HtaccessBlock::remove_checked($path, M, $urls, false);
 check($r['ok'] && $r['checked'] === false && $r['rolled_back'] === false, 'unhealthy before → removed, not checked');

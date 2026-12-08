@@ -137,6 +137,7 @@ class Controller
       'multisite'       => __('on multisite the theme does not change server files', 'sfxtheme'),
       'markers_damaged' => __('its marker lines are damaged', 'sfxtheme'),
       'site_failed'     => __('the site stopped answering without them, so they were put back', 'sfxtheme'),
+      'rollback_failed' => __('the site stopped answering without them, and putting them back failed: check the .htaccess now', 'sfxtheme'),
       'restore_failed'  => __('writing the file failed and writing its previous content back failed too: restore it from a backup now', 'sfxtheme'),
       'short_write'     => __('writing the file failed; its previous content was written back', 'sfxtheme'),
     ];

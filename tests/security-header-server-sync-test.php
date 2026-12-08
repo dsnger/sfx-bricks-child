@@ -123,6 +123,33 @@ ServerSync::reconcile('admin');
 enable(true, false);
 ServerSync::reconcile('settings');
 check(!ServerSync::paused() && ServerSync::outdated() === null, 'paused, then switched off with no block left → no longer paused');
+// A removal the site fails after is put back, but pauses nothing: our block is not the cause (D23).
+reset_state($foreign);
+enable();
+$GLOBALS['site'] = site();
+ServerSync::reconcile('settings');
+enable(true, false);
+$GLOBALS['site'] = site(['broken_without' => true]);
+$state = ServerSync::reconcile('settings');
+check($state['last']['result'] === 'rolled_back' && !ServerSync::paused(), 'removal undone → not paused');
+// A write whose undo fails is paused too, with its own reason.
+reset_state($foreign);
+enable();
+$GLOBALS['site'] = site(['broken' => true]);
+HtaccessBlock::$writer = static function ($fh, string $bytes, bool $restore = false) {
+    static $n = 0;
+    return ++$n === 2 ? false : fwrite($fh, $bytes);
+};
+ServerSync::reconcile('admin');
+HtaccessBlock::$writer = null;
+check(ServerSync::paused() && ServerSync::outdated() === 'paused_rollback_failed', 'failed undo after a write → paused, reason says the undo failed');
+$GLOBALS['site'] = site();
+file_put_contents($htaccess, $foreign);
+check(!isset(ServerSync::reconcile('cron')['last']['hash']) || ServerSync::paused(), 'still paused for cron');
+check(file_get_contents($htaccess) === $foreign, 'paused: cron wrote nothing');
+// Records written by others keep the pause: only Try again or a settings change end it.
+$state = ServerSync::state();
+check(!empty($state['paused']), 'pause is its own state entry');
 // A later reconcile keeps what the write recorded: "written" with its file rows, and "write_started" (never checked).
 reset_state($foreign);
 enable();

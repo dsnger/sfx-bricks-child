@@ -655,13 +655,25 @@ namespace {
     $compact->setAccessible(true);
     $kept = $bounded->invoke(null, $compact->invoke(null, 'security_headers', ['status' => 'red', 'findings' => [
         ['id' => 'a', 'status' => 'red', 'label' => str_repeat('x', 1000), 'long' => true],
-        ['id' => 'b', 'status' => 'red', 'label' => str_repeat('y', 5000), 'long' => true],
+        ['id' => 'b', 'status' => 'red', 'label' => str_repeat('y', 9000), 'long' => true],
         ['id' => 'c', 'status' => 'red', 'label' => str_repeat('z', 1000)],
     ]]));
     assert_same(1000, strlen($kept['findings'][0]['label']), 'a long finding keeps 1000 bytes');
-    assert_true(strlen($kept['findings'][1]['label']) <= 1504, 'a long finding is still bounded');
+    assert_true(strlen($kept['findings'][1]['label']) <= 4004, 'a long finding is still bounded');
     assert_true(strlen($kept['findings'][2]['label']) <= 304, 'an ordinary finding stays at 300 bytes');
     assert_true(!isset($kept['findings'][0]['long']), 'the flag is not stored');
+    // Worst case through the real formatter and storage path: every known header, mixed results in both columns.
+    $results = ['missing', 'differs', 'still_sent', 'conflict'];
+    $rows = [];
+    foreach (array_values(\SFX\HeaderDelivery::KNOWN) as $i => $name) {
+        $rows[$name] = ['page' => ['result' => $results[$i % 4], 'reason' => ''], 'file' => $i % 3 === 0 ? ['result' => 'not_checked', 'reason' => 'cut'] : ['result' => $results[($i + 1) % 4], 'reason' => '']];
+    }
+    $delivery = new ReflectionMethod(\SFX\SiteCheck\Checks\HeaderChecks::class, 'delivery_findings');
+    $delivery->setAccessible(true);
+    $summary = $delivery->invoke(null, ['state' => 'ok', 'rows' => $rows, 'page_cache' => 'WP Fastest Cache']);
+    $stored = $bounded->invoke(null, $compact->invoke(null, 'security_headers', ['status' => 'red', 'findings' => $summary]));
+    $label = end($stored['findings'])['label'];
+    assert_true(substr($label, -strlen('Page cache found: WP Fastest Cache.')) === 'Page cache found: WP Fastest Cache.', 'worst case: header lists, cause, remedy and cache stay whole (' . strlen($label) . ' bytes)');
 
     // Too large even after compaction: several checks at their cap whose IDs carry ~2.5 KB target paths.
     $previous = saved();

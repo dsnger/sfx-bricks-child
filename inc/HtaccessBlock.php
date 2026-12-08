@@ -141,6 +141,11 @@ final class HtaccessBlock
                 $back = self::put($path, $marker, $previous);
                 $r['rolled_back'] = $back['ok'];
                 $r['rollback_reason'] = $back['reason'];
+                if (!$back['ok']) {
+                    // The site failed and the block could not be put back: never report "removed".
+                    $r['ok'] = false;
+                    $r['reason'] = 'rollback_failed';
+                }
             }
 
             return $r;
