@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- WP Optimizer: with "Disable search", "Disable author archives" or "Disable attachment pages" on, the redirect now goes straight to the home page with its trailing slash (`/de/` on a Polylang site) instead of to `/de`, which WordPress then redirected a second time.
+
 ## [0.44.2] - 2026-12-07
 
 ### Changed
