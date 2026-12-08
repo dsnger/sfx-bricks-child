@@ -60,7 +60,7 @@ Library APIs: WordPress core functions (`get_home_path`, `wp_remote_get`, `wp_sc
 Context7 `/websites/developer_wordpress_reference_functions` for the spec's Sources note (WordPress
 6.9); Apache 2.4 `mod_headers`/`FilesMatch` via Context7 `/websites/httpd_apache_2_4`; nginx 1.28
 `add_header` via Context7 `/websites/nginx_en`. PHP built-ins (`flock`, `ftruncate`) from php.net.
-Impact: Security Header module, General Theme Options (removal path), DataPurge, Site Check
+Impact: Security Header module, General Theme Options (removal path, purge notice in `AdminPage.php`), DataPurge, Site Check
 (`Observations::challenge()` delegates; `Fetch::loopback()` gains an optional argument;
 `HeaderChecks` gains a delivery part). Not touched: Bricks, `site-check.js`, ImportExport (switch
 and state not exported, D12), `ThemeSettingsOverview`.
@@ -107,7 +107,8 @@ Produces:
   and check.
 - `HtaccessBlock::fresh_option(string $name): mixed` — the stored value read straight from
   `$wpdb->options` (`SELECT option_value … WHERE option_name = %s`, then `maybe_unserialize`),
-  `null` when the row is absent. Why: `get_option()` in WordPress 6.9 answers from `alloptions` /
+  `null` when the row is absent; throws `\RuntimeException` when the query fails (`$wpdb->last_error`
+  non-empty after the read), so a failed read is never taken as "absent". Why: `get_option()` in WordPress 6.9 answers from `alloptions` /
   `notoptions` before the per-option cache (`wp-includes/option.php`, tag 6.9), so deleting one
   cache entry is not a fresh read. Used for every intent read inside the lock.
 - `HtaccessBlock::read(string $path, string $marker): array` → `exists`, `bytes`, `markers`
@@ -139,7 +140,7 @@ written back; `is_multisite()` → `multisite`, nothing touched.
   `locked()` from a second process (`proc_open` of a tiny PHP script holding the lock) → `busy`;
   a nested `locked()` in the same process runs and the lock stays held until the outer call ends;
   `fresh_option()` (stubbed `$wpdb`) returns the row's value while a stubbed `get_option()` would
-  answer an older cached one, and `null` for a deleted row;
+  answer an older cached one, `null` for a deleted row, and throws when the stubbed query fails;
   `remove_checked` with a stubbed `wp_remote_get`: 200/200 before, 500 after → block back,
   `rolled_back`; non-200 before → removed, `checked` false.
 - [ ] Implement; `./quality.sh` green; commit.
@@ -166,29 +167,38 @@ Produces:
   unusable (error or challenge: no answer, as `OutsideChecks::loopback_comparison()` treats it),
   `false` when it was refused (3xx, or 4xx other than 401/429 — the rule of
   `Evidence::comparison_refused()`, restated because root services do not call modules), `true`
-  otherwise (the site answers anything: a page answer proves nothing).
+  only for a 2xx served page (the site answers anything: a page answer proves nothing), `null`
+  for 401, 429, 5xx and anything else (inconclusive; the reason names the status).
 - `HeaderDelivery::expected_from(array $reference): ?array` — for Site Check: `null` when the
-  reference is not usable as a page or any `KNOWN` value in it is cut; else name → value of the
-  `KNOWN` headers it carries.
+  reference is not usable as a page; else name → value of the `KNOWN` headers it carries, with a
+  cut value kept and listed in the reference's `cut`, so `classify()` marks only that header
+  `not_checked: cut`.
 - `HeaderDelivery::classify(array $expected, array $reference, array $page, array $file, array $comparison): array`
   → `cache` (`observed|not_observed|unknown`) and per `KNOWN` name and per resource (`page`,
   `file`) one of `ok|missing|differs|still_sent|conflict|not_checked`, with `reason` for
   `not_checked`. Order: comparison `null` or `true` → every page row `not_checked` (`no_comparison`
   / `soft_404`); a resource not usable → its rows `not_checked` with that reason; a value cut on
-  either side → `not_checked: cut`; then the spec table. `cache`: `observed` when the page answer
-  shows a cache sign (`Last-Modified`, `Age`, `X-Cache*`, `CF-Cache-Status`, or a body differing
-  from the reference's only in a cache plugin's closing comment such as WP Fastest Cache's), else
-  `not_observed` when its `KNOWN` headers equal the reference's — then page rows that would be
-  green are reported `not_checked: cache_not_observed` (spec: "not green").
+  either side → `not_checked: cut`; then the spec table. `cache`: `observed` only on positive
+  evidence of a cache hit in the measured page answer — `CF-Cache-Status: HIT`, an `X-Cache`
+  value starting with `HIT`, an `Age` greater than 0, or a known page-cache plugin's closing
+  comment in the body (WP Fastest Cache's `<!-- WP Fastest Cache file was created`); `MISS`,
+  `BYPASS`, `DYNAMIC`, `EXPIRED` and `Last-Modified` are not evidence (`Last-Modified` and a
+  differing body only feed the cause text, spec "Requests"). Without positive evidence:
+  `not_observed`, and page rows that would be green are reported `not_checked: cache_not_observed`
+  (spec: "not green"); red rows stay red, because a header missing on the plain answer is missing
+  for visitors whatever served it.
 - [ ] Tests: the spec's delivery table row by row; a disabled CSP present → `still_sent`; two
   identical values → `conflict`; a maintenance page answering 200 to the comparison →
-  `not_checked: soft_404` for page rows; a challenged 403 comparison → `not_checked: no_comparison`;
+  `not_checked: soft_404` for page rows; a challenged 403 comparison, or a comparison answering 401, 429 or 500 → `not_checked:
+  no_comparison` with the status;
   `style.css` answered 200 with an empty body or `text/html` → `not_checked` for file rows (todos
   row pass 5 #1); WAF challenge (body or header only) → `not_checked: challenge`; redirect →
   `not_checked`; reference timed out or challenged → `expected_from()` null; two CSP values of
-  9 KB with equal first 8 KB → `not_checked: cut`, never `ok`; plain page identical to the
-  reference with no cache sign → `cache: not_observed`, no green page row; WP Fastest Cache
-  comment present → `observed`.
+  9 KB with equal first 8 KB → `not_checked: cut`, never `ok`; a 9 KB reference CSP with a
+  complete reference X-Frame-Options missing on the static file → CSP `not_checked: cut`,
+  X-Frame-Options `missing`; plain page identical to the
+  reference with `CF-Cache-Status` `DYNAMIC`, `BYPASS` or `MISS` → `cache: not_observed`, no green
+  page row; `CF-Cache-Status: HIT` and the WP Fastest Cache comment → `observed`.
 - [ ] Implement; `./quality.sh` green; commit.
 
 ### Task 4: Header set and serialisation (AC-2, AC-7, AC-8, AC-10, AC-11)
@@ -240,6 +250,9 @@ Produces:
   baseline uses the same usable and catch-all rules (a catch-all site refuses the write).
   `check()` and `reconcile()` both run inside `locked()`; the Check now action wraps them in one
   outer `locked()` (re-entrant).
+- Before publishing, `reconcile()` stores the state `write_started` (time, block hash); the
+  after-check's result replaces it. A state still `write_started` when read later (no lock held)
+  is shown as "not checked — run Check now" with the manual undo text (D10).
 - `ServerSync::state(): array`, `ServerSync::outdated(): ?string` (reason or null),
   `ServerSync::MARKER`, `ServerSync::STATE`.
 - [ ] Tests: wrong, crafted (`<script>`, array) or expired `sfx-hc` → no header; baseline without
@@ -249,9 +262,11 @@ Produces:
   written, classified `missing`, no rollback; none arrived → text adds the mod_headers/LiteSpeed
   line; canonical URL `/`→`/de`→`/de/` followed, three hops or another host → refused; intent
   flipped off between start and lock → removal, not write; same failure twice → stored once;
-  maintenance page answering 200 everywhere → baseline refused (`soft_404`), nothing written;
+  a test stopping the run after the write (stubbed after-check throws) → state stays
+  `write_started`; maintenance page answering 200 everywhere → baseline refused (`soft_404`), nothing written;
   intent changed by another request whose `alloptions` was already loaded (stubbed `$wpdb` row
-  differs from the cached `get_option()` value) → the row wins; a canonical-URL hop to
+  differs from the cached `get_option()` value) → the row wins; a failed intent read →
+  nothing written or removed, state records "intent unreadable", retry kept; a canonical-URL hop to
   `https` from `http`, or to another port → refused;
   `outdated()` non-null for: switch on and block missing, switch off and block present.
 - [ ] Implement; `./quality.sh` green; commit. **Handover boundary (Unit 1).**
@@ -273,14 +288,15 @@ the switch only, not the state.
 - [ ] Tests: notice hidden for a `manage_options` user excluded by `SFX_THEME_ADMINS`; check action
   refuses without nonce, without capability, without theme access; an authorised Check now on a
   drifted block rewrites it and checks it within one lock hold (not `busy`), while a second
-  process holding the lock gets `busy`; no reconcile in a frontend
+  process holding the lock gets `busy`; a `write_started` state renders "not checked — run Check
+  now" with the manual undo text; no reconcile in a frontend
   request; throttle honoured; panel output escaped (a value with `<script>` in the state shows
   escaped); disabled switch with reason on nginx.
 - [ ] Implement; `./quality.sh` green; commit.
 
 ### Task 7: Removal from General Theme Options and purge (AC-12)
 
-Files: modify `inc/GeneralThemeOptions/Controller.php`, `inc/DataPurge.php`; tests
+Files: modify `inc/GeneralThemeOptions/{Controller,AdminPage}.php`, `inc/DataPurge.php`; tests
 `tests/general-theme-options-htaccess-cleanup-test.php`, extend `tests/data-purge-test.php`.
 Outcome: while `enable_security_header` is off, in admin requests (not multisite) and while a block
 with marker `SFX Security Headers` is in the file: `HtaccessBlock::remove_checked()`; daily
@@ -298,7 +314,8 @@ Controller (always loaded) shows the removal notice with the reason and the line
 users with `manage_options` and `can_access_theme_settings()` — the Security Header Controller does
 not load then. Uses the marker string and option names, not SecurityHeader classes (no new edge).
 - [ ] Tests: disabled with block → removed on the admin request; cron-only request with module
-  disabled → removed; re-enabled before cron → nothing removed, event unscheduled; purge with a
+  disabled → removed; re-enabled before cron → nothing removed, event unscheduled; failed intent
+  read in the cleanup callback → nothing removed, event kept; purge with a
   held lock → `htaccess_busy` reported in the redirect and the notice text, state and cron kept;
   removal failing on a read-only file during disable → General Theme Options notice with reason and
   lines, only for permitted users; purge with read-only file → `htaccess_failed` notice, not the
