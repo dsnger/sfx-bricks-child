@@ -659,6 +659,20 @@ namespace {
     }, false);
     assert_same(1, count($GLOBALS['stub']['requests']), 'a dangling link at the indicator path (disk state unknown) is never fetched');
     @unlink((string) $link);
+    // Gate B gbhtx5r2wq pass 1: a .php that appears during a failed TLS attempt is not fetched by the retry.
+    reset_state();
+    $made = null;
+    probe(static function (string $u) use (&$made, $uploads) {
+        if (substr($u, -4) === '.php' && $made === null) {
+            $made = $uploads . '/' . basename($u);
+            file_put_contents($made, '<?php echo 1;');
+            return new WP_Error('http_request_failed', 'cURL error 60: SSL certificate problem: self-signed certificate');
+        }
+        return [404, 'Not found'];
+    }, false);
+    $php_requests = array_values(array_filter($GLOBALS['stub']['requests'], static fn($u) => substr((string) $u, -4) === '.php'));
+    assert_true($made !== null && count($php_requests) === 1, 'the TLS retry asks the guard again: a file created meanwhile is never requested');
+    @unlink((string) $made);
     reset_state();
     probe(null, false);
     assert_true(!Fetch::allowed_url($GLOBALS['stub']['requests'][1]), 'outside its fetch window the indicator URL is refused (rule 6)');

@@ -195,12 +195,25 @@ final class Template
                 continue;
             }
             $r = realpath($dir);
-            // Directory boundary, not string prefix: /x/www-uploads does not contain /x/www.
-            if ($r === false || strpos(rtrim($r, '/') . '/', rtrim($u, '/') . '/') === 0) {
+            if ($r === false || self::contains($u, $r)) {
                 return __('The uploads folder holds the site\'s own PHP files here, so this rule would take the whole site down; none is given — ask the host.', 'sfxtheme');
             }
         }
         return '';
+    }
+
+    /**
+     * True when $outer is $inner or one of its ancestors. Directory boundary,
+     * not string prefix (/x/www-uploads does not contain /x/www); Windows
+     * separators and drive-letter case normalised.
+     */
+    public static function contains(string $outer, string $inner): bool
+    {
+        $norm = static function (string $p): string {
+            $p = rtrim(str_replace('\\', '/', $p), '/') . '/';
+            return preg_match('#^[A-Za-z]:/#', $p) === 1 ? strtolower($p[0]) . substr($p, 1) : $p;
+        };
+        return strpos($norm($inner), $norm($outer)) === 0;
     }
 
     /**

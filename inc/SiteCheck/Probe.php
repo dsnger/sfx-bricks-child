@@ -36,10 +36,18 @@ final class Probe
     /** The one PHP URL Fetch may request, set only while run() fetches it. */
     private static ?string $fetching = null;
 
-    /** Rule 6: true only for the exact URL of the probe run() is fetching right now. */
+    /** The indicator's disk path while it is fetched: its URL is allowed only while this stays absent. */
+    private static ?string $fetching_absent = null;
+
+    /**
+     * Rule 6: true only for the exact URL run() is fetching right now — and,
+     * for the indicator, only while its path is still proven absent on disk
+     * (asked again before every attempt, Fetch's TLS retry included).
+     */
     public static function fetching(string $url): bool
     {
-        return self::$fetching !== null && hash_equals(self::$fetching, $url);
+        return self::$fetching !== null && hash_equals(self::$fetching, $url)
+            && (self::$fetching_absent === null || FileChecks::disk_state(self::$fetching_absent) === 'absent');
     }
 
     /**
@@ -154,14 +162,17 @@ final class Probe
 
         Fetch::start_budget();
         $comparison = self::indicator_facts(Fetch::loopback('GET', $url . '.txt'));
-        if (FileChecks::disk_state($loc['uploads']['dir'] . $name . '.php') !== 'absent') {
+        $path = $loc['uploads']['dir'] . $name . '.php';
+        if (FileChecks::disk_state($path) !== 'absent') {
             return self::observation('consent');
         }
         self::$fetching = $url . '.php';
+        self::$fetching_absent = $path;
         try {
             $response = Fetch::loopback('GET', $url . '.php');
         } finally {
             self::$fetching = null;
+            self::$fetching_absent = null;
         }
 
         return self::observation('consent', ['indicator' => self::indicator_facts($response), 'indicator_comparison' => $comparison]);

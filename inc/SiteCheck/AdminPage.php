@@ -485,8 +485,10 @@ final class AdminPage
         if (!$state['offered']) {
             echo '<p class="sfx-sc-folded">' . esc_html($state['reason']) . '</p>';
         }
-        $code = '<pre id="' . esc_attr($id) . '" class="sfx-sc-template">' . esc_html($block['text']) . '</pre>'
-            . '<p><button type="button" class="button sfx-sc-copy" data-target="' . esc_attr($id) . '">' . esc_html__('Copy', 'sfxtheme') . '</button></p>';
+        $code = static function () use ($id, $block): void {
+            echo '<pre id="' . esc_attr($id) . '" class="sfx-sc-template">' . esc_html($block['text']) . '</pre>';
+            echo '<p><button type="button" class="button sfx-sc-copy" data-target="' . esc_attr($id) . '">' . esc_html__('Copy', 'sfxtheme') . '</button></p>';
+        };
         if ($group === 'uploads') {
             $summary = $block['file'] === null
                 ? __('Only into the .htaccess of the uploads folder. In the root .htaccess this block takes the whole site down. Open to show it.', 'sfxtheme')
@@ -495,11 +497,15 @@ final class AdminPage
                     __('Only into %s. In the root .htaccess this block takes the whole site down. Open to show it.', 'sfxtheme'),
                     (string) $block['file']
                 );
-            echo '<details class="sfx-sc-tpl-more sfx-sc-tpl-danger"><summary>' . esc_html($summary) . '</summary>' . $code . '</details>';
+            echo '<details class="sfx-sc-tpl-more sfx-sc-tpl-danger"><summary>' . esc_html($summary) . '</summary>';
+            $code();
+            echo '</details>';
         } elseif ($state['offered']) {
-            echo $code;
+            $code();
         } else {
-            echo '<details class="sfx-sc-tpl-more"><summary>' . esc_html__('Show the block anyway', 'sfxtheme') . '</summary>' . $code . '</details>';
+            echo '<details class="sfx-sc-tpl-more"><summary>' . esc_html__('Show the block anyway', 'sfxtheme') . '</summary>';
+            $code();
+            echo '</details>';
         }
     }
 

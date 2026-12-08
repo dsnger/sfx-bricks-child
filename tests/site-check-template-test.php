@@ -307,6 +307,14 @@ assert_same('', $withheld($loc)['withheld'], 'directory boundary, not string pre
 $loc['uploads']['dir'] = $T . '/x/www/wp-content/uploads/';
 assert_same('', $withheld($loc)['withheld'], 'ordinary wp-content/uploads → given');
 
+// Gate B gbhtx5r2wq pass 1: Windows realpath() results (backslashes, drive letters) compare by directory.
+assert_true(Template::contains('C:\\sites', 'C:\\sites\\wordpress'), 'Windows: parent contains child');
+assert_true(Template::contains('c:\\sites\\', 'C:\\sites\\wordpress'), 'Windows: drive-letter case and trailing separator');
+assert_true(Template::contains('C:\\sites\\wordpress', 'C:\\sites\\wordpress'), 'Windows: equal');
+assert_true(!Template::contains('C:\\sites\\www-uploads', 'C:\\sites\\www'), 'Windows: sibling with a shared prefix');
+assert_true(!Template::contains('C:\\sites\\wordpress\\wp-content\\uploads', 'C:\\sites\\wordpress'), 'Windows: uploads below the root is fine');
+assert_true(!Template::contains('/x/www-uploads', '/x/www') && Template::contains('/x', '/x/www'), 'POSIX: boundary and ancestor');
+
 // Offered only on Rot/Gelb (owner: "nur Blöcke für Prüfungen, die rot/gelb sind").
 $run = static fn(array $statuses): array => ['run' => 'r', 'date' => 1, 'user' => 1, 'profile' => 'live', 'results' => array_map(static fn(string $st): array => ['status' => $st], $statuses)];
 $state = static fn(string $id, ?array $last): array => Template::state($blocks[$id], $last);
