@@ -220,12 +220,13 @@ outside the theme's block identical.
    folder is when it does not exist; markers valid; values valid. Otherwise nothing is written and
    the state gives the reason and the Apache snippet to add by hand (D9).
 3. Baseline, proving the origin answers: the theme stores a random 16-character token with a
-   10-minute expiry in `sfx_security_header_server_state` (the only place the token lives) and
+   10-minute expiry in `sfx_security_header_server_state` (the only place tokens live; each operation
+   adds its own token to a list of at most 5 unexpired ones and never replaces another's) and
    requests the canonical frontend URL (below) with `?sfx-hc=<token>`
    and the child theme's `style.css?sfx-hc=<token>` via `wp_remote_get` (no cookies, `redirection`
    0, `timeout` 10, `sslverify` as WordPress' own loopback: `apply_filters('https_local_ssl_verify',
-   false)`). On a request whose `sfx-hc` equals the stored, unexpired token, the module's
-   PHP sends the response header `X-SFX-Origin-Check: <token>`; nothing is sent for any other value, so the
+   false)`). On a request whose `sfx-hc` equals one of the stored, unexpired tokens, the
+   module's PHP sends the response header `X-SFX-Origin-Check: <token>`; nothing is sent for any other value, so the
    parameter reflects nothing an outsider chooses. Required: the page answers 200 **with** that
    header (it came from this origin's PHP, not from a CDN or proxy cache), and the file answers
    200. Otherwise nothing is written: "cannot check the site safely", with what was seen, plus the
@@ -242,8 +243,8 @@ outside the theme's block identical.
    missing, or LiteSpeed)"; partial or differing results are shown as such, never as an inert
    block.
 
-**Remove** (orchestrator decision 2026-12-08, msg_a2f8ca9b85d6): removal always takes place when
-the markers are valid and the file is writable — no value check, no precondition on the site
+**Remove** (orchestrator decision 2026-12-08, msg_a2f8ca9b85d6): within the write scope (not
+multisite, D11), removal always takes place when the markers are valid and the file is writable — no value check, no precondition on the site
 answering. Removal's check needs no origin token (the token responder belongs to the module and is
 not loaded once the module is disabled, nor after a theme switch): before removing, the canonical
 URL and `style.css` are requested with a random query string and their statuses recorded; then the
@@ -299,8 +300,10 @@ says "not checked" with the reason.
     module does not load), and again on every admin request while a block of ours is left in the
     file. Because the disabled module's cron does not run, `GeneralThemeOptions\Controller` (always
     loaded) schedules its own daily event `sfx_general_options_htaccess_cleanup` while the module is
-    disabled and a block remains, and registers its callback, which removes the block by marker name;
-    the event is cleared once no block remains. These two are the retry paths while the module is
+    disabled and a block remains, and registers its callback. Inside the lock of D7 the callback
+    re-reads intent (module enabled and switch on, cache-bypassing read): intent on → it removes
+    nothing and unschedules itself; otherwise it removes the block by marker name. The event is
+    cleared once no block remains. These two are the retry paths while the module is
     off. Whether a block is left is read
     from the file, not from an option, so deleting the module's options cannot hide it: a user with
     the module's permission (`manage_options` and `can_access_theme_settings()`) then sees a notice with the reason and the lines to delete.
@@ -362,6 +365,12 @@ the cache and, after that has completed, once more to measure. On the module pag
 is the token-proven request of "Writing safely" step 3. A `Last-Modified` header or a body unequal to
 the PHP answer's only feeds the cause text, never the verdict.
 
+**Usable evidence** (module page, after-write classification and Site Check alike): a response
+counts only when it answered 2xx without redirect, with a non-empty body for the page, and is not a
+challenge (`Observations::challenge()`, as Site Check already uses). Otherwise that row is "not
+checked" with what was seen (status, challenge, empty), never "missing" or green. The removal's
+status-only check (D22) is separate and unchanged.
+
 Cause text for a red cached-page result (Daniel's decision A asks for cause and remedy):
 
 - the theme's block is effective on the static file, but the cached page still lacks the headers →
@@ -379,8 +388,8 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
   reason), the last check (time, canonical URL, per header its result on the cached page and on the
   static file), the page cache found, the other-lines warning, and a "Check now" button
   (`admin-post.php` action: `manage_options`, `AccessControl::can_access_theme_settings()` and nonce check,
-  then redirect back) that runs
-  reconcile and the check.
+  then redirect back) that runs reconcile and the check inside the one lock of D7 ("busy" when
+  it is held).
 - **Site Check `security_headers`**: the browser part stays as it is (policy grading of the home
   page as the browser receives it; `site-check.js` unchanged). A new server-side part, like the
   Loopback request `usernames_public` already makes, resolves the canonical frontend URL with the
@@ -435,7 +444,7 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
 - D3 Document headers on static assets are harmless; no per-type scoping.
 - D4 Switch default off, separate option (Daniel).
 - D5 Only the theme's own block changes; everything else byte-identical (Daniel, AC-14).
-- D6 Own splice with atomic publication (temp file + identity re-check + `rename`) instead of
+- D6 Own splice, written in place under `flock` with an identity re-check (D21), instead of
   `insert_with_markers()`; new blocks at the top of the file.
 - D7 Theme writes serialised by `flock` on `inc/HtaccessBlock.php` (the one lock every caller —
   reconcile, removal, purge, cleanup — takes); no option lock.
@@ -443,7 +452,9 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
   (orchestrator, msg_a2f8ca9b85d6, point 1).
 - D9 Every refused or failed write shows the Apache snippet as the manual path.
 - D10 No crash-recovery promise; unchecked state shown with manual undo text.
-- D11 No writes on multisite.
+- D11 No writes on multisite — neither create/update nor removal, from any caller (reconcile,
+  module disable, purge, cleanup cron, theme switch). On multisite a block of ours that is found
+  stays; the page and the outdated notice show the lines to delete by hand.
 - D12 Switch and state are not exported.
 - D13 Retry every 5 minutes in admin and daily by cron; failures stored once, not logged repeatedly;
   outdated notice for `manage_options` users with reason and link (orchestrator, msg_a2f8ca9b85d6,
