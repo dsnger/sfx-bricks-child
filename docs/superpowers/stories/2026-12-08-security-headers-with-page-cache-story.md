@@ -66,7 +66,7 @@
 - **Scope boundary:** in: pausing after a rollback, the Try again action, the Site Check's single delivery finding; out: any change to when the theme writes otherwise.
 - **Open questions:** none.
 - **Dependent artifacts:** docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md → updated in this change; docs/superpowers/plans/2026-12-08-security-headers-with-page-cache.md → open — permitted by CLAUDE.md §4 "Local choices" (the plan's tasks are done; the change is built and reviewed in this unit's Gate B).
-- **Reviews already run:** spec Gate A cycle shpc7k2m (closed) and plan Gate A cycle plhc4m7q (closed) reviewed the earlier retry rule → the amended spec gets its own Gate A cycle amhc5p8r, since `.claude/review-gates.md` runs Gate A on a spec at risk `high` (orchestrator, msg_86225c9f84e3: run it if the rules ask for it); the code is reviewed by the unit's Gate B cycle.
+- **Reviews already run:** spec Gate A cycle shpc7k2m (closed) and plan Gate A cycle plhc4m7q (closed) reviewed the earlier retry rule → the amended spec gets its own Gate A cycle amhc5p8r, since `.claude/review-gates.md` runs Gate A on a spec at risk `high` (orchestrator, msg_86225c9f84e3: run it if the rules ask for it); one extra pass at the cap authorised (orchestrator, msg_a537bdc8f78f); at the cap again, closed with the pass-3 repairs left to the unit's Gate B cycle, which reviews the code including its risk pass (orchestrator, msg_2fe7e95b25f8).
 
 ## 1. Problem statement
 
