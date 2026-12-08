@@ -61,6 +61,12 @@ references an entry here must still be able to find it.
       `PICKER_LIMIT` 200); only more than 200 untitled posts of one type would hide some.
 
 ## Next
+- [ ] **Site-check uploads guard: case aliases of the web root** (Gate B cycle gbhtx5r2wq risk pass 3,
+      MAJOR, accepted at the cap) — `Template::uploads_withheld()` compares `realpath()` results by
+      string; on a case-insensitive filesystem an uploads dir spelled `/SRV/www` for the web root
+      `/srv/www` is not recognised, so the Apache uploads block is offered for the root folder. Compare
+      file identity (`stat` dev+ino of the web/WordPress dir and its ancestors) instead, with a real
+      case-alias fixture.
 - [ ] **Site-check spec: name `Limit` for Order/Deny** (Gate A cycle htac7q2m pass 2, MINOR 1) — the
       `.htaccess` template section groups `Require` and `Order` under `AuthConfig`; `Order`/`Deny`
       need `AllowOverride Limit`. Spec wording only; the page does not name the class.
