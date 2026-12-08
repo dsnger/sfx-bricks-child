@@ -12,6 +12,7 @@ class Controller
     public const CRON = 'sfx_security_header_reconcile_daily';
     public const THROTTLE = 'sfx_security_header_reconcile_throttle';
     public const CHECK_ACTION = 'sfx_security_header_check';
+    public const RETRY_ACTION = 'sfx_security_header_retry';
 
     private static bool $shutdown_queued = false;
 
@@ -45,6 +46,7 @@ class Controller
         add_action('switch_theme', [self::class, 'remove_on_theme_switch']);
         add_action('admin_notices', [self::class, 'outdated_notice']);
         add_action('admin_post_' . self::CHECK_ACTION, [self::class, 'handle_check']);
+        add_action('admin_post_' . self::RETRY_ACTION, [self::class, 'handle_retry']);
     }
 
     /** A module option changed: reconcile once, at the end of this request. */
@@ -111,6 +113,17 @@ class Controller
         if ($why === null) {
             return;
         }
+        if ($why === 'paused') {
+            echo '<div class="notice notice-error"><p>' . esc_html(sprintf(
+                /* translators: %s: why the server block could not be updated */
+                __('Server headers outdated: pages from the page cache and files still send the previous security headers — %s', 'sfxtheme'),
+                StatusPanel::reason($why)
+            )) . '</p>';
+            StatusPanel::retry_button();
+            echo '</div>';
+
+            return;
+        }
         printf(
             '<div class="notice notice-warning"><p>%s <a href="%s">%s</a></p></div>',
             esc_html(sprintf(
@@ -126,11 +139,22 @@ class Controller
     /** Check now: reconcile and measure under one lock hold, then back to the page. */
     public static function handle_check(): void
     {
+        self::admin_action(self::CHECK_ACTION, static fn () => ServerSync::reconcile_and_check());
+    }
+
+    /** Try again after a rollback (AC-15): the one automatic-free attempt besides a settings change. */
+    public static function handle_retry(): void
+    {
+        self::admin_action(self::RETRY_ACTION, static fn () => ServerSync::reconcile('retry'));
+    }
+
+    private static function admin_action(string $action, callable $run): void
+    {
         if (!current_user_can('manage_options') || !\SFX\AccessControl::can_access_theme_settings()) {
             wp_die(esc_html__('You are not allowed to do this.', 'sfxtheme'), '', ['response' => 403]);
         }
-        check_admin_referer(self::CHECK_ACTION);
-        ServerSync::reconcile_and_check();
+        check_admin_referer($action);
+        $run();
         self::sync_cron();
         wp_safe_redirect(admin_url('admin.php?page=' . AdminPage::$menu_slug));
         exit;

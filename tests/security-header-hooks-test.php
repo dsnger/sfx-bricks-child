@@ -150,6 +150,26 @@ ob_start();
 Controller::outdated_notice();
 check(ob_get_clean() === '', 'manage_options user excluded by SFX_THEME_ADMINS sees no notice');
 
+// Paused after a rollback: red notice with Try again; the action checks capability, access and nonce.
+reset_state($foreign);
+admin_user();
+enable();
+$GLOBALS['site'] = site(['broken' => true]);
+ServerSync::reconcile('admin');
+ob_start();
+Controller::outdated_notice();
+$out = ob_get_clean();
+check(strpos($out, 'notice-error') !== false && strpos($out, Controller::RETRY_ACTION) !== false && strpos($out, 'Try again') !== false, 'paused → red notice with Try again: ' . $out);
+$GLOBALS['site'] = site();
+$GLOBALS['user']['caps'] = [];
+check(stops([Controller::class, 'handle_retry']) === 'die', 'Try again without manage_options → refused');
+admin_user();
+$GLOBALS['nonce_ok'] = false;
+check(stops([Controller::class, 'handle_retry']) === 'nonce', 'Try again without nonce → refused');
+check(!has_block(), 'refused Try again wrote nothing');
+admin_user();
+check(stops([Controller::class, 'handle_retry']) === 'redirect' && has_block(), 'authorised Try again writes and redirects back');
+
 // ---------------------------------------------------------------- theme switch
 reset_state($foreign);
 admin_user();

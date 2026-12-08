@@ -11523,3 +11523,9 @@ msgstr "In %1$s, Zeilen %2$s: Lösche die Zeilen „# BEGIN SFX Security Headers
 
 msgid "Security Header is disabled, but its lines in the .htaccess could not be removed: %s. Delete these lines by hand:"
 msgstr "Security Header ist deaktiviert, aber seine Zeilen in der .htaccess ließen sich nicht entfernen: %s. Lösche diese Zeilen von Hand:"
+
+msgid "paused — the server does not accept the lines: after the last change the site stopped answering, so it was undone. The theme tries again only when you press Try again or change a setting"
+msgstr "angehalten – der Server verträgt die Zeilen nicht: Nach der letzten Änderung hat die Website nicht mehr geantwortet, deshalb wurde sie rückgängig gemacht. Das Theme versucht es erst wieder, wenn du „Erneut versuchen“ drückst oder eine Einstellung änderst"
+
+msgid "Try again"
+msgstr "Erneut versuchen"

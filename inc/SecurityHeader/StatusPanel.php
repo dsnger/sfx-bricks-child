@@ -48,6 +48,7 @@ final class StatusPanel
             'site_failed'        => __('the site stopped answering after the change, so it was undone', 'sfxtheme'),
             'rollback_failed'    => __('the site stopped answering after the change and undoing it failed', 'sfxtheme'),
             'not_checked'        => __('not checked — run Check now', 'sfxtheme'),
+            'paused'             => __('paused — the server does not accept the lines: after the last change the site stopped answering, so it was undone. The theme tries again only when you press Try again or change a setting', 'sfxtheme'),
             'pending_removal'    => __('the theme\'s lines are still in the .htaccess although they are switched off', 'sfxtheme'),
             'missing'            => __('the theme\'s lines are not in the .htaccess yet', 'sfxtheme'),
             'origin'             => __('the answers did not come from this site\'s PHP (a CDN or proxy answered)', 'sfxtheme'),
@@ -103,12 +104,27 @@ final class StatusPanel
                 <?php submit_button(__('Check now', 'sfxtheme'), 'secondary', 'submit', false); ?>
             </form>
             <?php
+            if (ServerSync::paused()) {
+                self::retry_button();
+            }
             $failed = in_array($last['result'] ?? '', ['refused', 'failed', 'rolled_back'], true) && $unavailable === '';
             if ($unavailable !== '' || $failed) {
                 self::render_snippet($server, $unavailable !== '');
             }
             ?>
         </div>
+        <?php
+    }
+
+    /** Try again after a rollback (AC-15): admin-post action, checked like Check now. */
+    public static function retry_button(): void
+    {
+        ?>
+        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+            <input type="hidden" name="action" value="<?php echo esc_attr(Controller::RETRY_ACTION); ?>">
+            <?php wp_nonce_field(Controller::RETRY_ACTION); ?>
+            <?php submit_button(__('Try again', 'sfxtheme'), 'secondary', 'submit', false); ?>
+        </form>
         <?php
     }
 

@@ -129,9 +129,11 @@ and left no state, the next admin request wrote the block.
 
 - Disabling the module deletes its settings (existing behaviour on `main`, `GeneralThemeOptions`
   → `Settings::delete_all_options()`); the switch is deleted with them.
-- After a rollback the switch stays on, so the write is retried at the next reconcile (admin every
-  5 minutes, daily cron), as the spec's retry rule says; on a server where the block itself breaks
-  the site, each retry gives visitors 500 for the length of one probe (about a second here).
+- After a rollback the switch stayed on, so the write was retried at the next reconcile (admin every
+  5 minutes, daily cron), as the spec's retry rule said; on a server where the block itself breaks
+  the site, each retry gave visitors 500 for the length of one probe (about a second here).
+  **Changed afterwards** (orchestrator, msg_9ad801415f33; story fourth change record, AC-15): after
+  such a rollback the sync is paused until Try again or a settings change; see "Second run" below.
 - On nginx the disabled checkbox is not submitted, so saving the form there stores the switch as off.
 
 ## Not covered here

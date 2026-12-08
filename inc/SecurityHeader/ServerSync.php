@@ -106,6 +106,12 @@ final class ServerSync
         return self::state();
     }
 
+    /** The last run took the block back because the site failed: no automatic attempt until Try again or a settings change (AC-15). */
+    public static function paused(): bool
+    {
+        return ((self::state()['last'] ?? [])['result'] ?? '') === 'rolled_back';
+    }
+
     /** Why the server headers are outdated, or null when they match the intent. */
     public static function outdated(): ?string
     {
@@ -113,6 +119,9 @@ final class ServerSync
         $last = (array) ($state['last'] ?? []);
         if (($last['result'] ?? '') === 'write_started') {
             return 'not_checked';
+        }
+        if (self::paused()) {
+            return 'paused';
         }
         $block = HtaccessBlock::read(self::path(), self::MARKER);
         if ($block['markers'] === 'damaged') {
@@ -136,6 +145,9 @@ final class ServerSync
 
     private static function reconcile_locked(string $trigger): array
     {
+        if (in_array($trigger, ['admin', 'cron', 'check_now'], true) && self::paused()) {
+            return self::state();
+        }
         try {
             $intent = self::intent();
         } catch (\RuntimeException $e) {
@@ -151,7 +163,8 @@ final class ServerSync
         }
         if (!$intent) {
             if ($read['block'] === null) {
-                return self::state();
+                // Nothing wanted and nothing there: a pause has nothing left to hold back.
+                return self::paused() ? self::record(['result' => 'current', 'reason' => '', 'trigger' => $trigger]) : self::state();
             }
 
             return self::remove_locked($path, $trigger);

@@ -101,6 +101,37 @@ $state = ServerSync::reconcile('test');
 check($state['last']['result'] === 'rolled_back' && $state['last']['reason'] === 'site_failed', 'broken site → rolled back');
 check(file_get_contents($htaccess) === $foreign . "# cache plugin line\n", 'rollback removes only the block, the foreign line survives');
 
+// Paused after a rollback (AC-15): automatic triggers make no attempt, Try again and a settings change do.
+$GLOBALS['site'] = site();
+$paused_bytes = file_get_contents($htaccess);
+foreach (['admin', 'cron', 'check_now'] as $trigger) {
+    $state = ServerSync::reconcile($trigger);
+    check($state['last']['result'] === 'rolled_back' && file_get_contents($htaccess) === $paused_bytes, "paused: {$trigger} makes no attempt");
+}
+check(ServerSync::outdated() === 'paused', 'paused shows as outdated with its own reason');
+check(ServerSync::reconcile('retry')['last']['result'] === 'written', 'Try again writes');
+reset_state($foreign);
+enable();
+$GLOBALS['site'] = site(['broken' => true]);
+ServerSync::reconcile('admin');
+$GLOBALS['site'] = site();
+check(ServerSync::reconcile('settings')['last']['result'] === 'written', 'a settings change tries again after a rollback');
+reset_state($foreign);
+enable();
+$GLOBALS['site'] = site(['broken' => true]);
+ServerSync::reconcile('admin');
+enable(true, false);
+ServerSync::reconcile('settings');
+check(!ServerSync::paused() && ServerSync::outdated() === null, 'paused, then switched off with no block left → no longer paused');
+// A failure without an outage keeps the automatic retry.
+reset_state($foreign);
+enable();
+$GLOBALS['site'] = site();
+chmod($htaccess, 0444);
+check(ServerSync::reconcile('admin')['last']['reason'] === 'not_writable', 'read-only → refused');
+chmod($htaccess, 0644);
+check(ServerSync::reconcile('admin')['last']['result'] === 'written', 'read-only fixed → the next admin reconcile writes');
+
 // Update that breaks: the previous block comes back byte for byte.
 reset_state($foreign);
 enable();

@@ -11,9 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Security Header: a new switch, off by default, "Also deliver headers through the .htaccess (pages from a page cache and files)". On Apache the theme then adds its own marked block at the top of the root `.htaccess` that sets the headers on files only (pages a page cache serves as files, images, CSS, JS); PHP responses keep their headers as before. Every other line of the file stays byte for byte. The site is checked before and after each change, and the change is undone if the site stops answering. The block is removed when the switch goes off, the module is disabled, the theme is switched or the theme data is purged. nginx, unknown servers and multisite get the lines to add by hand.
+- Security Header: a new switch, off by default, "Also deliver headers through the .htaccess (pages from a page cache and files)". On Apache the theme then adds its own marked block at the top of the root `.htaccess` that sets the headers on files only (pages a page cache serves as files, images, CSS, JS); PHP responses keep their headers as before. Every other line of the file stays byte for byte. The site is checked before and after each change, and the change is undone if the site stops answering; after such an undo the theme makes no further attempt by itself until you press "Try again" or change a setting. The block is removed when the switch goes off, the module is disabled, the theme is switched or the theme data is purged. nginx, unknown servers and multisite get the lines to add by hand.
 - Security Header page: a status panel with "Check now", which measures whether the headers arrive on the cached home page and on `style.css`, and a notice on every admin page while the server lines are outdated.
-- Sicherheits-Check, security headers: a server-side delivery part that compares the cached home page and `style.css` with the uncached answer and reports missing, differing or doubled headers in red.
+- Sicherheits-Check, security headers: a server-side delivery part that compares the cached home page and `style.css` with the uncached answer and reports missing, differing or doubled headers in red, in one finding with the cause.
 
 ### Fixed
 
