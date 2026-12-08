@@ -167,6 +167,10 @@ admin_user();
 $GLOBALS['nonce_ok'] = false;
 check(stops([Controller::class, 'handle_retry']) === 'nonce', 'Try again without nonce → refused');
 check(!has_block(), 'refused Try again wrote nothing');
+$release = hold_lock_elsewhere();
+ServerSync::reconcile('admin');
+$release();
+check(ServerSync::paused(), 'a busy lock does not end the pause');
 admin_user();
 check(stops([Controller::class, 'handle_retry']) === 'redirect' && has_block(), 'authorised Try again writes and redirects back');
 

@@ -471,7 +471,9 @@ class AdminPage
         esc_html__('The theme\'s lines in the .htaccess were not removed: the .htaccess was being changed at that moment. Run the purge again.', 'sfxtheme'),
         ['type' => 'warning', 'dismissible' => true]
       );
-    } elseif (isset($_GET['sfx-purged']) && isset($_GET['sfx-htaccess-failed']) && sanitize_key(wp_unslash($_GET['sfx-htaccess-failed'])) !== '') {
+    } elseif (isset($_GET['sfx-purged']) && isset($_GET['sfx-htaccess-failed']) && sanitize_key(wp_unslash($_GET['sfx-htaccess-failed'])) !== ''
+      && \SFX\HtaccessBlock::read(\SFX\HtaccessBlock::path(), \SFX\DataPurge::SECURITY_HEADER_MARKER)['markers'] !== 'none') {
+      // A reload after the block was removed by hand has nothing left to show.
       wp_admin_notice(
         '<p>' . esc_html(sprintf(
           /* translators: %s: reason */

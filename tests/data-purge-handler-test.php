@@ -315,6 +315,11 @@ if (!is_writable($path)) {
     assert_true(strpos($texts, '# BEGIN SFX Security Headers') !== false && strpos($texts, 'X-Frame-Options "SAMEORIGIN"') !== false, 'Case 18f: and the lines to delete');
 }
 chmod($path, 0644);
+file_put_contents($path, "# BEGIN WordPress\n# END WordPress\n");
+$GLOBALS['test_notices'] = [];
+render_notice(['sfx-purged' => '1', 'sfx-htaccess-failed' => 'not_writable']);
+assert_true(strpos(implode("\n", array_column($GLOBALS['test_notices'], 'message')), 'could not be removed') === false, 'Case 18h: reloaded after the block is gone → no failure notice with an empty line list');
+file_put_contents($path, "# BEGIN SFX Security Headers\nx\n# END SFX Security Headers\n");
 render_notice(['sfx-purged' => '1', 'sfx-htaccess-failed' => '<script>x</script>']);
 $texts = implode("\n", array_column($GLOBALS['test_notices'], 'message'));
 assert_true(strpos($texts, '<script>') === false, 'Case 18g: a crafted reason is reduced to a key before it is shown');

@@ -205,13 +205,18 @@ HtaccessBlock::$between_read_and_write = null;
 
 // ---------------------------------------------------------------- short write
 file_put_contents($path, $fixture);
-HtaccessBlock::$writer = static function ($fh, string $bytes) {
-    return fwrite($fh, substr($bytes, 0, intdiv(strlen($bytes), 2)));
+HtaccessBlock::$writer = static function ($fh, string $bytes, bool $restore = false) {
+    return fwrite($fh, $restore ? $bytes : substr($bytes, 0, intdiv(strlen($bytes), 2)));
 };
 $r = HtaccessBlock::put($path, M, $lines);
-HtaccessBlock::$writer = null;
 check(!$r['ok'] && $r['reason'] === 'short_write', 'short write reported');
 check(file_get_contents($path) === $fixture, 'short write: old bytes written back');
+// The write-back fails too: said so, never "written back".
+HtaccessBlock::$writer = static fn ($fh, string $bytes) => fwrite($fh, substr($bytes, 0, 5));
+$r = HtaccessBlock::put($path, M, $lines);
+check(!$r['ok'] && $r['reason'] === 'restore_failed' && $r['before'] === $fixture, 'failed write-back reported with the old bytes');
+HtaccessBlock::$writer = null;
+file_put_contents($path, $fixture);
 
 // ---------------------------------------------------------------- missing file, created flag, delete_if_empty
 unlink($path);

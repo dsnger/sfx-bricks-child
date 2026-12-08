@@ -22,7 +22,7 @@ final class HtaccessBlock
     /** Test seam: called after the file was read and before it is opened for writing. */
     public static $between_read_and_write = null;
 
-    /** Test seam: fn(resource $fh, string $bytes): int|false, in place of fwrite(). */
+    /** Test seam: fn(resource $fh, string $bytes, bool $restore): int|false, in place of fwrite(). */
     public static $writer = null;
 
     /** @var resource|null */
@@ -223,11 +223,11 @@ final class HtaccessBlock
                     return $gone ? ['ok' => true] + $out : ['reason' => 'not_writable'] + $out;
                 }
                 if (!self::replace_contents($h, $new)) {
-                    self::replace_contents($h, $bytes, true);
+                    $restored = self::replace_contents($h, $bytes, true);
                     flock($h, LOCK_UN);
                     fclose($h);
 
-                    return ['reason' => 'short_write'] + $out;
+                    return ['reason' => $restored ? 'short_write' : 'restore_failed'] + $out;
                 }
                 flock($h, LOCK_UN);
                 fclose($h);
@@ -240,12 +240,12 @@ final class HtaccessBlock
     }
 
     /** @param resource $h */
-    private static function replace_contents($h, string $bytes, bool $plain = false): bool
+    private static function replace_contents($h, string $bytes, bool $restore = false): bool
     {
         if (!ftruncate($h, 0) || !rewind($h)) {
             return false;
         }
-        $written = !$plain && is_callable(self::$writer) ? (self::$writer)($h, $bytes) : fwrite($h, $bytes);
+        $written = is_callable(self::$writer) ? (self::$writer)($h, $bytes, $restore) : fwrite($h, $bytes);
 
         return $written === strlen($bytes) && fflush($h);
     }

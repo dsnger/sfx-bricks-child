@@ -50,7 +50,7 @@ check($state['last']['file']['x-frame-options']['result'] === 'ok' && $state['la
 check(ServerSync::outdated() === null, 'nothing outdated after a good write');
 $n = count($GLOBALS['requests']);
 $state = ServerSync::reconcile('test');
-check($state['last']['result'] === 'current' && count($GLOBALS['requests']) === $n, 'equal block → no write, no request');
+check($state['last']['result'] === 'written' && count($GLOBALS['requests']) === $n, 'equal block → no write, no request, the write\'s record kept');
 
 // ---------------------------------------------------------------- after-write classification
 reset_state($foreign);
@@ -123,6 +123,16 @@ ServerSync::reconcile('admin');
 enable(true, false);
 ServerSync::reconcile('settings');
 check(!ServerSync::paused() && ServerSync::outdated() === null, 'paused, then switched off with no block left → no longer paused');
+// A later reconcile keeps what the write recorded: "written" with its file rows, and "write_started" (never checked).
+reset_state($foreign);
+enable();
+$GLOBALS['site'] = site();
+$written = ServerSync::reconcile('settings')['last'];
+check(ServerSync::reconcile('admin')['last'] === $written, 'block current → the write\'s record stays');
+$state = ServerSync::state();
+$state['last']['result'] = 'write_started';
+$GLOBALS['opts'][ServerSync::STATE] = $state;
+check(ServerSync::reconcile('admin')['last']['result'] === 'write_started' && ServerSync::outdated() === 'not_checked', 'written but never checked stays "not checked"');
 // A failure without an outage keeps the automatic retry.
 reset_state($foreign);
 enable();

@@ -61,6 +61,14 @@ references an entry here must still be able to find it.
       `PICKER_LIMIT` 200); only more than 200 untitled posts of one type would hide some.
 
 ## Next
+- [ ] **Security Header: back off the admin reconcile when loopbacks time out** (ponytail pre-review
+      of the page-cache header delivery, should-fix 4) — on a host where loopback requests time out,
+      `cannot_check` is retried every 5 minutes and that admin request blocks for 10–30 s while it
+      holds the `.htaccess` lock. A longer throttle (e.g. 1 hour) for an unchanged `cannot_check`
+      would change the spec's retry rule (D13), so it needs an owner decision.
+- [ ] **General Theme Options: throttle the block removal while the module is disabled** (ponytail
+      pre-review, nice-to-have 5) — a removal that keeps rolling back (`site_failed`) repeats four
+      loopbacks and two writes on every admin page load; rely on the daily cleanup after a failure.
 - [ ] **Site-check uploads guard: case aliases of the web root** (Gate B cycle gbhtx5r2wq risk pass 3,
       MAJOR, accepted at the cap) — `Template::uploads_withheld()` compares `realpath()` results by
       string; on a case-insensitive filesystem an uploads dir spelled `/SRV/www` for the web root

@@ -11529,3 +11529,9 @@ msgstr "angehalten – der Server verträgt die Zeilen nicht: Nach der letzten �
 
 msgid "Try again"
 msgstr "Erneut versuchen"
+
+msgid "writing the .htaccess failed and writing its previous content back failed too: restore the .htaccess from a backup now"
+msgstr "das Schreiben der .htaccess ist fehlgeschlagen und das Zurückschreiben ihres vorherigen Inhalts ebenfalls: Stelle die .htaccess jetzt aus einer Sicherung wieder her"
+
+msgid "writing the file failed and writing its previous content back failed too: restore it from a backup now"
+msgstr "das Schreiben der Datei ist fehlgeschlagen und das Zurückschreiben ihres vorherigen Inhalts ebenfalls: Stelle sie jetzt aus einer Sicherung wieder her"

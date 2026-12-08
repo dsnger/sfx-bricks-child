@@ -44,6 +44,7 @@ final class StatusPanel
             'values'             => __('a setting holds a value that cannot be written as server configuration', 'sfxtheme'),
             'not_writable'       => __('the .htaccess is not writable', 'sfxtheme'),
             'cannot_check'       => __('the site could not be checked safely, so nothing was written', 'sfxtheme'),
+            'restore_failed'     => __('writing the .htaccess failed and writing its previous content back failed too: restore the .htaccess from a backup now', 'sfxtheme'),
             'short_write'        => __('writing the .htaccess failed; its previous content was written back', 'sfxtheme'),
             'site_failed'        => __('the site stopped answering after the change, so it was undone', 'sfxtheme'),
             'rollback_failed'    => __('the site stopped answering after the change and undoing it failed', 'sfxtheme'),

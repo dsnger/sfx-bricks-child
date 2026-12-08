@@ -65,7 +65,7 @@ final class ServerSync
     public static function reconcile(string $trigger): array
     {
         $r = HtaccessBlock::locked(static fn () => self::reconcile_locked($trigger));
-        if (is_array($r) && ($r['reason'] ?? '') === 'busy' && !isset($r['result'])) {
+        if (is_array($r) && ($r['reason'] ?? '') === 'busy' && !isset($r['result']) && !self::paused()) {
             self::record(['result' => 'failed', 'reason' => 'busy', 'trigger' => $trigger]);
         }
 
@@ -180,8 +180,14 @@ final class ServerSync
         if ($wanted['refused'] !== []) {
             return self::record(['result' => 'refused', 'reason' => 'values', 'settings' => array_values(array_unique($wanted['refused'])), 'trigger' => $trigger]);
         }
+        $hash = ServerRules::hash($wanted['lines']);
         if ($read['block'] === $wanted['lines']) {
-            return self::record(['result' => 'current', 'reason' => '', 'hash' => ServerRules::hash($wanted['lines']), 'trigger' => $trigger]);
+            $last = (array) (self::state()['last'] ?? []);
+            if (in_array($last['result'] ?? '', ['written', 'write_started'], true) && ($last['hash'] ?? '') === $hash) {
+                return self::state(); // keep what the write saw, or that it was never checked
+            }
+
+            return self::record(['result' => 'current', 'reason' => '', 'hash' => $hash, 'trigger' => $trigger]);
         }
         if (file_exists($path) ? !is_writable($path) : !is_writable(dirname($path))) {
             return self::record(['result' => 'refused', 'reason' => 'not_writable', 'trigger' => $trigger]);
