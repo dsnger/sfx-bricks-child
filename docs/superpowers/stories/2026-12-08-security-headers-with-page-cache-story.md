@@ -19,6 +19,23 @@
 - **Dependent artifacts:** docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md → updated in this change.
 - **Reviews already run:** Gate A spec cycle shpc7k2m pass 1 → its findings are dispositioned against the amended spec in pass 2, per `.claude/review-gates.md` (passes continue on the artifact as left).
 
+**Changed 2026-12-08 (second) — gap found.** Decided by the orchestrator, msg_a2f8ca9b85d6 (answer to the AC-4/AC-6 question raised by Gate A spec cycle shpc7k2m): "1) Ja (Ausschalten entfernt immer, danach Prüfung falls möglich, Rücknahme wenn die Seite bricht; Anlegen/Ändern bleibt streng). 2) Ja, mit: Hinweis „Server-Kopfzeilen veraltet“ nur für Nutzer mit der Modul-Berechtigung, mit Link zur Modulseite und genanntem Grund (schreibgeschützt / nicht prüfbar / Wert nicht schreibbar); Wiederholung alle 5 Min bei Admin-Aufrufen + täglich per Cron, ohne Spam ins Log." Baseline: `f455420`.
+
+| Earlier condition | Fate | AC operation |
+|---|---|---|
+| AC-4 "When the check cannot be made, nothing is written" | kept for creating and changing the block; removal always runs and is checked when possible, the old block returns if the site breaks | reworded |
+| AC-6 "cached pages and static files never keep an older value than PHP-generated pages" | kept for every successful sync; a failed sync is shown as "Server headers outdated" with reason and link to users with the module's permission, and retried every 5 minutes in admin and daily by cron, without repeated log entries | reworded |
+| Desired outcome "every response … carries the module's configured security headers" | kept as narrowed by the first change record: file-served responses through the server, PHP responses through PHP, the "via php" path reported red | none |
+| every other condition | kept | none |
+
+- **Added without an earlier condition:** none.
+- **Unaccounted:** none.
+- **Intervening changes:** the first change record of 2026-12-08 (above).
+- **Scope boundary:** unchanged from the first change record.
+- **Open questions:** none.
+- **Dependent artifacts:** docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md → updated in this change.
+- **Reviews already run:** Gate A spec cycle shpc7k2m pass 1 (counted) and an uncounted pass-2 attempt → the counted pass 2 reviews the spec as amended, per `.claude/review-gates.md`.
+
 ## 1. Problem statement
 
 The Security Header module sends its headers only from PHP. On conrizon.com (Apache, WP Fastest
@@ -38,9 +55,11 @@ serves the cached page without them. Today nothing tells the site owner.
 
 ## 2. Desired outcome
 
-On Apache and LiteSpeed sites, every response — PHP-generated, served from a page cache, or a
-static file — carries the module's configured security headers exactly once, once the site owner
-has switched this on. The theme keeps this true by itself when a cache plugin rewrites the
+On Apache and LiteSpeed sites, once the site owner has switched this on, every response carries
+the module's configured security headers exactly once: PHP-generated pages through PHP as today,
+pages a cache plugin serves as files and all plain files through the server (narrowed 2026-12-08,
+see the first change record). A cache that answers from PHP before the theme cannot be covered by
+the theme; the check reports it red with cause and remedy. The theme keeps this true by itself when a cache plugin rewrites the
 `.htaccess`, never leaves the site broken after changing that file, and shows the real state:
 the module page and the Site Check fetch a cached page and a static file and say in red when
 headers are missing, naming the cache plugin found. Where the theme cannot write server
@@ -52,9 +71,9 @@ _IDs are permanent once the story is committed: never renumber or reuse one; a n
 - [ ] **AC-1** On an Apache site with WP Fastest Cache and the new switch on, a page served from the cache and a static file (CSS, image, PDF) answer with every security header the module has enabled, with the values its settings define. (narrowed 2026-12-08: pages the cache serves as a file; a cache answering from PHP before the theme is reported red with cause and remedy, not covered)
 - [ ] **AC-2** No response carries one of the module's headers twice — PHP-generated pages, cached pages, static files, redirects and 404s alike — under PHP-FPM and under mod_php.
 - [ ] **AC-3** The switch is a separate setting on the Security Header page and is off by default (Daniel's decision, 2026-12-08); while it is off the theme never writes the `.htaccess`, and turning it off removes what the theme wrote.
-- [ ] **AC-4** After every write to the `.htaccess`, the site is checked from outside; if the site no longer answers as it did before the write, the theme's previous block is restored at once (reworded 2026-12-08: never the whole file) and the admin sees why. When the check cannot be made, nothing is written and the admin sees why.
+- [ ] **AC-4** After every write to the `.htaccess`, the site is checked from outside; if the site no longer answers as it did before the write, the theme's previous block is restored at once (reworded 2026-12-08: never the whole file) and the admin sees why. When the check cannot be made, nothing is written and the admin sees why. (reworded 2026-12-08, second record: removing the block always runs and is checked when possible)
 - [ ] **AC-5** When a cache plugin or anything else removes or alters the theme's part of the `.htaccess`, the theme notices without the admin having to do anything, restores it under the same safety check as AC-4, and reports what happened.
-- [ ] **AC-6** A change to a Security Header setting reaches the server-level headers, so cached pages and static files never keep an older value than PHP-generated pages.
+- [ ] **AC-6** A change to a Security Header setting reaches the server-level headers, so cached pages and static files never keep an older value than PHP-generated pages. (reworded 2026-12-08, second record: when a sync fails, users with the module's permission see "Server headers outdated" with the reason and a link, and it is retried every 5 minutes in admin and daily by cron)
 - [ ] **AC-7** No setting value can add server directives to the `.htaccess` or break it: a value that cannot be written safely is not written, and the admin is told which setting to fix.
 - [ ] **AC-8** On nginx or an unknown server the theme writes nothing; the Security Header page shows a ready configuration snippet with the current values and says where it goes.
 - [ ] **AC-9** The Security Header page and the Site Check fetch a cached page and a static file from outside and mark missing or wrong headers red, naming the page cache found, and with the switch off they point to it.
