@@ -489,6 +489,10 @@ A `404` says nothing either way; both `403` means the folder refuses missing nam
 general. Bodies are not interpreted beyond these properties (no HTML is read). The
 template keeps offering the uploads block only on Rot/Gelb (".htaccess template"), so the
 Hinweis never hides a needed block, and the active test stays the confirmation.
+In the Hinweis state the row's recommendation and steps (copy the uploads block) are
+replaced by "Wahrscheinlich schon gesperrt. Zur Gewissheit die Prüfung mit angehaktem
+Uploads-Test starten." — no copy instruction for a block the server most likely already
+has (owner decision relayed by the orchestrator, 2026-12-08, after the real Apache run).
 
 ## Manual run
 

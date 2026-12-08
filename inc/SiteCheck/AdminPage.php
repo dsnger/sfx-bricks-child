@@ -160,6 +160,10 @@ final class AdminPage
                 'groupFine' => __('In order', 'sfxtheme'),
                 'selfCaveat' => __('A "checking your browser" page or an error page from the host settles nothing: try again later or ask the host.', 'sfxtheme'),
                 // By check where the general text would not settle it, else by perspective.
+                // A Hinweis that means "probably fine": replaces the recommendation and steps, so nobody copies a block the server already has.
+                'hintGuidance' => [
+                    'php_in_uploads' => __('Probably already blocked. For certainty, run the check with the uploads test ticked.', 'sfxtheme'),
+                ],
                 'selfStep' => [
                     'server' => __('By hand: look at the setting named above in wp-admin, or ask the host.', 'sfxtheme'),
                     'browser' => __('By hand: open the address named above in a private browser window. "Not found" or "forbidden" means it is closed; if you see the file\'s content, it is open.', 'sfxtheme'),

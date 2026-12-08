@@ -763,8 +763,11 @@
         fillResult(row, graded);
       }
       var green = status === 'green';
-      row.guide.fix.hidden = green;
-      row.guide.none.hidden = !green;
+      var hintGuidance = strings.hintGuidance || {};
+      var hinted = status === 'hint' && own(hintGuidance, row.id);
+      row.guide.fix.hidden = green || hinted;
+      row.guide.none.hidden = !(green || hinted);
+      row.guide.none.textContent = hinted ? hintGuidance[row.id] : strings.noAction;
     }
 
     // ---------------------------------------------------------- state → page

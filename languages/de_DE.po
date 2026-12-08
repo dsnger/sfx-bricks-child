@@ -11196,3 +11196,6 @@ msgstr "Der Uploads-Ordner ließ sich auf diesem Server nicht auflösen, daher g
 
 msgid "The uploads folder holds the site's own PHP files here, so this rule would take the whole site down; none is given — ask the host."
 msgstr "Der Uploads-Ordner enthält hier die PHP-Dateien der Website selbst; diese Regel würde die ganze Website lahmlegen. Sie wird daher nicht angeboten – frag den Hoster."
+
+msgid "Probably already blocked. For certainty, run the check with the uploads test ticked."
+msgstr "Wahrscheinlich schon gesperrt. Zur Gewissheit die Prüfung mit angehaktem Uploads-Test starten."

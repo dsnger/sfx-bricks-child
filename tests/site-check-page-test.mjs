@@ -379,6 +379,7 @@ const STRINGS = {
   tag: { running: 'vorläufig', unsaved: 'nicht gespeichert', unknown: 'Speicherstatus unbekannt' },
   findingOne: '%1$s Fund', findingMany: '%1$s Funde',
   why: 'Warum', recommendation: 'Empfehlung', steps: "So geht's", noAction: 'Nichts zu tun.',
+  hintGuidance: { php_in_uploads: 'WOHL SCHON GESPERRT' },
   groupAct: 'Handeln', groupSelf: 'Selbst prüfen', groupSelfIntro: 'SELF-INTRO', groupFine: 'In Ordnung',
   selfStep: { server: 'SELBST-SERVER', browser: 'SELBST-BROWSER', loopback: 'SELBST-LOOPBACK', robots_txt: 'SELBST-ROBOTS' }, notChecked: 'Noch nicht geprüft.', intro: 'INTRO', noActionTab: 'Kein Handlungsbedarf in diesem Bereich.',
   meta: 'Zuletzt: %1$s von %2$s, Profil %3$s.', nextProfile: 'Nächste Prüfung: Profil %1$s.', change: 'ändern',
@@ -538,6 +539,18 @@ const STARTED = { run: 'r1', checks: CATALOGUE.map(({ id, how, perspective }) =>
     q.win.go(frag);
     assert.equal(q.tab('ergebnis').getAttribute('aria-selected'), 'true', `${frag} later → Ergebnis`);
   }
+}
+
+// ---- an indication (Hinweis) on php_in_uploads: no recommendation, no copy steps (owner decision 2026-12-08)
+
+{
+  const p = page({ last: savedRun({ php_in_uploads: g('hint', [['hint', 'Indiz 403']], '', 'loopback'), table_prefix: g('hint', [['hint', 'wp_']]) }) });
+  const row = p.row('php_in_uploads');
+  const own = find(row, (e) => e.className === 'sfx-sc-noaction' && e.textContent === 'WOHL SCHON GESPERRT');
+  assert.ok(own && visible(own), 'Hinweis on php_in_uploads: its own sentence instead of the fix');
+  assert.ok(!visible(find(row, (e) => e.tagName === 'p' && e.textContent === 'REC-php_in_uploads')) && !visible(find(row, (e) => e.tagName === 'ol')), 'Hinweis on php_in_uploads: recommendation and copy steps hidden');
+  const rec = find(p.row('table_prefix'), (e) => e.tagName === 'p' && e.textContent === 'REC-table_prefix');
+  assert.ok(rec && visible(rec), 'a Hinweis without its own sentence keeps its recommendation');
 }
 
 // ---- verdict, groups, rows, findings, guidance (owner ruling 2026-10-11: Website-Zustand pattern)
