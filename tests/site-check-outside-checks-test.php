@@ -278,6 +278,7 @@ function get_taxonomies($args = [], $output = 'names')
 
 // WordPress' HTML tag processor, pinned in tests/support (CI has no WordPress core).
 require_once __DIR__ . '/support/html-api.php';
+require_once __DIR__ . '/../inc/Challenge.php';
 
 foreach (['Status', 'ThemeSwitches', 'Evidence', 'Finding', 'Locations', 'Options', 'RunContext', 'Catalogue', 'Robots', 'Settings', 'Access', 'OutsideEndpoints', 'Fetch', 'Observations', 'Probe', 'Runs'] as $class) {
     require_once __DIR__ . '/../inc/SiteCheck/' . $class . '.php';

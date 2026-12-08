@@ -464,6 +464,7 @@ namespace {
             require_once __DIR__ . '/../inc/SiteCheck/' . substr($class, 14) . '.php';
         }
     });
+    require_once __DIR__ . '/../inc/Challenge.php';
 
     // -------------------------------------------------------------- helpers
 

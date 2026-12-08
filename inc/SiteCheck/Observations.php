@@ -25,21 +25,6 @@ final class Observations
     public const LONG_HEADER = 8192;
 
     /**
-     * WAF/CDN challenge markers (rule 4: a challenge is Nicht prüfbar).
-     * Headers: Cloudflare `cf-mitigated: challenge`; AWS WAF
-     * `x-amzn-waf-action: challenge|captcha`. Body: Cloudflare's challenge
-     * platform script and its "Just a moment..." interstitial, Sucuri's
-     * CloudProxy JS challenge, Imperva/Incapsula's resource script.
-     */
-    private const CHALLENGE_BODY = [
-        '#/cdn-cgi/challenge-platform/#',
-        '#window\._cf_chl_opt#',
-        '#<title>\s*Just a moment\.\.\.\s*</title>#i',
-        '#sucuri_cloudproxy_js#',
-        '#_Incapsula_Resource#',
-    ];
-
-    /**
      * Issued observations by URL and variant (`busted` carries the cache
      * buster, `plain` does not). Anything else is dropped.
      *
@@ -118,21 +103,10 @@ final class Observations
         ];
     }
 
+    /** Rule 4: a challenge is Nicht prüfbar. */
     public static function challenge(array $headers, string $body): bool
     {
-        if (strtolower(trim($headers['cf-mitigated'] ?? '')) === 'challenge') {
-            return true;
-        }
-        if (in_array(strtolower(trim($headers['x-amzn-waf-action'] ?? '')), ['challenge', 'captcha'], true)) {
-            return true;
-        }
-        foreach (self::CHALLENGE_BODY as $pattern) {
-            if (preg_match($pattern, $body) === 1) {
-                return true;
-            }
-        }
-
-        return false;
+        return \SFX\Challenge::detected($headers, $body);
     }
 
     public static function comparison_response(array $seen, ?string $url): array
