@@ -126,11 +126,12 @@ final class ServerSync
     {
         $r = HtaccessBlock::locked(static function (): array {
             self::reconcile_locked('check_now');
-            $state = self::check_locked();
+            $check = self::check_locked();
+            $state = self::state();
             // A write that was published but never checked: a successful check of that block completes it.
             $last = (array) ($state['last'] ?? []);
-            $measured = ($state['check']['result'] ?? '') === 'checked';
-            foreach ((array) ($state['check']['rows'] ?? []) as $row) {
+            $measured = ($check['result'] ?? '') === 'checked';
+            foreach ((array) ($check['rows'] ?? []) as $row) {
                 // style.css must be measured; the page may be "no cache seen" on a site without a page cache.
                 $page_open = ($row['page']['result'] ?? '') === 'not_checked' && ($row['page']['reason'] ?? '') !== 'cache_not_observed';
                 $measured = $measured && !$page_open && ($row['file']['result'] ?? '') !== 'not_checked';
@@ -386,22 +387,31 @@ final class ServerSync
         ]);
     }
 
+    /** Stores a measurement and returns it as measured, never a state read back (a failed write must not surface an older result). */
+    private static function measured(array $check): array
+    {
+        self::set('check', $check);
+
+        return $check;
+    }
+
+    /** @return array the measurement just made */
     private static function check_locked(): array
     {
         $canonical = Origin::canonical_url();
         $check = ['time' => time(), 'url' => $canonical['url'], 'page_cache' => \SFX\PageCache::detect()];
         if ($canonical['url'] === null) {
-            return self::set('check', $check + ['result' => 'not_checked', 'reason' => $canonical['reason']]);
+            return self::measured($check + ['result' => 'not_checked', 'reason' => $canonical['reason']]);
         }
         $url = $canonical['url'];
         $token = Origin::issue();
         $reference = Origin::fetch(Origin::with_param($url, Origin::PARAM, $token));
         if (($reference['headers_all'][strtolower(Origin::HEADER)][0] ?? '') !== $token) {
-            return self::set('check', $check + ['result' => 'not_checked', 'reason' => 'origin']);
+            return self::measured($check + ['result' => 'not_checked', 'reason' => 'origin']);
         }
         $reference_why = HeaderDelivery::usable($reference, 'page');
         if ($reference_why !== '') {
-            return self::set('check', $check + ['result' => 'not_checked', 'reason' => $reference_why]); // a failing PHP answer proves nothing
+            return self::measured($check + ['result' => 'not_checked', 'reason' => $reference_why]); // a failing PHP answer proves nothing
         }
         Origin::fetch($url); // warm the cache; the next request is the measured one
         $page = Origin::fetch($url);
@@ -409,7 +419,7 @@ final class ServerSync
         $comparison = Origin::fetch(home_url('/sfx-security-header-missing-' . bin2hex(random_bytes(6))));
         $graded = HeaderDelivery::classify(self::expected(), $reference, $page, $file, $comparison);
 
-        return self::set('check', $check + ['result' => 'checked', 'reason' => ''] + $graded + ['last_modified' => isset($page['headers_all']['last-modified'])]);
+        return self::measured($check + ['result' => 'checked', 'reason' => ''] + $graded + ['last_modified' => isset($page['headers_all']['last-modified'])]);
     }
 
     /** The origin-proven request pair before and after a write. */

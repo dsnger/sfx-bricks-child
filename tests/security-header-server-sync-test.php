@@ -226,6 +226,17 @@ $state['last']['result'] = 'write_started';
 $GLOBALS['opts'][ServerSync::STATE] = $state;
 $GLOBALS['site'] = site(['reference_status' => 503]);
 check(ServerSync::reconcile_and_check()['last']['result'] === 'write_started', 'unchecked write + Check now whose PHP answer is 503 (proof present) → still not checked');
+// The same, with one failed database read while "not checked" is stored: an older good check must not count.
+$state = ServerSync::state();
+$state['check'] = ['time' => 1, 'url' => 'https://site.test/', 'result' => 'checked', 'reason' => '', 'rows' => []];
+$GLOBALS['opts'][ServerSync::STATE] = $state;
+$GLOBALS['site'] = site(['reference_status' => 503, 'hook' => static function (string $url): void {
+    if (strpos($url, '/style.css') === false && strpos($url, 'sfx-hc=') !== false) {
+        $GLOBALS['wpdb']->fail_once = true; // the next read is the one that stores "not checked"
+    }
+}]);
+check(ServerSync::reconcile_and_check()['last']['result'] === 'write_started', 'one failed read while storing the check → an older good check does not complete the write');
+$GLOBALS['wpdb']->fail_once = false;
 $GLOBALS['site'] = site(['css_status' => 503]);
 check(ServerSync::reconcile_and_check()['last']['result'] === 'write_started', 'unchecked write + Check now that could not read style.css → still not checked');
 $GLOBALS['site'] = site();

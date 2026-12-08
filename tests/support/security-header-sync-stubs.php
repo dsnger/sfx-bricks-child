@@ -131,6 +131,8 @@ final class TestWpdb
     public string $options = 'wp_options';
     public string $last_error = '';
     public bool $fail = false;
+    /** Fail only the next read. */
+    public bool $fail_once = false;
 
     public function prepare(string $q, ...$args): string
     {
@@ -139,6 +141,11 @@ final class TestWpdb
 
     public function get_var(string $name)
     {
+        if ($this->fail_once) {
+            $this->fail_once = false;
+            $this->last_error = 'gone away';
+            return null;
+        }
         $this->last_error = $this->fail ? 'gone away' : '';
         if ($this->fail || !array_key_exists($name, $GLOBALS['opts'])) {
             return null;
