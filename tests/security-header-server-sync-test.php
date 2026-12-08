@@ -180,6 +180,16 @@ $GLOBALS['multisite'] = false;
 $GLOBALS['is_apache'] = false;
 $GLOBALS['is_nginx'] = true;
 check(ServerSync::outdated() === null && ServerSync::reconcile('test')['last']['reason'] === 'server', 'nginx → no write, no outdated notice');
+// WP-CLI and system cron carry no SERVER_SOFTWARE: the server is unknowable there, not "not Apache".
+reset_state($foreign);
+enable();
+$GLOBALS['is_nginx'] = false;
+unset($_SERVER['SERVER_SOFTWARE']);
+$state = ServerSync::reconcile('test');
+check(!isset($state['last']) && file_get_contents($htaccess) === $foreign, 'CLI without a server → nothing written, no "server" refusal recorded');
+$_SERVER['SERVER_SOFTWARE'] = 'Caddy';
+check(ServerSync::reconcile('test')['last']['reason'] === 'server', 'a named non-Apache server is still refused');
+unset($_SERVER['SERVER_SOFTWARE']);
 $GLOBALS['is_apache'] = true;
 $GLOBALS['is_nginx'] = false;
 

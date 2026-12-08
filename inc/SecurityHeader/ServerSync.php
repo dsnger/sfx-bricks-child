@@ -157,6 +157,10 @@ final class ServerSync
             return self::remove_locked($path, $trigger);
         }
         if (!in_array(self::server(), ['apache', 'litespeed'], true)) {
+            if (self::server() === 'unknown' && PHP_SAPI === 'cli' && empty($_SERVER['SERVER_SOFTWARE'])) {
+                return self::state(); // WP-CLI cannot tell the server; the next admin request reconciles
+            }
+
             return self::record(['result' => 'refused', 'reason' => 'server', 'trigger' => $trigger]);
         }
         $wanted = ServerRules::apache(HeaderSet::visitor());
