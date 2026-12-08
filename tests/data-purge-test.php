@@ -407,6 +407,7 @@ $cron_hooks = ['sfx_security_header_reconcile_daily', 'sfx_general_options_htacc
 $wordpress_block = "# BEGIN WordPress\nRewriteEngine On\n# END WordPress\n";
 assert_true(in_array('sfx_security_header_htaccess', DataPurge::option_names(), true), 'Case 11a: the switch is on the list');
 assert_true(in_array($state_option, DataPurge::option_names(), true), 'Case 11b: the state is owned');
+assert_true(in_array('sfx_security_header_busy', DataPurge::option_names(), true), 'Case 11b2: the busy note is owned');
 
 test_reset();
 $path = purge_site_with_block();

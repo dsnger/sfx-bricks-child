@@ -219,6 +219,9 @@ class DataPurge
     /** Its state: deleted only once no block of ours is left, so a pending removal stays known. */
     public const SECURITY_HEADER_STATE = 'sfx_security_header_server_state';
 
+    /** Its "busy" note (the .htaccess lock was held), kept apart from the state. */
+    public const SECURITY_HEADER_BUSY = 'sfx_security_header_busy';
+
     /** The module's retry event and General Theme Options' cleanup event. */
     public const SECURITY_HEADER_CRON = ['sfx_security_header_reconcile_daily', 'sfx_general_options_htaccess_cleanup'];
 
@@ -309,7 +312,7 @@ class DataPurge
      */
     public static function option_names(): array
     {
-        return array_merge(self::OPTION_NAMES, self::SITE_CHECK_OPTION_NAMES, [self::SECURITY_HEADER_STATE]);
+        return array_merge(self::OPTION_NAMES, self::SITE_CHECK_OPTION_NAMES, [self::SECURITY_HEADER_STATE, self::SECURITY_HEADER_BUSY]);
     }
 
     /**

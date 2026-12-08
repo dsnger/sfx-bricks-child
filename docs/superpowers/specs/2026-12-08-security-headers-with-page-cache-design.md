@@ -291,9 +291,11 @@ says "not checked" with the reason.
   reconciles make no attempt, and Check now only measures (it neither writes nor removes). The
   entry is written and read past the object cache (also by the origin token store), under the lock
   of D7; records of other runs (busy, measurements, the theme-switch removal) keep it; when the
-  entry cannot be read, the automatic triggers count it as set. Shortcut, accepted: a "busy" record
-  is written outside the lock, so a pause stored in the milliseconds between that record's fresh
-  read and its write is lost; the next admin reconcile then makes one more attempt. Only "Try again" (`admin-post.php`
+  entry cannot be read, the automatic triggers count it as set. A trigger that finds the lock held
+  writes "busy" into its own option `sfx_security_header_busy` (time, trigger), never into the
+  state, so nothing outside the lock rewrites the state or its pause (orchestrator,
+  msg_a537bdc8f78f); the panel and the outdated notice show "busy" when that note is newer than the
+  last record. The option is purged with the theme's data and not exported. Only "Try again" (`admin-post.php`
   action with `manage_options`, `AccessControl::can_access_theme_settings()` and nonce, like Check
   now) or a change to one of the module's options (the settings trigger) clears it, inside the
   lock, right before its own attempt — which pauses again if the site fails again. When the block
@@ -489,7 +491,9 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
 - D23 After a write the site failed on (undone, or undoing failed too), no automatic retry: a
   durable pause until Try again or a settings change; a removal the site fails after pauses nothing,
   since our block is not the cause (orchestrator, msg_9ad801415f33; story fourth change record,
-  AC-15; scope after Gate A cycle amhc5p8r pass 1).
+  AC-15; scope after Gate A cycle amhc5p8r pass 1). "Busy" is kept in its own option so no write
+  outside the lock can drop a pause (orchestrator, msg_a537bdc8f78f: Daniel asks for break-safe;
+  one more 500 on a live site is not acceptable).
 - D24 Site Check reports delivery in one finding (per column the headers grouped by result, with
   the cause text), and drops the browser part's "missing" for a header the delivery part found
   missing on the cached home page, since both name one cause (orchestrator, msg_9ad801415f33).

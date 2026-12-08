@@ -17,6 +17,8 @@ final class ServerSync
 {
     public const MARKER = 'SFX Security Headers';
     public const STATE = 'sfx_security_header_server_state';
+    /** "Busy" (the lock was held), written outside the lock: its own option, so it never rewrites the state and its pause. */
+    public const BUSY = 'sfx_security_header_busy';
     public const SWITCH = 'sfx_security_header_htaccess';
 
     public static function path(): string
@@ -38,6 +40,23 @@ final class ServerSync
     public static function state(): array
     {
         return (array) get_option(self::STATE, []);
+    }
+
+    /** The last run's record, or "busy" when a trigger found the lock held after it (orchestrator, msg_a537bdc8f78f). */
+    public static function last(): array
+    {
+        $last = (array) (self::state()['last'] ?? []);
+        $busy = get_option(self::BUSY, null);
+        if (is_array($busy) && (int) ($busy['time'] ?? 0) >= (int) ($last['time'] ?? 0)) {
+            return ['result' => 'failed', 'reason' => 'busy', 'trigger' => (string) ($busy['trigger'] ?? ''), 'time' => (int) $busy['time'], 'since' => (int) $busy['time']];
+        }
+
+        return $last;
+    }
+
+    private static function note_busy(string $trigger): void
+    {
+        update_option(self::BUSY, ['time' => time(), 'trigger' => $trigger], false);
     }
 
     /** The headers the block should carry, lower-case names, empty values dropped. */
@@ -66,7 +85,7 @@ final class ServerSync
     {
         $r = HtaccessBlock::locked(static fn () => self::reconcile_locked($trigger));
         if (is_array($r) && ($r['reason'] ?? '') === 'busy' && !isset($r['result'])) {
-            self::record(['result' => 'failed', 'reason' => 'busy', 'trigger' => $trigger]);
+            self::note_busy($trigger);
         }
 
         return self::state();
@@ -85,7 +104,7 @@ final class ServerSync
             return $read['markers'] === 'valid' ? self::remove_locked($path, $trigger) : self::state();
         });
         if (($r['reason'] ?? '') === 'busy' && !isset($r['last'])) {
-            self::record(['result' => 'failed', 'reason' => 'busy', 'trigger' => $trigger]);
+            self::note_busy($trigger);
         }
 
         return self::state();
@@ -100,7 +119,7 @@ final class ServerSync
             return self::check_locked();
         });
         if (($r['reason'] ?? '') === 'busy' && !isset($r['rows'])) {
-            self::record(['result' => 'failed', 'reason' => 'busy', 'trigger' => 'check_now']);
+            self::note_busy('check_now');
         }
 
         return self::state();
@@ -123,7 +142,7 @@ final class ServerSync
     public static function outdated(): ?string
     {
         $state = self::state();
-        $last = (array) ($state['last'] ?? []);
+        $last = self::last();
         if (($last['result'] ?? '') === 'write_started') {
             return 'not_checked';
         }

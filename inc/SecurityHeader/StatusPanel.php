@@ -80,7 +80,7 @@ final class StatusPanel
         $server = ServerSync::server();
         $read = HtaccessBlock::read($path, ServerSync::MARKER);
         $state = ServerSync::state();
-        $last = (array) ($state['last'] ?? []);
+        $last = ServerSync::last();
         $check = isset($state['check']) ? (array) $state['check'] : null;
         $switch = !empty(get_option(ServerSync::SWITCH, false));
         $unavailable = self::switch_unavailable();
