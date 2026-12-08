@@ -1,0 +1,65 @@
+# Security headers with page cache — Story
+
+**Date:** 2026-12-08 · **Size:** story · **Checkpoints:** merge
+**Risk:** high · **Security:** high · **Validation:** battery+check+verification+abuse-path
+
+## 1. Problem statement
+
+The Security Header module sends its headers only from PHP. On conrizon.com (Apache, WP Fastest
+Cache) a cached page such as `/de/` answers without Content-Security-Policy, X-Frame-Options,
+X-Content-Type-Options, Referrer-Policy and Permissions-Policy, while the uncached `/de/kontakt/`
+carries all of them; Screaming Frog listed 71 URLs, plus images, CSS and PDFs that never reach PHP.
+Daniel: "Wir brauchen eine bulletproof Lösung. Das kann nicht sein, dass wir bei Seiten-Cache die
+Sicherheitskopfzeilen nicht liefern … wir haben ja im Regelfall immer Seiten-Cache."
+
+Which caches lose the headers depends on how they serve a page (orchestrator, 2026-12-08): server
+and host caches (Varnish, nginx FastCGI cache, LiteSpeed) store the whole response with its
+headers; caches that serve a static file through rewrite rules (WP Fastest Cache, WP Rocket, W3TC
+Disk Enhanced) lose them. Reproduced on 2026-12-08 on a throwaway Apache site with WP Fastest
+Cache: the cached `/sample-page/` and a static CSS file answer with none of the module's headers,
+and WP Fastest Cache's own PHP fallback ("via php"), which runs before the theme loads, also
+serves the cached page without them. Today nothing tells the site owner.
+
+## 2. Desired outcome
+
+On Apache and LiteSpeed sites, every response — PHP-generated, served from a page cache, or a
+static file — carries the module's configured security headers exactly once, once the site owner
+has switched this on. The theme keeps this true by itself when a cache plugin rewrites the
+`.htaccess`, never leaves the site broken after changing that file, and shows the real state:
+the module page and the Site Check fetch a cached page and a static file and say in red when
+headers are missing, naming the cache plugin found. Where the theme cannot write server
+configuration (nginx, unknown server), the owner gets a ready-made snippet and a clear message
+instead.
+
+## 3. Acceptance criteria
+_IDs are permanent once the story is committed: never renumber or reuse one; a new criterion takes the next number unused here and on the branch it merges into, and a collision stops for a human; a removed one stays, struck through and dated; a narrowed one keeps its ID with a dated note; cite as `<story path> AC-<n>`; full rules: dev-workflow:intake, "Acceptance-criterion IDs"._
+- [ ] **AC-1** On an Apache site with WP Fastest Cache and the new switch on, a page served from the cache and a static file (CSS, image, PDF) answer with every security header the module has enabled, with the values its settings define.
+- [ ] **AC-2** No response carries one of the module's headers twice — PHP-generated pages, cached pages, static files, redirects and 404s alike — under PHP-FPM and under mod_php.
+- [ ] **AC-3** The switch is a separate setting on the Security Header page and is off by default (Daniel's decision, 2026-12-08); while it is off the theme never writes the `.htaccess`, and turning it off removes what the theme wrote.
+- [ ] **AC-4** After every write to the `.htaccess`, the site is checked from outside; if the site no longer answers as it did before the write, the previous file is restored at once and the admin sees why. When the check cannot be made, nothing is written and the admin sees why.
+- [ ] **AC-5** When a cache plugin or anything else removes or alters the theme's part of the `.htaccess`, the theme notices without the admin having to do anything, restores it under the same safety check as AC-4, and reports what happened.
+- [ ] **AC-6** A change to a Security Header setting reaches the server-level headers, so cached pages and static files never keep an older value than PHP-generated pages.
+- [ ] **AC-7** No setting value can add server directives to the `.htaccess` or break it: a value that cannot be written safely is not written, and the admin is told which setting to fix.
+- [ ] **AC-8** On nginx or an unknown server the theme writes nothing; the Security Header page shows a ready configuration snippet with the current values and says where it goes.
+- [ ] **AC-9** The Security Header page and the Site Check fetch a cached page and a static file from outside and mark missing or wrong headers red, naming the page cache found, and with the switch off they point to it.
+- [ ] **AC-10** The Bricks builder keeps working for users allowed to use it: they get no Content-Security-Policy, as today.
+- [ ] **AC-11** An existing hand-written header block in the `.htaccess` (as now on conrizon.com) is not touched, and the Security Header page warns that it sets the same headers.
+- [ ] **AC-12** Deactivating the module or purging the theme's data removes the theme's part of the `.htaccess`.
+- [ ] **AC-13** Real run on an Apache site with WP Fastest Cache: before the change a cached page and a static file lack the headers; after it they carry them, with screenshots of the settings UI.
+
+## 4. Affected AGENTS.md invariants
+- `## Key invariants` — "**Every admin settings write checks a capability AND a nonce.**"
+- `## Key invariants` — "**All output is escaped at the point of output**, never at assignment."
+- `## Key invariants` — "**Every NEW user-facing string uses the `sfxtheme` text domain.**"
+- `## Key invariants` — "**The theme loads its classes without `vendor/`, and a release ships only `SHIPPED`.**"
+- `## Don'ts` — "**Don't write option keys without the module's prefix, and don't stop there.** Purge (`inc/DataPurge.php`) and export (`inc/ImportExport/`) both work from explicit ownership lists"
+- `## Don'ts` — "**Don't add a runtime dependency.**"
+- `## Don'ts` — "**Don't edit the Bricks parent theme or `wp-includes/`.**"
+- `## Architecture` — "`ThemeSettingsOverview` → WPOptimizer and SecurityHeader — the latter by mirroring its option names and defaults in `SecurityHeaderStatusResolver`, so a SecurityHeader contract change silently makes the overview lie"
+- `## Architecture` — "Anything beyond those is new coupling — don't add it." (Site Check reading Security Header state would be a new edge.)
+
+## 5. Open questions
+- None. (Profile, checkpoints and the default-off switch were answered by the orchestrator on 2026-12-08, the switch decided by Daniel.)
+
+## 6. Suggested size
+story — one feature of one module plus its check; one spec, one plan, one pull request.
