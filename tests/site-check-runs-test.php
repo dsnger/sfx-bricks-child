@@ -391,6 +391,8 @@ namespace {
         }
     });
     require_once __DIR__ . '/../inc/Challenge.php';
+    require_once __DIR__ . '/../inc/HeaderDelivery.php';
+    require_once __DIR__ . '/../inc/PageCache.php';
 
     // -------------------------------------------------------------- helpers
 
