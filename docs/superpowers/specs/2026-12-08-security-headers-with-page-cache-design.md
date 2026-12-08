@@ -260,7 +260,8 @@ Result rules for delivery, separate from the existing policy grading:
 | A header the module sends is missing on the file-served page or on the static file | red |
 | Present but a different value than the module's settings (module page only) | red: "outdated" |
 | Present more than once (module page only; the browser merges repeated headers) | red |
-| No response observed as file-served (cache cold, excluded, or not file-based) | "not observed" with the reason, not green |
+| The plain (cookie-less, no query) home page lacks a header that the cache-busted home page carries, and is not file-served | red: "a page cache answers from PHP before the theme" (e.g. WP Fastest Cache "via php"), with the remedy below |
+| No cached answer observed (plain and cache-busted home answers alike, cache cold or excluded) | "not observed" with the reason, not green |
 | A request failed, timed out or redirected off-site | "not checked" with the reason |
 | Every header present once with the right value | green |
 
@@ -269,27 +270,30 @@ Result rules for delivery, separate from the existing policy grading:
   reason), the last check (time, per header its result on the file-served page and on the static
   file), the page cache found, the other-lines warning, and a "Check now" button (`admin-post.php`
   action, capability `manage_options` and nonce check, then redirect back). Check now runs the
-  drift comparison and fetches: the home page twice without query string (the first can fill the
-  cache; one same-host redirect is followed, e.g. to `/de/`), and `style.css`. A response counts
+  drift comparison and fetches: the home page once with a random query string (the PHP answer),
+  twice without (the first can fill the cache; one same-host redirect is followed, e.g. to `/de/`),
+  and `style.css`. A response counts
   as file-served when it is HTML and carries `Last-Modified` (WordPress' PHP pages do not; a PHP
   cache that adds it is recognised as file-served too, which is the right verdict for headers).
   Red text names the page cache found and, with the switch off, points to it.
 - **Site Check `security_headers`**: its browser targets gain the child theme's `style.css` next to
   the home page (the fetcher already fetches each target with and without a cache-buster). The home
   page's policy grading stays as it is. New delivery findings: the plain home fetch, when it is
-  file-served (HTML with `Last-Modified`), and the plain `style.css` fetch are compared with the
-  cache-busted home fetch (the PHP answer): a header present there but missing on the file-served
-  page or the file is red. Site Check does not read Security Header options; its text names the
+  file-served (HTML with `Last-Modified`) or lacks headers the cache-busted fetch has, and the plain
+  `style.css` fetch are compared with the cache-busted home fetch (the PHP answer): a header present
+  there but missing on the plain page or the file is red, with the cause per the table (file-served,
+  or answered from PHP before the theme). Site Check does not read Security Header options; its text names the
   switch unconditionally: "…switch on 'Also deliver headers through the .htaccess' on the Security
   Header page, or set the headers in the server configuration". The page cache found is named.
 - **Page cache found**: a new root shared class `SFX\PageCache` (beside `TelNormalizer`; usable by
   every module, no module edge) reads the active plugins and `WP_CACHE`: WP Fastest Cache, WP
   Rocket, W3 Total Cache, WP Super Cache → "serves pages as files"; LiteSpeed Cache → "server
   cache"; other `advanced-cache.php` → "PHP cache". A hint only: red comes from measurements.
-  When a cache is found but no file-served page is observed, the text adds: "the cache may answer
-  from PHP before the theme (WP Fastest Cache 'via php', e.g. behind a proxy); those pages keep
-  lacking the headers — make its rewrite rules work, or set the headers in the server or proxy
-  configuration."
+  The red "answers from PHP before the theme" result (Daniel, decision A) says: "Cached pages are
+  served by the cache plugin's PHP before the theme runs (WP Fastest Cache 'via php', often behind a
+  proxy or load balancer where its rewrite rules do not match). The theme cannot add headers there.
+  Remedy: make the cache's rewrite rules work (for WP Fastest Cache behind a proxy, Apache must see
+  the request as HTTPS), or set the headers in the server or proxy configuration."
 - **Boundary (AC-6)**: the theme changes the origin's answers. A CDN, Varnish or LiteSpeed's
   server cache keeps the headers it stored until its cache is purged; after a change the page says:
   "Purge your page cache and CDN so stored pages pick up the new headers."
@@ -327,6 +331,8 @@ Result rules for delivery, separate from the existing policy grading:
 - D13 Drift repair runs in admin requests and WP-Cron only; documented limit.
 - D14 Value serialisation escapes `\`, `"`, `%` and refuses non-printable bytes, `${` and `expr=`.
 - D15 Site Check stays decoupled from Security Header; cache detection lives in a root shared class.
+- D17 The "via php" gap is reported red (Daniel, decision A), detected by measurement: a plain home
+  answer that lacks headers its cache-busted twin carries.
 - D16 The builder check of the brainstorming skill is replaced by Gate A.
 
 ## Risks and how they are covered
