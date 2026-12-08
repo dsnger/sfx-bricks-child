@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-08 · **Story:** [docs/superpowers/stories/2026-12-08-security-headers-with-page-cache-story.md](../stories/2026-12-08-security-headers-with-page-cache-story.md)
 **Profile:** risk high; security high; evidence battery+check+verification+abuse-path (from the story header)
-**Gate A:** runs — risk high, security high · cycle shpc7k2m; up to 2 passes beyond the lean cap of 2 authorised by the orchestrator (msg_b627fdc57b0c, 2026-12-08)
+**Gate A:** runs — risk high, security high · cycle shpc7k2m; up to 2 passes beyond the lean cap of 2 authorised by the orchestrator (msg_b627fdc57b0c, 2026-12-08), plus pass 5 limited to the pass-4 repairs (msg_fc247591b7d6)
 **Checkpoints:** merge (screenshots and the real-run evidence go to the orchestrator before the squash-merge)
 
 ## Intent
