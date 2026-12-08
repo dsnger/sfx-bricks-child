@@ -36,6 +36,21 @@
 - **Dependent artifacts:** docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md → updated in this change.
 - **Reviews already run:** Gate A spec cycle shpc7k2m pass 1 (counted) and an uncounted pass-2 attempt → the counted pass 2 reviews the spec as amended, per `.claude/review-gates.md`.
 
+**Changed 2026-12-08 (third) — gap found.** Decided by the orchestrator, msg_78d290abe1b4 (question raised by Gate A spec cycle shpc7k2m pass 3): "Ja. Zusage für Apache 2.4; auf LiteSpeed derselbe Block mit Prüfung danach (Seite 200 sonst Rücknahme, Kopfzeilen da → grün, sonst rot mit Hinweis „LiteSpeed: nicht zugesagt, Hoster fragen“)." Baseline: `61aac74`.
+
+| Earlier condition | Fate | AC operation |
+|---|---|---|
+| Desired outcome "On Apache and LiteSpeed sites … every response carries the module's configured security headers" | kept as a promise for Apache 2.4; on LiteSpeed the same block is written and checked, without a promise, and missing headers are shown red with "ask your host" | none |
+| every other condition | kept | none |
+
+- **Added without an earlier condition:** none.
+- **Unaccounted:** none.
+- **Intervening changes:** the second change record of 2026-12-08 (above).
+- **Scope boundary:** in: Apache 2.4 as the promised server; out: a LiteSpeed promise.
+- **Open questions:** none.
+- **Dependent artifacts:** docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md → updated in this change.
+- **Reviews already run:** Gate A spec cycle shpc7k2m passes 1–3 → pass 4 reviews the spec as amended, per `.claude/review-gates.md`.
+
 ## 1. Problem statement
 
 The Security Header module sends its headers only from PHP. On conrizon.com (Apache, WP Fastest
@@ -55,7 +70,8 @@ serves the cached page without them. Today nothing tells the site owner.
 
 ## 2. Desired outcome
 
-On Apache and LiteSpeed sites, once the site owner has switched this on, every response carries
+On Apache 2.4 sites (LiteSpeed: same behaviour, measured but not promised, see the third change
+record), once the site owner has switched this on, every response carries
 the module's configured security headers exactly once: PHP-generated pages through PHP as today,
 pages a cache plugin serves as files and all plain files through the server (narrowed 2026-12-08,
 see the first change record). A cache that answers from PHP before the theme cannot be covered by

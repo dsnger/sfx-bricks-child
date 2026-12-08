@@ -74,9 +74,9 @@ every other line stays byte-identical, also when switching off.
 - LiteSpeed: not in Context7; LiteSpeed's configuration documentation
   (docs.litespeedtech.com/lsws/configuration, read 2026-12-08, unversioned) says only that it does
   not implement `Header edit`. Support restriction (D19): the supported server is **Apache 2.4**.
-  On LiteSpeed the theme writes the same block (the `$is_apache` flag covers both) but promises
-  nothing: the after-write check records whether the headers arrive, and the page says "LiteSpeed:
-  not a supported server for this feature; result measured on this site".
+  On LiteSpeed the theme writes the same block (the `$is_apache` flag covers both) with the same
+  after-check (site not 200 → rollback); headers arriving → green, missing → red with "LiteSpeed:
+  not promised for this feature — ask your host" (orchestrator decision, msg_78d290abe1b4).
 
 ## Goals, non-goals, anti-goals
 
@@ -181,8 +181,7 @@ naming a SecurityHeader class (D20).
 1. **Serialise theme writes.** A `flock(LOCK_EX | LOCK_NB)` on `inc/HtaccessBlock.php` itself,
    opened read-only (the same path in every request, never replaced by these writes) — held: stop
    with "busy". The lock is held until the after-check has finished.
-2. **Read** the `.htaccess` (missing → empty, remember that it was missing). A `.htaccess` that is
-   a symbolic link, or not a regular file, is refused ("managed elsewhere") with the snippet. Find the marker lines.
+2. **Read** the `.htaccess` (missing → empty, remember that it was missing). Find the marker lines.
    Valid: no marker at all, or exactly one BEGIN line followed later by exactly one END line.
    Anything else (a lone BEGIN or END, two of either, END before BEGIN) is "markers damaged":
    nothing is written; the page shows the line numbers and the manual fix.
@@ -190,21 +189,20 @@ naming a SecurityHeader class (D20).
    the bytes before BEGIN + new block + the bytes after the END line's line break. Removal: the
    bytes before BEGIN + the bytes after the END line's line break. The block's lines use the file's
    line ending (`\r\n` if the file's first line break is one, else `\n`) and end with one.
-4. **Publish atomically.** Write the new content to a temporary file in the same folder
-   (`.htaccess.sfx-<random>`), check that every byte was written, and give it the old file's mode,
-   owner and group (`chmod`, `chown`, `chgrp`; 0644 and PHP's defaults when the file is new). If the
-   temporary file's mode, owner or group then differ from the old file's (`stat`), the write is
-   refused ("cannot keep the file's permissions") with the snippet: Apache may not be able to read
-   a file with other ownership. ACLs and extended attributes cannot be read portably from PHP and
-   are not preserved (stated limit, D21); then read the `.htaccess` again and compare it with the bytes read in step 2:
-   different → another writer changed it in the meantime: delete the temporary file and start over
-   from step 2 (at most 3 times, then "busy"). Same → `rename()` the temporary file over
-   `.htaccess`. Any failed operation (write, short write, chmod, rename) deletes the temporary file
-   and publishes nothing; the old file is untouched. A removal that leaves zero bytes deletes the
-   file only when the state records that the theme created it.
-5. Between the comparison and the `rename()` another writer that does not lock (WP Fastest Cache
-   uses plain `file_put_contents`) could still write; its change would be lost. That window is the
-   duration of one `rename()` call. Accepted, stated in the risks table.
+4. **Write in place, as WordPress core does.** Open the `.htaccess` with `c+` (creating it with
+   0644 when missing), take `flock(LOCK_EX)` on it, read it again and compare with the bytes of step
+   2: different → another writer changed it meanwhile: unlock and start over from step 2 (at most 3
+   times, then "busy"). Same → `ftruncate`, `fwrite` the new content, check that every byte was
+   written, `fflush`, unlock. Writing in place keeps the file's inode, owner, group, mode, ACLs and
+   a symbolic link's target, so Apache's access to the file is never changed (D21). A short or
+   failed write is answered at once by writing the bytes of step 2 back the same way and reporting
+   it in red with the path; a process killed in the middle of `fwrite` can leave a partial file —
+   the same residual risk WordPress core's own `.htaccess` writes carry, stated in the risks table.
+   A removal that leaves zero bytes deletes the file only when the state records that the theme
+   created it.
+5. Writers that do not lock (WP Fastest Cache uses plain `file_put_contents`) can still write
+   between the comparison and the write; its change would then be lost. That window is the time of
+   one `ftruncate` + `fwrite`. Accepted, stated in the risks table.
 
 Rollback (after a failed check) and every later write go through the same function: they re-read
 the current file and splice only the theme's block, so foreign changes made in the meantime
@@ -221,12 +219,13 @@ outside the theme's block identical.
 2. Preconditions: not multisite; `$is_apache` (Apache or LiteSpeed); the file is writable, or its
    folder is when it does not exist; markers valid; values valid. Otherwise nothing is written and
    the state gives the reason and the Apache snippet to add by hand (D9).
-3. Baseline, proving the origin answers: the theme stores a random 16-character token in a
-   short-lived transient and requests the canonical frontend URL (below) with `?sfx-hc=<token>`
+3. Baseline, proving the origin answers: the theme stores a random 16-character token with a
+   10-minute expiry in `sfx_security_header_server_state` (the only place the token lives) and
+   requests the canonical frontend URL (below) with `?sfx-hc=<token>`
    and the child theme's `style.css?sfx-hc=<token>` via `wp_remote_get` (no cookies, `redirection`
    0, `timeout` 10, `sslverify` as WordPress' own loopback: `apply_filters('https_local_ssl_verify',
-   false)`). On a request whose `sfx-hc` equals the stored token, the module's PHP sends the
-   response header `X-SFX-Origin-Check: <token>`; nothing is sent for any other value, so the
+   false)`). On a request whose `sfx-hc` equals the stored, unexpired token, the module's
+   PHP sends the response header `X-SFX-Origin-Check: <token>`; nothing is sent for any other value, so the
    parameter reflects nothing an outsider chooses. Required: the page answers 200 **with** that
    header (it came from this origin's PHP, not from a CDN or proxy cache), and the file answers
    200. Otherwise nothing is written: "cannot check the site safely", with what was seen, plus the
@@ -236,18 +235,22 @@ outside the theme's block identical.
    the previous block back, or remove the new one), request again, and report the rollback with
    what was seen. If the rollback cannot be published, the report says so in red with the path
    and the lines to delete by hand.
-6. Otherwise record "written" with the time and a hash of the block, and whether the expected
-   headers arrived on the file response: "effective", or "written, but not applied by the server
-   (mod_headers missing or unsupported, e.g. on LiteSpeed)" — yellow, no rollback (the block is
-   then inert).
+6. Otherwise record "written" with the time and a hash of the block, and classify the headers of
+   the file response with the same delivery table as "The check" (missing / differs / still sent /
+   conflict / green). No rollback for a delivery result: the site answers. Only when **none** of the
+   expected headers arrived does the text add "the server may not apply the block (mod_headers
+   missing, or LiteSpeed)"; partial or differing results are shown as such, never as an inert
+   block.
 
 **Remove** (orchestrator decision 2026-12-08, msg_a2f8ca9b85d6): removal always takes place when
 the markers are valid and the file is writable — no value check, no precondition on the site
-answering. Before removing, the baseline of step 3 is attempted (in admin, cron and CLI requests;
-the purge and theme-switch paths too). Then the block is removed. If the baseline was healthy, the
-after-check of steps 4–5 runs: if the site no longer answers correctly, the previous block is put
-back and the report says so. If no healthy baseline was available, the removal stands and the
-report says "removed, not checked".
+answering. Removal's check needs no origin token (the token responder belongs to the module and is
+not loaded once the module is disabled, nor after a theme switch): before removing, the canonical
+URL and `style.css` are requested with a random query string and their statuses recorded; then the
+block is removed and both are requested again. If both were 200 before and one is not after, the
+previous block is put back and the report says so. If the before-requests did not both answer 200,
+the removal stands and the report says "removed, not checked". A CDN that ignores query strings can
+mask the origin here; removal only ever returns to a configuration without the theme's lines.
 
 A PHP process killed between publishing and the after-check leaves an unchecked block; the state
 still says "write started", and the page shows "not checked — run Check now" with the manual undo
@@ -280,8 +283,10 @@ says "not checked" with the reason.
   while it stays the same. WP-Cron runs only on a request that reaches WordPress; on a site whose
   every visit is cached and that nobody opens in wp-admin the retry waits (D13). The page shows the
   time of the last reconcile.
-- **Outdated notice** (orchestrator decision 2): while the switch is on and the block in the file
-  differs from the settings (refused value, read-only file, site not checkable, busy, rolled back),
+- **Outdated notice** (orchestrator decision 2): whenever the block in the file differs from what
+  the intent asks for — a different or missing block while intent is on, or a block still present
+  while the switch is off (refused value, read-only file, damaged markers, site not checkable, busy,
+  rolled back) —
   every admin page shows users with `manage_options` who also pass
   `AccessControl::can_access_theme_settings()` (the module page's own permission) the notice "Server headers outdated: pages from
   the page cache and files still send the previous security headers — <reason>", linking to the
@@ -291,8 +296,12 @@ says "not checked" with the reason.
   switched away (`switch_theme`), and data purge.
   - Module disabled: `GeneralThemeOptions\Controller::handle_security_header()` calls
     `HtaccessBlock` removal by marker name, in admin requests only (the Controller of the disabled
-    module does not load, so no cron of its own runs), and again on every admin request while a
-    block of ours is left in the file — that is the retry path while the module is off. Whether a block is left is read
+    module does not load), and again on every admin request while a block of ours is left in the
+    file. Because the disabled module's cron does not run, `GeneralThemeOptions\Controller` (always
+    loaded) schedules its own daily event `sfx_general_options_htaccess_cleanup` while the module is
+    disabled and a block remains, and registers its callback, which removes the block by marker name;
+    the event is cleared once no block remains. These two are the retry paths while the module is
+    off. Whether a block is left is read
     from the file, not from an option, so deleting the module's options cannot hide it: a user with
     the module's permission (`manage_options` and `can_access_theme_settings()`) then sees a notice with the reason and the lines to delete.
   - Theme switch: one attempt in `switch_theme`; afterwards the theme's code no longer runs, so a
@@ -381,7 +390,15 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
   plain twice (warm, then measure), and the plain `style.css`. Delivery findings per the table
   against the cache-busted answer (presence, value, duplicates, still-sent). Site Check does not
   read Security Header options; its remedy text names the switch unconditionally. The page cache
-  found is named. The loopback budget (`Fetch::BUDGET`) bounds these four requests.
+  found is named. These requests and their own comparison request (the existing missing-page
+  comparison URL, requested through `Fetch` in the same batch) share one `Fetch::BUDGET`. The existing
+  evidence rules apply to every response of the batch: a challenge, an empty body, a non-2xx status,
+  a redirect, or a page that the comparison shows to be a soft-404 makes that delivery finding "not
+  checked" with the reason, never "missing".
+- **`Fetch` result extension**: `Fetch::loopback()` gains an optional list of header names to keep;
+  for those it returns `headers_all` (name → list of values, each value cut at 8 KB and marked when
+  cut) without changing the existing scalar `headers` fields or their consumers (challenge
+  detection). Two identical repeated fields stay two list entries.
 - **Page cache found**: a new root shared class `SFX\PageCache` (beside `TelNormalizer`, usable by
   every module, no module edge) reads the active plugins and `WP_CACHE`: WP Fastest Cache, WP Rocket,
   W3 Total Cache, WP Super Cache → "can serve pages as files"; LiteSpeed Cache → "server cache";
@@ -420,7 +437,8 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
 - D5 Only the theme's own block changes; everything else byte-identical (Daniel, AC-14).
 - D6 Own splice with atomic publication (temp file + identity re-check + `rename`) instead of
   `insert_with_markers()`; new blocks at the top of the file.
-- D7 Theme writes serialised by `flock` on the module's own `Controller.php`; no option lock.
+- D7 Theme writes serialised by `flock` on `inc/HtaccessBlock.php` (the one lock every caller —
+  reconcile, removal, purge, cleanup — takes); no option lock.
 - D8 Removal always runs when the markers are valid and the file is writable; checked when possible
   (orchestrator, msg_a2f8ca9b85d6, point 1).
 - D9 Every refused or failed write shows the Apache snippet as the manual path.
@@ -437,11 +455,13 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
 - D17 The "via php" gap is reported red (Daniel, decision A), found by measurement (plain cached
   answer vs. PHP answer), with cause text that does not claim more certainty than it has.
 - D18 Origin proof by a stored random token echoed as a response header only by this site's PHP.
-- D19 Supported server: Apache 2.4; LiteSpeed gets the same block without a promise, result measured.
+- D19 Supported server: Apache 2.4; LiteSpeed gets the same block and check without a promise, red with "ask your host" when the headers do not arrive (orchestrator, msg_78d290abe1b4).
 - D20 Block editing lives in a root shared class `SFX\HtaccessBlock`, so purge and module-disable
   cleanup need no new module edge.
-- D21 Atomic publication keeps mode, owner and group or refuses; symlinked `.htaccess` refused;
-  ACLs not preserved (stated limit).
+- D22 Removal checks by status only (no origin token), so it works with the module disabled and after a theme switch.
+- D21 In-place write under `flock` with an identity re-check, like WordPress core's own `.htaccess`
+  writes: keeps inode, owner, group, mode, ACLs and symlink targets; a short write is reverted at
+  once; a process killed mid-write is a stated residual risk.
 
 ## Risks and how they are covered
 
@@ -450,11 +470,11 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
 | Write breaks the site | origin-proven checks before and after, rollback, fixed directives, `IfModule` |
 | CDN or proxy masks the origin | token header required in the page answer (D18) |
 | Process killed mid-write | "not checked" state, manual undo text (D10) |
-| Partial or failed write | temp file + `rename`; old file untouched on any failure |
-| Ownership or permissions lost by the new file | mode, owner, group copied and checked, else refused (D21) |
+| Partial or failed write | byte count checked, old bytes written back at once; process killed mid-write = residual risk as in WordPress core (D21) |
+| Ownership, ACLs or permissions changed | in-place write keeps them (D21) |
 | Directive or expression injection | serialisation and refusal rules (D14), fixed names |
 | Duplicates | PHP responses excluded; unset + always set in scope (D2) |
-| Foreign bytes changed | splice of own block only, identity re-check before `rename`; remaining window = one `rename()` call against non-locking writers (accepted) |
+| Foreign bytes changed | splice of own block only, identity re-check under `flock`; remaining window = one `ftruncate` + `fwrite` against non-locking writers (accepted) |
 | Damaged markers | refused, shown with line numbers |
 | Cache plugin drops the block | reconcile in admin and cron (D13) |
 | Concurrent theme writes | `flock` (D7); intent re-read inside the lock |
@@ -494,10 +514,11 @@ run, plus a `php:8.2-apache` container for mod_php:
 - Delivery matrix: a disabled CSP still present on the cached page → "still sent"; equal stale
   answers on the module page → red against the settings; a later foreign `<FilesMatch>` setting the
   same header → "conflict" or "differs".
-- Metadata: a temporary file whose group cannot be set (unit test) → refused, old file untouched;
-  a symlinked `.htaccess` → refused.
-- Lifecycle: module disabled while a block exists → removal on the next admin request; purge with a
-  busy lock → state and cron kept.
+- Metadata: owner, group, mode and inode unchanged after create, update and remove (real run);
+  a short write (unit test with a failing writer) → old bytes back, reported.
+- Lifecycle: module disabled while a block exists → removal on the next admin request and by the
+  General Theme Options cron callback in a cron-only request; purge with a busy lock → state kept,
+  retried; switch off with a read-only file → outdated notice.
 - Permission: a `manage_options` user excluded by `SFX_THEME_ADMINS` sees no notice and cannot run
   Check now.
 - Screenshots of the Security Header page (switch, status panel, outdated notice, snippet state)
