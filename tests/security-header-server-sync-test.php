@@ -224,6 +224,8 @@ ServerSync::reconcile('settings');
 $state = ServerSync::state();
 $state['last']['result'] = 'write_started';
 $GLOBALS['opts'][ServerSync::STATE] = $state;
+$GLOBALS['site'] = site(['reference_status' => 503]);
+check(ServerSync::reconcile_and_check()['last']['result'] === 'write_started', 'unchecked write + Check now whose PHP answer is 503 (proof present) → still not checked');
 $GLOBALS['site'] = site(['css_status' => 503]);
 check(ServerSync::reconcile_and_check()['last']['result'] === 'write_started', 'unchecked write + Check now that could not read style.css → still not checked');
 $GLOBALS['site'] = site();

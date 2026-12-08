@@ -399,6 +399,10 @@ final class ServerSync
         if (($reference['headers_all'][strtolower(Origin::HEADER)][0] ?? '') !== $token) {
             return self::set('check', $check + ['result' => 'not_checked', 'reason' => 'origin']);
         }
+        $reference_why = HeaderDelivery::usable($reference, 'page');
+        if ($reference_why !== '') {
+            return self::set('check', $check + ['result' => 'not_checked', 'reason' => $reference_why]); // a failing PHP answer proves nothing
+        }
         Origin::fetch($url); // warm the cache; the next request is the measured one
         $page = Origin::fetch($url);
         $file = Origin::fetch(get_stylesheet_uri());
