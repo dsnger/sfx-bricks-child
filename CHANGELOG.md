@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.4] - 2026-12-08
+
 ### Fixed
 
 - Sicherheits-Check, .htaccess template: copying the whole tab into the root `.htaccess` no longer takes a site down. The `.git` block is now a root rule that only answers "not found" for `.git` addresses (it used to deny everything, meant for a file inside `.git`). The blocks are grouped by target file with the path as the heading, and the uploads block — which in the root would block `index.php` — sits behind a closed disclosure that names its file, so selecting and copying the page leaves it out; it is not offered at all where the uploads folder holds the site's own PHP files.
