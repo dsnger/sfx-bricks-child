@@ -419,13 +419,14 @@ cause stay. On the Security Header page a reason shared by every unmeasured cell
 written once above the table and the cells say "not checked"; a deviation that is not red is
 muted and marked "(neutral)".
 
-**Guidance in mixed states** (D28): the check's recommendation and steps ask to fill or switch on
-headers; they are replaced by one sentence (a) in the Hinweis state, where every protective header
-is set and a finding names an optional improvement: "The protective headers are set. The findings
-above name what could still be improved; change it in Security Header if you want to.", and (b) in
-the Rot/Gelb state when every browser finding is Grün and only the delivery part is red: "The
-headers are set in Security Header. The delivery finding above names why they do not arrive on
-cached pages or files and what to do." Otherwise the steps stay as they are.
+**Guidance in mixed states** (D28, widened after Gate A gr4look7 pass 2): the check's recommendation
+and steps ask to fill or switch on headers; whenever no browser finding is Rot or Gelb (each is Grün
+or Hinweis) and the check is not Grün, they are replaced by one sentence: when the delivery part is
+red or could not be measured, "The headers are set in Security Header. The delivery finding above
+names why they do not arrive on cached pages or files, or why it could not be measured, and what to
+do."; otherwise "The protective headers are set. The findings above name what could still be
+improved; change it in Security Header if you want to." With a browser finding Rot or Gelb the steps
+stay as they are.
 
 **Expected set.** On the Security Header page: the header list and values the module's settings
 give (the same function that builds the block), checked over the union of all header names the
