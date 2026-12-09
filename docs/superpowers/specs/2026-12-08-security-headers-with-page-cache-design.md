@@ -388,16 +388,24 @@ Delivery results, kept separate from the existing policy grading:
 | A request failed, timed out, or left the host | "not checked" with the reason |
 | Every header present once with the PHP answer's value | green |
 
-**What is red** (narrowed 2026-12-09, story's fifth change record, D27): a result above is red only
-when it lowers protection — one of the six protective headers (Strict-Transport-Security,
-Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy,
-Permissions-Policy: the ones the browser part grades) is missing, differs or comes twice. X-Frame-
-Options does not count when the same answer carries exactly one Content-Security-Policy with a
-`frame-ancestors` directive, since framing is protected either way. Every other deviation — any
-result of the other module headers, and "still sent" of any header — is a hint, shown with its
-label and one sentence: these headers protect nothing by their presence, or the extra header adds
-protection, so the difference does not weaken the site. The same rule decides red in the Site Check
-and in the Security Header page's table and cause texts.
+**What is red** (narrowed 2026-12-09, story's fifth change record, D27): a delivery result is red
+only when one of the six protective headers (Strict-Transport-Security, Content-Security-Policy,
+X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy: the ones the browser
+part grades) is "missing", "differs" or "conflict (sent twice)" on the cached page or the file. A
+protective header sent twice is red even when it is expected absent ("conflict" is decided before
+"still sent", as today). X-Frame-Options is exempt when the same answer carries exactly one
+Content-Security-Policy field, not cut, in which every policy that has `frame-ancestors` lists
+exactly `'none'` or `'self'` and at least one has it — the rule the browser part's framing finding
+already uses; a wildcard or any other source list does not exempt it. Every other deviation — any
+result of the other module headers, and "still sent" of a single unexpected field of any header —
+is a hint: shown with its label and one sentence that says what was compared, not that it is
+harmless — "Shown for information: the risk grading covers only the six protective headers
+(HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy); the others and headers
+sent in addition are compared for delivery, not judged." The same rule decides red in the Site
+Check, in the Security Header page's check table and cause texts, and in its "after the write"
+line for style.css. A check that produced no rows ("Not checked: <reason>") is shown plainly, not
+red: nothing was measured. Operational alarms (write failed, rollback, pause, Delete by hand) stay
+red as they are.
 
 **Expected set.** On the Security Header page: the header list and values the module's settings
 give (the same function that builds the block), checked over the union of all header names the
@@ -563,7 +571,9 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
   only for the six protective headers missing, differing or sent twice; one function in
   `SFX\HeaderDelivery` decides it per cell and both the Site Check and the Security Header page use
   it. A stored check from before the change, which has no such mark, keeps the earlier rule until
-  the next check.
+  the next check. The X-Frame-Options exemption mirrors the browser part's framing rule
+  (`'none'`/`'self'` only) inside `HeaderDelivery`, since the Security Header page may not call
+  the Site Check module.
 - D20 Block editing lives in a root shared class `SFX\HtaccessBlock`, so purge and module-disable
   cleanup need no new module edge.
 - D22 Removal checks by status only (no origin token), so it works with the module disabled and after a theme switch.
