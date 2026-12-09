@@ -1361,6 +1361,21 @@ foreach ($r['findings'] as $f) {
 assert_true(strpos($feed_label, 'switched off by this theme') !== false && strpos($feed_label, 'purge the page cache') !== false, 'names the switch and the stored copy: ' . $feed_label);
 [, $r] = observe_joined('version_leaks', $vl([200, $gen], static fn(string $v) => $v === 'busted' ? [404, $wp_die_xml] : [200, $wp_die_xml]));
 assert_same(Status::GREEN, $vs($r)[1], 'fresh 404 beside the stored copy → Grün');
+$label_of_feed = static function (array $r): string {
+    foreach ($r['findings'] as $f) {
+        if ($f['id'] === 'version_leaks:/feed/') {
+            return $f['label'];
+        }
+    }
+    return '';
+};
+[, $r] = observe_joined('version_leaks', $vl([200, $gen], [404, $wp_die_xml]));
+assert_same(Status::GREEN, $vs($r)[1], 'the switch\'s fresh 404 answer → Grün');
+assert_true(strpos($label_of_feed($r), 'switched off by this theme') !== false && strpos($label_of_feed($r), 'purge') === false, 'fresh answer: names the switch, no purge sentence: ' . $label_of_feed($r));
+\SFX\SiteCheck\ThemeSwitches::$probe = null;
+[, $r] = observe_joined('version_leaks', $vl([200, $gen], [404, $wp_die_xml]));
+assert_true(strpos($label_of_feed($r), 'feed not present') !== false, 'switch off: a 404 stays "feed not present"');
+\SFX\SiteCheck\ThemeSwitches::$probe = static fn(string $key): bool => $key === 'disable_feeds';
 [, $r] = observe_joined('version_leaks', $vl([200, $gen], [200, '<error><code>wp_die</code>'])); // cut / malformed
 assert_same(Status::UNKNOWN, $vs($r)[1], 'switch on, malformed error document → still Nicht prüfbar');
 [, $r] = observe_joined('version_leaks', $vl([200, $gen], [200, $wp_die_xml, ['truncated' => true]]));
@@ -1383,6 +1398,10 @@ $GLOBALS['stub']['routes'] = ['https://ex.test/' => ['status' => 302, 'headers' 
 assert_same(['https://ex.test/'], array_column(OutsideChecks::targets('security_headers', ctx())['targets'], 'url'), 'a redirect off the site is not followed: "/" stays');
 $GLOBALS['stub']['routes'] = ['https://ex.test/' => ['status' => 302, 'headers' => ['location' => '/a']], 'https://ex.test/a' => ['status' => 302, 'headers' => ['location' => '/b']], 'https://ex.test/b' => ['status' => 302, 'headers' => ['location' => '/c']]];
 assert_same(['https://ex.test/'], array_column(OutsideChecks::targets('security_headers', ctx())['targets'], 'url'), 'a third hop is not followed: "/" stays');
+$GLOBALS['stub']['routes'] = ['https://ex.test/' => ['status' => 302, 'headers' => ['location' => '/de/#welcome']]];
+assert_same(['https://ex.test/de/'], array_column(OutsideChecks::targets('security_headers', ctx())['targets'], 'url'), 'a fragment in the redirect is dropped (the cache-busting query must not land in it)');
+$GLOBALS['stub']['routes'] = ['https://ex.test/' => ['status' => 302, 'headers' => ['location' => '/de/']], 'https://ex.test/de/' => new WP_Error('http_request_failed', 'Operation timed out after 10001 milliseconds')];
+assert_same(['https://ex.test/'], array_column(OutsideChecks::targets('security_headers', ctx())['targets'], 'url'), 'no answer after a redirect: "/" stays');
 unset($GLOBALS['stub']['routes']);
 
 // Gate B pass 2: signatures before the cut-error rule (owner ruling 2026-10-11).

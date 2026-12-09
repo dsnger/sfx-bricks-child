@@ -48,21 +48,26 @@ final class HeaderChecks
 
     /**
      * home_url('/') after at most two redirects that stay on the site (each URL passing
-     * Fetch's guard, so scheme, host and port stay); null when one leaves it or a third
-     * would be needed. A failed request ends the walk at the URL it was made to.
+     * Fetch's guard, so scheme, host and port stay; a fragment dropped); null when one leaves
+     * it, a third would be needed, or a request gave no answer ($why: 'redirects' | 'error').
      *
      * @param list<string> $keep header names Fetch returns whole (the delivery part's)
      */
-    public static function canonical_home(array $keep = []): ?string
+    public static function canonical_home(array $keep = [], ?string &$why = null): ?string
     {
         $url = home_url('/');
         for ($hop = 0; ; $hop++) {
             $r = Fetch::loopback('GET', $url, null, false, $keep);
+            if ($r['error'] !== '') {
+                $why = 'error';
+                return null;
+            }
             if (!$r['redirect']) {
                 return $url;
             }
-            $next = self::absolute((string) $r['location'], $url);
+            $next = explode('#', self::absolute((string) $r['location'], $url), 2)[0];
             if ($hop === 2 || $next === '' || !Fetch::allowed_url($next)) {
+                $why = 'redirects';
                 return null;
             }
             $url = $next;
@@ -321,9 +326,9 @@ final class HeaderChecks
     {
         $keep = array_merge(HeaderDelivery::KNOWN, self::CACHE_SIGNS);
         // The resolving requests also warm the cache for the plain request below.
-        $url = self::canonical_home($keep);
+        $url = self::canonical_home($keep, $why);
         if ($url === null) {
-            return ['state' => 'unknown', 'reason' => 'redirects'];
+            return ['state' => 'unknown', 'reason' => (string) $why];
         }
         $busted = self::delivery_response(Fetch::loopback('GET', $url . (strpos($url, '?') === false ? '?' : '&') . 'sfxcb=' . bin2hex(random_bytes(6)), null, false, $keep));
         $expected = HeaderDelivery::expected_from($busted);
@@ -635,15 +640,16 @@ final class HeaderChecks
         if ($kind === 'feed' && $states === ['gone', 'gone']) {
             return ['state' => 'absent', 'reason' => ''];
         }
-        // A stored copy of "Disable Feeds"' answer (2xx), on its own or beside the fresh 404/410.
-        if ($kind === 'feed' && array_diff($states, ['switched_off', 'gone']) === [] && in_array('switched_off', $states, true)) {
-            return ['state' => 'switched_off', 'reason' => ''];
+        // "Disable Feeds"' own answer, fresh (404/410) or a stored 2xx copy, possibly beside a plain 404/410.
+        $off = ['switched_off', 'switched_off_stored'];
+        if ($kind === 'feed' && array_diff($states, array_merge($off, ['gone'])) === [] && array_intersect($off, $states) !== []) {
+            return ['state' => 'switched_off', 'reason' => '', 'stored' => in_array('switched_off_stored', $states, true)];
         }
 
         return ['state' => 'unknown', 'reason' => $reason !== '' ? $reason : __('the two fetches did not agree', 'sfxtheme')];
     }
 
-    /** @return array{0:string, 1:string} found | clean | off | gone | failed, and the reason for failed */
+    /** @return array{0:string, 1:string} found | clean | off | gone | switched_off | switched_off_stored | failed, and the reason for failed */
     private static function variant_state(string $kind, ?array $obs, array $comparison, string $version, bool $generator_off = false, bool $feeds_off = false): array
     {
         $state = self::page_state($obs, $kind === 'feed');
@@ -652,6 +658,9 @@ final class HeaderChecks
             // Rule 4 before the status: only a complete, non-empty error page means "not present".
             $gone = $r !== null && !$r['challenge'] && !$r['redirect'] && in_array($r['status'], [404, 410], true)
                 && trim($r['body']) !== '' && !$r['truncated'];
+            if ($gone && $kind === 'feed' && $feeds_off && Observations::wp_die_xml($r['body'], false)) {
+                return ['switched_off', '']; // "Disable Feeds"' own fresh answer
+            }
             return [$gone ? 'gone' : 'failed', $gone ? '' : $state['reason']];
         }
         $r = Observations::response($obs);
@@ -678,7 +687,7 @@ final class HeaderChecks
             : Observations::html_document($r['body']) !== null;
 
         if (!$parsed && $kind === 'feed' && $feeds_off && Observations::wp_die_xml($r['body'], $r['truncated'])) {
-            return ['switched_off', '']; // the theme's own switch, and positively its answer (spec change 2026-12-09)
+            return ['switched_off_stored', '']; // a 2xx copy of the switch's answer (spec change 2026-12-09)
         }
 
         return $parsed ? ['clean', ''] : ['failed', $kind === 'feed' ? __('the answer is not a feed', 'sfxtheme') : __('the answer is not an HTML page', 'sfxtheme')];
@@ -738,7 +747,9 @@ final class HeaderChecks
                     $findings[] = Observations::finding('version_leaks', $target, Status::GREEN, $target . ' — ' . __('feed not present', 'sfxtheme'));
                     break;
                 case 'switched_off':
-                    $findings[] = Observations::finding('version_leaks', $target, Status::GREEN, $target . ' — ' . __('feed switched off by this theme\'s WP Optimizer. A page cache still serves a stored copy of that answer with status 200; purge the page cache once.', 'sfxtheme'));
+                    $findings[] = Observations::finding('version_leaks', $target, Status::GREEN, $target . ' — ' . (empty($s['stored'])
+                        ? __('feed switched off by this theme\'s WP Optimizer', 'sfxtheme')
+                        : __('feed switched off by this theme\'s WP Optimizer. A page cache still serves a stored copy of that answer with status 200; purge the page cache once.', 'sfxtheme')));
                     break;
                 default:
                     $findings[] = Observations::finding('version_leaks', $target, Status::UNKNOWN, $target . ' — ' . (string) ($s['reason'] ?? ''));

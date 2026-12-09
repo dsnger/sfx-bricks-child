@@ -136,4 +136,13 @@ $GLOBALS['opts'][ServerSync::STATE] = ['check' => ['time' => time(), 'url' => 'h
 $html = page();
 check(strpos($html, '<p>Not checked: ') !== false && strpos($html, 'class="sfx-status-red">Not checked') === false, 'nothing measured → not red');
 
+// Gate B gbhr7k2q: "none arrived on style.css" follows the same red rule.
+$GLOBALS['opts'][ServerSync::STATE] = ['last' => ['result' => 'written', 'reason' => '', 'time' => time(), 'trigger' => 'settings', 'server_may_not_apply' => true,
+    'file' => ['strict-transport-security' => ['result' => 'missing', 'reason' => '', 'weakens' => true]]]];
+$html = page();
+check(strpos($html, '<span class="sfx-status-red">None of the headers arrived on style.css') !== false, 'all missing, a protective one among them → red');
+$GLOBALS['opts'][ServerSync::STATE]['last']['file'] = ['cross-origin-opener-policy' => ['result' => 'missing', 'reason' => '', 'weakens' => false]];
+$html = page();
+check(strpos($html, '<span>None of the headers arrived on style.css') !== false, 'only neutral ones expected and missing → not red');
+
 echo "PASS: security-header-admin-page-test\n";

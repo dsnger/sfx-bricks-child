@@ -226,7 +226,8 @@ final class StatusPanel
             )) . '</span>';
         }
         if (!empty($last['server_may_not_apply'])) {
-            echo '<br>' . esc_html__('None of the headers arrived on style.css: the server may not apply the lines (mod_headers missing, or LiteSpeed).', 'sfxtheme');
+            $red = array_filter((array) ($last['file'] ?? []), static fn($cell): bool => \SFX\HeaderDelivery::red((array) $cell)) !== [];
+            echo '<br>' . ($red ? '<span class="sfx-status-red">' : '<span>') . esc_html__('None of the headers arrived on style.css: the server may not apply the lines (mod_headers missing, or LiteSpeed).', 'sfxtheme') . '</span>';
         } else {
             // A partial result of the after-write check is shown too, not only "none arrived".
             $labels = self::result_labels();

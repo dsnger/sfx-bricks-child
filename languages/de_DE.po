@@ -11629,3 +11629,6 @@ msgstr "Nicht rot: Als Risiko bewertet werden nur die sechs schützenden Header 
 
 msgid "feed switched off by this theme's WP Optimizer. A page cache still serves a stored copy of that answer with status 200; purge the page cache once."
 msgstr "Feed durch den WP Optimizer dieses Themes abgeschaltet. Ein Seiten-Cache liefert noch eine gespeicherte Kopie dieser Antwort mit Status 200; den Seiten-Cache einmal leeren."
+
+msgid "feed switched off by this theme's WP Optimizer"
+msgstr "Feed durch den WP Optimizer dieses Themes abgeschaltet"
