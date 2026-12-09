@@ -13,7 +13,6 @@ use SFX\HtaccessBlock;
  */
 final class StatusPanel
 {
-    private const RED = ['missing', 'differs', 'still_sent', 'conflict'];
 
     /** Why the switch cannot be used here, or '' when it can. */
     public static function switch_unavailable(): string
@@ -227,23 +226,29 @@ final class StatusPanel
             )) . '</span>';
         }
         if (!empty($last['server_may_not_apply'])) {
-            echo '<br>' . esc_html__('None of the headers arrived on style.css: the server may not apply the lines (mod_headers missing, or LiteSpeed).', 'sfxtheme');
+            $red = array_filter((array) ($last['file'] ?? []), static fn($cell): bool => \SFX\HeaderDelivery::red((array) $cell)) !== [];
+            echo '<br>' . ($red ? '<span class="sfx-status-red">' : '<span>') . esc_html__('None of the headers arrived on style.css: the server may not apply the lines (mod_headers missing, or LiteSpeed).', 'sfxtheme') . '</span>';
         } else {
             // A partial result of the after-write check is shown too, not only "none arrived".
             $labels = self::result_labels();
             $bad = [];
+            $red = false;
             foreach ((array) ($last['file'] ?? []) as $name => $cell) {
                 $result = (string) ($cell['result'] ?? '');
                 if ($result !== '' && $result !== 'ok') {
                     $bad[] = ($labels[$result] ?? $result) . ': ' . $name;
+                    $red = $red || \SFX\HeaderDelivery::red((array) $cell);
                 }
             }
             if ($bad !== []) {
-                echo '<br><span class="sfx-status-red">' . esc_html(sprintf(
+                echo '<br><span class="' . ($red ? 'sfx-status-red' : '') . '">' . esc_html(sprintf(
                     /* translators: %s: list of headers with their result */
                     __('After the write, on style.css: %s', 'sfxtheme'),
                     implode('; ', $bad)
                 )) . '</span>';
+                if (!$red) {
+                    echo '<br>' . esc_html(self::not_judged());
+                }
             }
         }
         if (in_array($last['result'] ?? '', ['written', 'removed'], true)) {
@@ -283,7 +288,7 @@ final class StatusPanel
             (string) ($check['url'] ?? '—')
         )) . '</p>';
         if (($check['result'] ?? '') !== 'checked') {
-            echo '<p class="sfx-status-red">' . esc_html(sprintf(
+            echo '<p>' . esc_html(sprintf(
                 /* translators: %s: reason */
                 __('Not checked: %s', 'sfxtheme'),
                 self::reason((string) ($check['reason'] ?? ''))
@@ -296,6 +301,29 @@ final class StatusPanel
         $red_page = false;
         $file_red = false;
         $missing = false;
+        $hint = false;
+        $shown = [];
+        foreach ((array) ($check['rows'] ?? []) as $name => $row) {
+            $page = (array) ($row['page'] ?? []);
+            $file = (array) ($row['file'] ?? []);
+            if (isset($expected[$name]) || ($page['result'] ?? 'ok') !== 'ok' || ($file['result'] ?? 'ok') !== 'ok') {
+                $shown[$name] = ['page' => $page, 'file' => $file];
+            }
+        }
+        // A reason every unmeasured cell of a column shares is said once above the table (D28).
+        $shared = [];
+        foreach (['page' => __('Cached page', 'sfxtheme'), 'file' => 'style.css'] as $col => $label) {
+            $reasons = array_unique(array_map(static fn(array $r): string => (string) ($r[$col]['reason'] ?? ''), array_filter($shown, static fn(array $r): bool => ($r[$col]['result'] ?? '') === 'not_checked')));
+            if (count($reasons) === 1) {
+                $shared[$col] = true;
+                echo '<p>' . esc_html(sprintf(
+                    /* translators: 1: column (Cached page or style.css), 2: reason */
+                    __('%1$s: not checked — %2$s', 'sfxtheme'),
+                    $label,
+                    self::reason((string) reset($reasons))
+                )) . '</p>';
+            }
+        }
         echo '<table class="widefat striped"><thead><tr><th>' . esc_html__('Header', 'sfxtheme') . '</th><th>' . esc_html__('Cached page', 'sfxtheme') . '</th><th>style.css</th></tr></thead><tbody>';
         foreach ((array) ($check['rows'] ?? []) as $name => $row) {
             $page = (array) ($row['page'] ?? []);
@@ -303,21 +331,30 @@ final class StatusPanel
             if (!isset($expected[$name]) && ($page['result'] ?? 'ok') === 'ok' && ($file['result'] ?? 'ok') === 'ok') {
                 continue; // switched off and absent: nothing to show
             }
-            $red_page = $red_page || in_array($page['result'] ?? '', self::RED, true);
-            $file_red = $file_red || in_array($file['result'] ?? '', self::RED, true);
-            $missing = $missing || ($page['result'] ?? '') === 'missing' || ($file['result'] ?? '') === 'missing';
+            $red_page = $red_page || \SFX\HeaderDelivery::red($page);
+            $file_red = $file_red || \SFX\HeaderDelivery::red($file);
+            $missing = $missing || (($page['result'] ?? '') === 'missing' && \SFX\HeaderDelivery::red($page)) || (($file['result'] ?? '') === 'missing' && \SFX\HeaderDelivery::red($file));
+            $hint = $hint || (!in_array($page['result'] ?? 'ok', ['ok', 'not_checked'], true) && !\SFX\HeaderDelivery::red($page))
+                || (!in_array($file['result'] ?? 'ok', ['ok', 'not_checked'], true) && !\SFX\HeaderDelivery::red($file));
             echo '<tr><td>' . esc_html((string) $name) . '</td>';
-            foreach ([$page, $file] as $cell) {
+            foreach (['page' => $page, 'file' => $file] as $col => $cell) {
                 $result = (string) ($cell['result'] ?? '');
-                $text = $result === 'not_checked'
-                    ? sprintf(__('not checked: %s', 'sfxtheme'), self::reason((string) ($cell['reason'] ?? '')))
-                    : ($labels[$result] ?? $result);
-                $class = in_array($result, self::RED, true) ? 'sfx-status-red' : ($result === 'ok' ? 'sfx-status-green' : '');
+                $red = \SFX\HeaderDelivery::red($cell);
+                $neutral = !$red && !in_array($result, ['ok', 'not_checked'], true);
+                if ($result === 'not_checked') {
+                    $text = isset($shared[$col]) ? $labels['not_checked'] : sprintf(__('not checked: %s', 'sfxtheme'), self::reason((string) ($cell['reason'] ?? '')));
+                } else {
+                    $text = ($labels[$result] ?? $result) . ($neutral ? ' ' . __('(neutral)', 'sfxtheme') : '');
+                }
+                $class = $red ? 'sfx-status-red' : ($result === 'ok' ? 'sfx-status-green' : ($neutral ? 'sfx-status-muted' : ''));
                 echo '<td class="' . esc_attr($class) . '">' . esc_html($text) . '</td>';
             }
             echo '</tr>';
         }
         echo '</tbody></table>';
+        if ($hint) {
+            echo '<p>' . esc_html(self::not_judged()) . '</p>';
+        }
         if (!$red_page && !$file_red) {
             return; // nothing measured red; an unmeasured cell shows its own reason
         }
@@ -342,6 +379,12 @@ final class StatusPanel
         if ($missing && $server === 'litespeed') {
             echo '<p>' . esc_html__('LiteSpeed: not promised for this feature — ask your host.', 'sfxtheme') . '</p>';
         }
+    }
+
+    /** Why a deviation that is not red is still shown (story's fifth change record). */
+    private static function not_judged(): string
+    {
+        return __('Not red: the risk grading covers only the six protective headers (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy), and X-Frame-Options counts as covered when a Content-Security-Policy with frame-ancestors \'none\' or \'self\' arrives; the others and headers sent in addition are compared for delivery, not judged.', 'sfxtheme');
     }
 
     /** @return array<string, string> delivery result => label */

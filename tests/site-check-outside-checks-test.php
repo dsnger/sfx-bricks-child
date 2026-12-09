@@ -895,6 +895,18 @@ assert_same(Status::UNKNOWN, $r['status'], 'sources without answer → Nicht pr�
 $feed = '<rss xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><item><dc:creator><![CDATA[maxm]]></dc:creator></item></channel></rss>';
 [, $r] = run_browser('usernames_public', ctx(), static fn($u) => strpos($u, '/feed/') !== false ? [200, $feed] : [404, 'nf']);
 assert_same(Status::YELLOW, statuses($r)['usernames_public:user-2'], 'feed creator equal to a login → Gelb');
+// conrizon.com 2026-12-09: the feed source while "Disable Feeds" is on and a cache serves its wp_die answer as 200.
+$wp_die_xml = "<error><code>wp_die</code><message><![CDATA[Feed disabled]]></message><data><status>410</status></data></error>";
+$GLOBALS['stub']['routes'] = ['https://ex.test/?author=1' => ['status' => 404]];
+[, $r] = run_browser('usernames_public', ctx(), static fn($u) => strpos($u, '/feed/') !== false ? [200, $wp_die_xml] : [404, 'nf']);
+assert_same(Status::UNKNOWN, statuses($r)['usernames_public:feed'] ?? null, 'switch off: a stored wp_die answer → feed Nicht prüfbar (as before)');
+\SFX\SiteCheck\ThemeSwitches::$probe = static fn(string $key): bool => $key === 'disable_feeds';
+[, $r] = run_browser('usernames_public', ctx(), static fn($u) => strpos($u, '/feed/') !== false ? [200, $wp_die_xml] : [404, 'nf']);
+assert_true(!isset(statuses($r)['usernames_public:feed']), 'switch on: the switch\'s own answer closes the feed source');
+assert_same(Status::GREEN, $r['status'], 'conrizon: every source closed, no match → Grün');
+[, $r] = run_browser('usernames_public', ctx(), static fn($u) => strpos($u, '/feed/') !== false ? [200, '<html>x</html>'] : [404, 'nf']);
+assert_same(Status::UNKNOWN, statuses($r)['usernames_public:feed'] ?? null, 'switch on, an HTML page on the feed → still Nicht prüfbar');
+\SFX\SiteCheck\ThemeSwitches::$probe = null;
 $GLOBALS['stub']['users'] = [];
 
 // ---------------------------------------------------------------- robots_txt (browser)
@@ -994,7 +1006,7 @@ function delivery(array $o = []): array
 assert_same('ok', $d['state'], 'delivery measured: ' . json_encode($d));
 assert_same(['delivery-summary'], array_keys($f), 'one delivery finding, not one per header');
 assert_same(Status::GREEN, $f['delivery-summary']['status'], 'cached page and style.css carry the header → Grün');
-assert_true(strpos($f['delivery-summary']['label'], 'cached home page: all arrive; style.css: all arrive') !== false, 'all arrive, said once: ' . $f['delivery-summary']['label']);
+assert_same('Delivery (server-side): the protective headers the site sends (1 of 6) arrive on the cached home page and style.css.', $f['delivery-summary']['label'], 'all that are sent arrive: one short line naming how many');
 assert_true(strpos($f['delivery-summary']['label'], 'Remedy') === false, 'no remedy when nothing is missing');
 $methods = array_column($GLOBALS['stub']['requests'] ?? [], 'url');
 
@@ -1025,9 +1037,19 @@ assert_same(Status::YELLOW, $s['security_headers:framing'] ?? null, 'framing is 
 assert_same(Status::YELLOW, $s['security_headers:permissions-policy'] ?? null, 'a header PHP does not send either stays its own finding');
 assert_same(Status::RED, $s['security_headers:delivery-summary'] ?? null, 'the delivery summary carries the missing ones');
 assert_true(strpos($r['findings'][array_search('security_headers:delivery-summary', array_column($r['findings'], 'id'), true)]['label'], 'missing (2): strict-transport-security, x-frame-options') !== false, 'both listed');
-// Delivery measured another address than the browser (the home page redirects): both findings stay.
+// The home page redirects (spec change 2026-12-09): browser and delivery both grade /de/, so the drop applies.
 stub_reset(['route_fn' => delivery_site(['php' => $php_two, 'cached' => ['content-type' => 'text/html', 'cf-cache-status' => 'HIT'], 'redirects' => ['https://ex.test/' => '/de/']])]);
 [$facts, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => []]]);
+stub_reset();
+$s = statuses($r);
+assert_same(['https://ex.test/de/', 'https://ex.test/de/'], [$facts['delivery']['url'] ?? null, $facts['url'] ?? null], 'delivery and browser both at /de/');
+assert_true(!isset($s['security_headers:strict-transport-security']) && isset($s['security_headers:framing']), 'same address → HSTS not repeated, framing stays: ' . json_encode(array_keys($s)));
+// Delivery measured another address than the browser (the redirect appeared after planning): both findings stay.
+stub_reset(['route_fn' => delivery_site(['php' => $php_two, 'cached' => ['content-type' => 'text/html', 'cf-cache-status' => 'HIT']])]);
+$plan = OutsideChecks::targets('security_headers', ctx());
+stub_reset(['route_fn' => delivery_site(['php' => $php_two, 'cached' => ['content-type' => 'text/html', 'cf-cache-status' => 'HIT'], 'redirects' => ['https://ex.test/' => '/de/']])]);
+$facts = OutsideChecks::observe('security_headers', ctx(), browse($plan, static fn($u) => [200, '<html></html>', ['headers' => []]]), $plan['plan']);
+$r = Catalogue::grade('security_headers', $facts, ctx());
 stub_reset();
 $s = statuses($r);
 assert_same('https://ex.test/de/', $facts['delivery']['url'] ?? null, 'delivery followed the redirect');
@@ -1035,8 +1057,59 @@ assert_true(isset($s['security_headers:framing'], $s['security_headers:strict-tr
 
 [$d, $f] = delivery(['cached' => null]);
 assert_same(['delivery-summary'], array_keys($f), 'a column not checked joins the one finding');
-assert_same(Status::HINT, $f['delivery-summary']['status'] ?? null, 'no cache sign → cache not observed, Hinweis, not Grün');
-assert_true(strpos($f['delivery-summary']['label'], 'cached home page: not checked — cache not observed') !== false && strpos($f['delivery-summary']['label'], 'style.css: all arrive') !== false, 'and says why, beside style.css: ' . $f['delivery-summary']['label']);
+assert_same(Status::GREEN, $f['delivery-summary']['status'] ?? null, 'no cache sign and nothing red → Grün (D28; was Hinweis)');
+assert_same('Delivery (server-side): the protective headers the site sends (1 of 6) arrive on style.css; cached home page not checked — cache not observed: the page answer showed no sign of a page cache.', $f['delivery-summary']['label'], 'one line: where they arrive, which column was not checked and why');
+
+// conrizon.com 2026-12-09 (story's fifth change record): a hand-kept .htaccess sends the six protective
+// headers on the cached page and style.css; the PHP answer adds eight neutral ones. Before: Rot.
+$conrizon_six = ['strict-transport-security' => 'max-age=31536000', 'content-security-policy' => "default-src 'self'; frame-ancestors 'self'",
+    'x-frame-options' => 'SAMEORIGIN', 'x-content-type-options' => 'nosniff', 'referrer-policy' => 'strict-origin-when-cross-origin', 'permissions-policy' => 'camera=()'];
+$conrizon_php = $conrizon_six + ['cross-origin-embedder-policy' => 'unsafe-none', 'cross-origin-embedder-policy-report-only' => 'unsafe-none',
+    'cross-origin-opener-policy' => 'unsafe-none', 'cross-origin-opener-policy-report-only' => 'unsafe-none', 'cross-origin-resource-policy' => 'cross-origin',
+    'access-control-allow-methods' => 'GET, POST', 'access-control-allow-headers' => 'Content-Type', 'x-permitted-cross-domain-policies' => 'none'];
+foreach (['no cache sign' => [], 'cache hit' => ['cf-cache-status' => 'HIT']] as $case => $sign) {
+    [$d, $f] = delivery(['php' => $conrizon_php, 'cached' => $conrizon_six + $sign + ['content-type' => 'text/html'], 'css' => $conrizon_six + ['content-type' => 'text/css']]);
+    $label = $f['delivery-summary']['label'] ?? '';
+    assert_same(Status::GREEN, $f['delivery-summary']['status'] ?? null, "conrizon ({$case}): only neutral headers missing → Grün (D28), not Rot: {$label}");
+    assert_true(strpos($label, 'Other headers of the module that do not arrive there or differ: 8; only the six protective headers are graded.') !== false, "conrizon ({$case}): counted, not named: {$label}");
+    assert_true(strpos($label, 'cross-origin') === false && strpos($label, 'Remedy') === false, "conrizon ({$case}): no neutral names, no remedy");
+    assert_true(strlen($label) < 400, "conrizon ({$case}): a short line, not a wall of text (" . strlen($label) . ' bytes)');
+}
+[$d, $f] = delivery(['php' => $conrizon_php, 'cached' => array_diff_key($conrizon_six, ['x-frame-options' => 1]) + ['cf-cache-status' => 'HIT', 'content-type' => 'text/html'], 'css' => $conrizon_six + ['content-type' => 'text/css']]);
+assert_same(Status::GREEN, $f['delivery-summary']['status'] ?? null, "XFO missing, CSP frame-ancestors 'self' arrives → Grün");
+assert_true(strpos($f['delivery-summary']['label'], 'frame-ancestors') !== false, 'and says that CSP covers framing');
+[$d, $f] = delivery(['php' => $conrizon_php, 'cached' => array_diff_key($conrizon_six, ['strict-transport-security' => 1]) + ['cf-cache-status' => 'HIT', 'content-type' => 'text/html'], 'css' => $conrizon_six + ['content-type' => 'text/css']]);
+assert_same(Status::RED, $f['delivery-summary']['status'] ?? null, 'a protective header missing on the cached page stays Rot');
+assert_true(strpos($f['delivery-summary']['label'], 'answers from PHP before the theme') !== false, 'style.css carries the six → the via-php cause, despite the neutral hint there');
+
+// Guidance in mixed states (D28): browser part all set, delivery red → the steps are replaced.
+stub_reset(['route_fn' => delivery_site(['php' => $conrizon_php, 'cached' => array_diff_key($conrizon_six, ['strict-transport-security' => 1]) + ['cf-cache-status' => 'HIT', 'content-type' => 'text/html'], 'css' => $conrizon_six + ['content-type' => 'text/css']])]);
+[, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => $conrizon_six]]);
+stub_reset();
+assert_same(Status::RED, $r['status'], 'delivery red, browser all set → Rot');
+assert_true(strpos($r['guidance'] ?? '', 'delivery finding above') !== false, 'and the guidance points at the delivery finding instead of "fill each header"');
+$up = ['content-security-policy' => 'upgrade-insecure-requests'] + $conrizon_six;
+stub_reset(['route_fn' => delivery_site(['php' => $conrizon_php, 'css' => $conrizon_six + ['content-type' => 'text/css']])]);
+[, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => $up]]);
+stub_reset();
+assert_same([Status::HINT, true], [$r['status'], strpos($r['guidance'] ?? '', 'could still be improved') !== false], 'only an optional CSP improvement → Hinweis with the improvement sentence');
+stub_reset(['route_fn' => delivery_site(['php' => $conrizon_php, 'cached' => $conrizon_six + ['content-type' => 'text/html'], 'css' => $conrizon_six + ['content-type' => 'text/css']])]);
+[, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => $conrizon_six]]);
+stub_reset();
+assert_same([Status::GREEN, false], [$r['status'], isset($r['guidance'])], 'conrizon: all six set and arriving → Grün, no guidance field');
+[, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => array_diff_key($conrizon_six, ['permissions-policy' => 1])]]);
+assert_true(!isset($r['guidance']), 'a browser finding Gelb (Permissions-Policy missing) → the normal steps stay');
+
+// Gate B gblook5r: an unreadable browser header keeps the normal steps (no "headers are set").
+stub_reset(['route_fn' => delivery_site(['php' => $conrizon_php, 'cached' => $conrizon_six + ['content-type' => 'text/html'], 'css' => $conrizon_six + ['content-type' => 'text/css']])]);
+[, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => $conrizon_six, 'headers_cut' => ['content-security-policy']]]);
+stub_reset();
+assert_true(!isset($r['guidance']), 'a cut browser CSP (Nicht prüfbar) → no reassuring guidance: ' . json_encode($r['guidance'] ?? null));
+// The short line says only what was compared.
+[$d, $f] = delivery(['php' => ['cross-origin-opener-policy' => 'unsafe-none'], 'cached' => ['cross-origin-opener-policy' => 'unsafe-none', 'cf-cache-status' => 'HIT', 'content-type' => 'text/html'], 'css' => ['cross-origin-opener-policy' => 'unsafe-none', 'content-type' => 'text/css']]);
+assert_true(strpos($f['delivery-summary']['label'], 'protective headers arrive') === false && strpos($f['delivery-summary']['label'], 'delivery matches the uncached answer') !== false, 'no protective header sent → no claim that they arrive: ' . $f['delivery-summary']['label']);
+[$d, $f] = delivery(['php' => ['x-frame-options' => 'SAMEORIGIN', 'strict-transport-security' => 'max-age=1']]);
+assert_true(strpos($f['delivery-summary']['label'], 'the protective headers the site sends (2 of 6) arrive') !== false, 'two of six → says two: ' . $f['delivery-summary']['label']);
 
 [$d, $f] = delivery(['busted' => new WP_Error('http_request_failed', 'Operation timed out after 10001 milliseconds')]);
 assert_same(['unknown', 'error'], [$d['state'], $d['reason']], 'cache-busted answer timed out → delivery Nicht prüfbar');
@@ -1061,13 +1134,27 @@ assert_same(['delivery-summary'], array_keys($f), 'soft-404: one finding for bot
 assert_same(Status::UNKNOWN, $f['delivery-summary']['status'] ?? null, 'soft-404 site → Nicht prüfbar, never missing');
 assert_true(strpos($f['delivery-summary']['label'], 'every address answers with a page') !== false, 'soft-404 named');
 
+// observe's budget starts, then is gone (planning ran before, on its own budget).
+stub_reset(['route_fn' => delivery_site()]);
+$plan = OutsideChecks::targets('security_headers', ctx());
 $tick = 0;
 Fetch::use_clock(static function () use (&$tick): float {
-    return $tick++ === 0 ? 0.0 : 1000.0;           // the budget starts, then is gone
+    return $tick++ === 0 ? 0.0 : 1000.0;
 });
-[$d, $f] = delivery();
+$facts = OutsideChecks::observe('security_headers', ctx(), browse($plan, static fn($u) => [200, '<html></html>', ['headers' => ['x-frame-options' => 'SAMEORIGIN']]]), $plan['plan']);
 Fetch::use_clock(null);
-assert_same('unknown', $d['state'], 'budget exhausted → delivery Nicht prüfbar');
+stub_reset();
+assert_same('unknown', $facts['delivery']['state'], 'budget exhausted → delivery Nicht prüfbar');
+// Planning has its own budget: the home page's resolution stops when it is gone and keeps "/".
+stub_reset(['route_fn' => delivery_site(['redirects' => ['https://ex.test/' => '/de/']])]);
+$tick = 0;
+Fetch::use_clock(static function () use (&$tick): float {
+    return $tick++ === 0 ? 0.0 : 1000.0;
+});
+$plan = OutsideChecks::targets('security_headers', ctx());
+Fetch::use_clock(null);
+stub_reset();
+assert_same(['https://ex.test/'], array_column($plan['targets'], 'url'), 'planning budget gone → the plan keeps "/"');
 
 // ---------------------------------------------------------------- version_leaks, dir_listing
 
@@ -1232,7 +1319,7 @@ $vl = static fn($home, $feed) => static function (string $url, string $variant) 
 
 [, $r] = observe_joined('version_leaks', $vl([200, $gen], [200, $rss_clean]));
 assert_same([Status::YELLOW, Status::GREEN], $vs($r), 'generator meta with the installed version → Gelb; clean feed → Grün');
-assert_same([], requested_urls(), 'no fetch by the server: no asset, no discovery');
+assert_same([], array_values(array_diff(requested_urls(), ['https://ex.test/'])), 'no fetch by the server but the home page\'s resolution: no asset, no discovery');
 [, $r] = observe_joined('version_leaks', $vl([200, $other_meta], [200, $rss]));
 assert_same([Status::GREEN, Status::YELLOW], $vs($r), 'a plugin\'s version in another meta tag is not counted; the version in the feed only → Gelb');
 assert_same(Status::YELLOW, $r['status'], 'the check is Gelb');
@@ -1289,6 +1376,63 @@ unset($GLOBALS['stub']['generator_by_type'], $GLOBALS['stub']['generator_types']
 // WP Optimizer's "Disable Feeds" answers 410 with its message: the feed counts as not present.
 [, $r] = observe_joined('version_leaks', $vl([200, $big_home], [410, '<p>Feed disabled by WP Optimize.</p>']));
 assert_same(Status::GREEN, $vs($r)[1], 'a 410 feed page (WP Optimizer switch) → feed not present → Grün');
+// conrizon.com 2026-12-09 (spec change): "Disable Feeds" on, WP Fastest Cache serves its stored wp_die answer as 200.
+$wp_die_xml = "<error>\n    <code>wp_die</code>\n    <title><![CDATA[WordPress &amp;rsaquo; Fehler]]></title>\n    <message><![CDATA[&lt;p&gt;Feed von WP Optimizer deaktiviert.&lt;/p&gt;]]></message>\n    <data>\n        <status>410</status>\n    </data>\n</error>";
+[, $r] = observe_joined('version_leaks', $vl([200, $gen], [200, $wp_die_xml]));
+assert_same(Status::UNKNOWN, $vs($r)[1], 'switch off: a stored wp_die answer stays "not a feed" → Nicht prüfbar');
+\SFX\SiteCheck\ThemeSwitches::$probe = static fn(string $key): bool => $key === 'disable_feeds';
+[, $r] = observe_joined('version_leaks', $vl([200, $gen], [200, $wp_die_xml]));
+assert_same(Status::GREEN, $vs($r)[1], 'before: Nicht prüfbar ("the answer is not a feed"); now: the theme\'s switch and its own answer → Grün');
+$feed_label = '';
+foreach ($r['findings'] as $f) {
+    $feed_label = $f['id'] === 'version_leaks:/feed/' ? $f['label'] : $feed_label;
+}
+assert_true(strpos($feed_label, 'switched off by this theme') !== false && strpos($feed_label, 'purge the page cache') !== false, 'names the switch and the stored copy: ' . $feed_label);
+[, $r] = observe_joined('version_leaks', $vl([200, $gen], static fn(string $v) => $v === 'busted' ? [404, $wp_die_xml] : [200, $wp_die_xml]));
+assert_same(Status::GREEN, $vs($r)[1], 'fresh 404 beside the stored copy → Grün');
+$label_of_feed = static function (array $r): string {
+    foreach ($r['findings'] as $f) {
+        if ($f['id'] === 'version_leaks:/feed/') {
+            return $f['label'];
+        }
+    }
+    return '';
+};
+[, $r] = observe_joined('version_leaks', $vl([200, $gen], [404, $wp_die_xml]));
+assert_same(Status::GREEN, $vs($r)[1], 'the switch\'s fresh 404 answer → Grün');
+assert_true(strpos($label_of_feed($r), 'switched off by this theme') !== false && strpos($label_of_feed($r), 'purge') === false, 'fresh answer: names the switch, no purge sentence: ' . $label_of_feed($r));
+\SFX\SiteCheck\ThemeSwitches::$probe = null;
+[, $r] = observe_joined('version_leaks', $vl([200, $gen], [404, $wp_die_xml]));
+assert_true(strpos($label_of_feed($r), 'feed not present') !== false, 'switch off: a 404 stays "feed not present"');
+\SFX\SiteCheck\ThemeSwitches::$probe = static fn(string $key): bool => $key === 'disable_feeds';
+[, $r] = observe_joined('version_leaks', $vl([200, $gen], [200, '<error><code>wp_die</code>'])); // cut / malformed
+assert_same(Status::UNKNOWN, $vs($r)[1], 'switch on, malformed error document → still Nicht prüfbar');
+[, $r] = observe_joined('version_leaks', $vl([200, $gen], [200, $wp_die_xml, ['truncated' => true]]));
+assert_same(Status::UNKNOWN, $vs($r)[1], 'switch on, cut answer → still Nicht prüfbar');
+[, $r] = observe_joined('version_leaks', $vl([200, $gen], [200, $rss]));
+assert_same(Status::YELLOW, $vs($r)[1], 'switch on, but a real feed with the version → Gelb (outside evidence wins)');
+[, $r] = observe_joined('version_leaks', $vl([200, $gen], [200, '<html><body>Not a feed</body></html>']));
+assert_same(Status::UNKNOWN, $vs($r)[1], 'switch on, an HTML page → not positively the switch\'s answer → Nicht prüfbar');
+\SFX\SiteCheck\ThemeSwitches::$probe = null;
+
+// conrizon.com 2026-12-09 (spec change): "/" answers 302 → /de/ (Polylang). Before: "the home page redirects;
+// redirects are not followed" → Nicht prüfbar. Now the server resolves it and the browser fetches /de/.
+$GLOBALS['stub']['routes'] = ['https://ex.test/' => ['status' => 302, 'headers' => ['location' => 'https://ex.test/de/']]];
+assert_same(['https://ex.test/de/'], array_column(OutsideChecks::targets('security_headers', ctx())['targets'], 'url'), 'security_headers fetches the resolved home page');
+[$facts, $r] = observe_joined('version_leaks', $vl([200, '<!DOCTYPE html><html><head></head><body>Home</body></html>'], [404, 'Not found']));
+$st = statuses($r);
+assert_same(Status::GREEN, $st['version_leaks:/de/'] ?? null, 'the resolved /de/ is graded, not "redirects are not followed": ' . json_encode($st));
+assert_true(!isset($st['version_leaks:/']), 'no Nicht prüfbar row for "/"');
+$GLOBALS['stub']['routes'] = ['https://ex.test/' => ['status' => 302, 'headers' => ['location' => 'https://other.test/de/']]];
+assert_same(['https://ex.test/'], array_column(OutsideChecks::targets('security_headers', ctx())['targets'], 'url'), 'a redirect off the site is not followed: "/" stays');
+$GLOBALS['stub']['routes'] = ['https://ex.test/' => ['status' => 302, 'headers' => ['location' => '/a']], 'https://ex.test/a' => ['status' => 302, 'headers' => ['location' => '/b']], 'https://ex.test/b' => ['status' => 302, 'headers' => ['location' => '/c']]];
+assert_same(['https://ex.test/'], array_column(OutsideChecks::targets('security_headers', ctx())['targets'], 'url'), 'a third hop is not followed: "/" stays');
+$GLOBALS['stub']['routes'] = ['https://ex.test/' => ['status' => 302, 'headers' => ['location' => '/de/#welcome']]];
+assert_same(['https://ex.test/de/'], array_column(OutsideChecks::targets('security_headers', ctx())['targets'], 'url'), 'a fragment in the redirect is dropped (the cache-busting query must not land in it)');
+$GLOBALS['stub']['routes'] = ['https://ex.test/' => ['status' => 302, 'headers' => ['location' => '/de/']], 'https://ex.test/de/' => new WP_Error('http_request_failed', 'Operation timed out after 10001 milliseconds')];
+assert_same(['https://ex.test/'], array_column(OutsideChecks::targets('security_headers', ctx())['targets'], 'url'), 'no answer after a redirect: "/" stays');
+unset($GLOBALS['stub']['routes']);
+
 // Gate B pass 2: signatures before the cut-error rule (owner ruling 2026-10-11).
 [, $r] = observe_joined('public_files', $pf(['readme.html' => [403, $readme, ['truncated' => true]], 'install.php' => [404, $setup_form, ['truncated' => true]]]));
 assert_same(Status::YELLOW, $fs($r)[0], 'a cut 403 carrying the readme signature → readable, not blocked');

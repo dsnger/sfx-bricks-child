@@ -163,6 +163,8 @@ final class AdminPage
                 // A Hinweis that means "probably fine": replaces the recommendation and steps, so nobody copies a block the server already has.
                 'hintGuidance' => [
                     'php_in_uploads' => __('Probably already blocked. For certainty, run the check with the uploads test ticked.', 'sfxtheme'),
+                    'version_leaks' => __('WordPress\' own version was not found in what was read. What is left is named in the findings above; a version in the Server or X-Powered-By header comes from the host.', 'sfxtheme'),
+                    'usernames_public' => __('No login name was found publicly. A user whose display name equals the login would show it once they publish: give them a nickname under Users and choose it as the public name.', 'sfxtheme'),
                 ],
                 'selfStep' => [
                     'server' => __('By hand: look at the setting named above in wp-admin, or ask the host.', 'sfxtheme'),

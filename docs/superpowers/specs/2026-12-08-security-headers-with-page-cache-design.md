@@ -388,6 +388,46 @@ Delivery results, kept separate from the existing policy grading:
 | A request failed, timed out, or left the host | "not checked" with the reason |
 | Every header present once with the PHP answer's value | green |
 
+**What is red** (narrowed 2026-12-09, story's fifth change record, D27): a delivery result is red
+only when one of the six protective headers (Strict-Transport-Security, Content-Security-Policy,
+X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy: the ones the browser
+part grades) is "missing", "differs" or "conflict (sent twice)" on the cached page or the file. A
+protective header sent twice is red even when it is expected absent ("conflict" is decided before
+"still sent", as today). X-Frame-Options is exempt when the same answer carries exactly one
+Content-Security-Policy field, not cut, in which every policy that has `frame-ancestors` lists
+exactly `'none'` or `'self'` and at least one has it — the rule the browser part's framing finding
+already uses; a wildcard or any other source list does not exempt it. Every other deviation — any
+result of the other module headers, and "still sent" of a single unexpected field of any header —
+is a hint: shown with its label and one sentence that says what was compared, not that it is
+harmless — "Shown for information: the risk grading covers only the six protective headers
+(HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy); the others and headers
+sent in addition are compared for delivery, not judged." The same rule decides red in the Site
+Check, in the Security Header page's check table and cause texts, and in its "after the write"
+line for style.css. A check that produced no rows ("Not checked: <reason>") is shown plainly, not
+red: nothing was measured. Operational alarms (write failed, rollback, pause, Delete by hand) stay
+red as they are.
+
+**Without a red result** (story's sixth change record, D28): the Site Check's delivery finding is
+Grün — also when the cached page was not checked because no page cache was seen, and when other
+module headers differ — and says it in one line: per column whether the six protective headers
+arrive or why the column was not checked, then "<n> more headers of the module do not arrive
+there or differ; only the six protective headers are graded" (no header names, no claim that the
+difference is harmless: it is compared for delivery, not judged, as D27 says), and the
+X-Frame-Options sentence when CSP covers framing. A column that could not be measured for another
+reason (error, challenge, soft-404) keeps Nicht prüfbar. With a red result the detailed list and
+cause stay. On the Security Header page a reason shared by every unmeasured cell of a column is
+written once above the table and the cells say "not checked"; a deviation that is not red is
+muted and marked "(neutral)".
+
+**Guidance in mixed states** (D28, widened after Gate A gr4look7 pass 2): the check's recommendation
+and steps ask to fill or switch on headers; whenever no browser finding is Rot or Gelb (each is Grün
+or Hinweis) and the check is not Grün, they are replaced by one sentence: when the delivery part is
+red or could not be measured, "The headers are set in Security Header. The delivery finding above
+names why they do not arrive on cached pages or files, or why it could not be measured, and what to
+do."; otherwise "The protective headers are set. The findings above name what could still be
+improved; change it in Security Header if you want to." With a browser finding Rot or Gelb the steps
+stay as they are.
+
 **Expected set.** On the Security Header page: the header list and values the module's settings
 give (the same function that builds the block), checked over the union of all header names the
 module knows, so a disabled header is "expected absent". In Site Check (which does not read
@@ -548,6 +588,14 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
   answer vs. PHP answer), with cause text that does not claim more certainty than it has.
 - D18 Origin proof by a stored random token echoed as a response header only by this site's PHP.
 - D19 Supported server: Apache 2.4; LiteSpeed gets the same block and check without a promise, red with "ask your host" when the headers do not arrive (orchestrator, msg_78d290abe1b4).
+- D28 (story's sixth change record, orchestrator msg_d9244c205cde after Daniel's "so gut wie möglich aussehen") Without a red result the delivery finding is Grün and short; the Security Header table states a shared reason once and mutes non-red deviations.
+- D27 (story's fifth change record, orchestrator after Daniel's complaint 2026-12-09) Delivery red
+  only for the six protective headers missing, differing or sent twice; one function in
+  `SFX\HeaderDelivery` decides it per cell and both the Site Check and the Security Header page use
+  it. A stored check from before the change, which has no such mark, keeps the earlier rule until
+  the next check. The X-Frame-Options exemption mirrors the browser part's framing rule
+  (`'none'`/`'self'` only) inside `HeaderDelivery`, since the Security Header page may not call
+  the Site Check module.
 - D20 Block editing lives in a root shared class `SFX\HtaccessBlock`, so purge and module-disable
   cleanup need no new module edge.
 - D22 Removal checks by status only (no origin token), so it works with the module disabled and after a theme switch.

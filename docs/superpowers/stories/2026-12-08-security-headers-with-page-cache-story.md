@@ -68,6 +68,40 @@
 - **Dependent artifacts:** docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md → updated in this change; docs/superpowers/plans/2026-12-08-security-headers-with-page-cache.md → open — permitted by CLAUDE.md §4 "Local choices" (the plan's tasks are done; the change is built and reviewed in this unit's Gate B).
 - **Reviews already run:** spec Gate A cycle shpc7k2m (closed) and plan Gate A cycle plhc4m7q (closed) reviewed the earlier retry rule → the amended spec gets its own Gate A cycle amhc5p8r, since `.claude/review-gates.md` runs Gate A on a spec at risk `high` (orchestrator, msg_86225c9f84e3: run it if the rules ask for it); one extra pass at the cap authorised (orchestrator, msg_a537bdc8f78f); at the cap again, closed with the pass-3 repairs left to the unit's Gate B cycle, which reviews the code including its risk pass (orchestrator, msg_2fe7e95b25f8).
 
+**Changed 2026-12-09 — gap found.** Decided by the orchestrator after Daniel's complaint 2026-12-09 ("geht gar nicht", relayed in the task brief of the worker session on `dsnger/sitecheck-header-red`): "Rot im Auslieferungs-Teil nur, wenn einer der sechs schützenden Header (dieselben, die der Browser-Teil bewertet; framing = X-Frame-Options ODER CSP frame-ancestors) auf gecachter Seite oder Datei fehlt, abweicht oder doppelt kommt. Fehlen nur nicht schützende Header (die acht oben): höchstens Info, mit einem Satz, warum das unkritisch ist. Kein Rot, kein Gelb." and "Gleiche Regel im Status-Panel der Security-Header-Seite". Baseline: `93bca84`. On conrizon.com (theme 0.45.0) a hand-kept `.htaccess` sends exactly the six protective headers once everywhere; the Site Check still showed red because eight module headers with neutral values (COEP/COOP and their report-only forms, CORP, Access-Control-Allow-Methods/-Headers, X-Permitted-Cross-Domain-Policies) were missing compared with the uncached PHP answer.
+
+| Earlier condition | Fate | AC operation |
+|---|---|---|
+| AC-9 "mark missing or wrong headers red" | kept for the six protective headers (Strict-Transport-Security, Content-Security-Policy, X-Frame-Options — not when the same answer carries one Content-Security-Policy whose frame-ancestors is exactly 'none' or 'self' —, X-Content-Type-Options, Referrer-Policy, Permissions-Policy) missing, differing or sent twice; dropped — "Fehlen nur nicht schützende Header …: höchstens Info … Kein Rot, kein Gelb." — for every other module header and for a header sent although the uncached answer (or the settings) do not send it, which then shows as a hint with one sentence saying these are compared for delivery, not judged (Gate A: a blanket "harmless" cannot be said truthfully for every value) | narrowed |
+| AC-1 "is reported red with cause and remedy" (first change record) | kept for the six protective headers; dropped — per the same passage — for the others | none |
+| every other condition | kept | none |
+
+- **Added without an earlier condition:** none.
+- **Unaccounted:** none.
+- **Intervening changes:** releases v0.45.0 (PR #134, #135) since the fourth change record; this record's baseline is after them.
+- **Scope boundary:** in: which delivery results are red in the Site Check and in the Security Header page's check table and texts; out: the browser part's grading, what is measured and how, the block itself.
+- **Open questions:** none.
+- **Dependent artifacts:** docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md → updated in this change; docs/superpowers/plans/2026-12-08-security-headers-with-page-cache.md → open — permitted by CLAUDE.md §4 "Local choices" (its tasks are done; this narrowing is built and reviewed in its own Gate B cycle).
+- **Reviews already run:** spec Gate A cycles shpc7k2m and amhc5p8r (closed) reviewed the earlier red rule → the amended spec gets its own Gate A cycle, since `.claude/review-gates.md` runs Gate A on a spec at risk `high`; closed as cycle am9red4k (passes 1–2, every pass-1 finding fixed, pass 2 clean).
+
+**Changed 2026-12-09 (second) — changed requirement.** Decided by the orchestrator after Daniel's instruction "Es muss so gut wie möglich aussehen" (msg_d9244c205cde, 2026-12-09): "Kommen alle sechs schützenden Header an (Browser-Teil grün, Auslieferung ohne Rot), ist der Punkt GRÜN, nicht Info … Bei grünem Ergebnis: eine kurze Zeile … Header-Namen der neutralen nur in einem aufklappbaren Detail oder gar nicht … Status-Panel: ‚nicht geprüft: kein Cache beobachtet …‘ einmal als Satz über der Tabelle, in der Spalte nur ‚nicht geprüft‘. Neutrale Header-Zeilen mit ‚fehlt‘ grau/gedämpft und mit Kennzeichnung ‚neutral‘". Baseline: `38506c8`.
+
+| Earlier condition | Fate | AC operation |
+|---|---|---|
+| AC-9 as narrowed by the fifth change record: other deviations "a hint with one sentence" | kept as not red; the hint dropped — per the decision ("ist der Punkt GRÜN, nicht Info"): without a red result the delivery finding is Grün, in one short line naming the protective headers' state per column and the number of other module headers that differ, without their names and without calling the difference harmless (Gate A gr4look7: it is compared, not judged) | narrowed |
+| Spec "The check": "cache not observed with the reason, not green" | dropped for the grade — per the decision (a page column not checked because no cache was seen, with no red result, leaves the finding Grün); kept as a stated reason in the line | none |
+| Site Check guidance "fill each header … copy this start" shown whenever the check is not Grün | narrowed — per the decision ("dürfen bei grünem Ergebnis nicht zum Nachrüsten auffordern … Nur zeigen, was noch fehlt"): replaced by one sentence in the Hinweis state and when only the delivery part is red (spec "Guidance in mixed states") | none |
+| Security Header page: one reason per cell | kept as content; a reason shared by every unmeasured cell of a column is said once above the table, the cells say "not checked"; a deviation that is not red is shown muted and marked "neutral" — per the decision | none |
+| every other condition | kept | none |
+
+- **Added without an earlier condition:** none.
+- **Unaccounted:** none.
+- **Intervening changes:** the fifth change record (this branch).
+- **Scope boundary:** in: the grade and wording of the delivery finding without a red result, the Security Header table's layout; out: what is red, what is measured.
+- **Open questions:** none.
+- **Dependent artifacts:** docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md → updated in this change.
+- **Reviews already run:** Gate A cycle am9red4k reviewed the hint rule → this record gets its own Gate A cycle (spec at risk `high`); closed as cycle gr4look7 (passes 1–2; pass 2's MINOR fixed in the spec and reviewed in Gate B gblook5r).
+
 ## 1. Problem statement
 
 The Security Header module sends its headers only from PHP. On conrizon.com (Apache, WP Fastest
@@ -110,7 +144,7 @@ _IDs are permanent once the story is committed: never renumber or reuse one; a n
 - [ ] **AC-6** A change to a Security Header setting reaches the server-level headers, so cached pages and static files never keep an older value than PHP-generated pages. (reworded 2026-12-08, second record: when a sync fails, users with the module's permission see "Server headers outdated" with the reason and a link, and it is retried every 5 minutes in admin and daily by cron) (narrowed 2026-12-08, fourth record: no automatic retry while paused after a write the site failed on, AC-15)
 - [ ] **AC-7** No setting value can add server directives to the `.htaccess` or break it: a value that cannot be written safely is not written, and the admin is told which setting to fix.
 - [ ] **AC-8** On nginx or an unknown server the theme writes nothing; the Security Header page shows a ready configuration snippet with the current values and says where it goes.
-- [ ] **AC-9** The Security Header page and the Site Check fetch a cached page and a static file from outside and mark missing or wrong headers red, naming the page cache found, and with the switch off they point to it.
+- [ ] **AC-9** The Security Header page and the Site Check fetch a cached page and a static file from outside and mark missing or wrong headers red, naming the page cache found, and with the switch off they point to it. (narrowed 2026-12-09: red only for the six protective headers missing, differing or sent twice — X-Frame-Options not when a Content-Security-Policy with frame-ancestors 'none' or 'self' arrives —; other deviations are a hint, see the fifth change record; narrowed again 2026-12-09: without a red result the finding is Grün in one short line, see the sixth change record)
 - [ ] **AC-10** The Bricks builder keeps working for users allowed to use it: they get no Content-Security-Policy, as today.
 - [ ] **AC-11** An existing hand-written header block in the `.htaccess` (as now on conrizon.com) is not touched, and the Security Header page warns that it sets the same headers.
 - [ ] **AC-12** Deactivating the module or purging the theme's data removes the theme's part of the `.htaccess`.

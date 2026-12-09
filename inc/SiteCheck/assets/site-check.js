@@ -756,18 +756,22 @@
       // A graded row always shows its count, "0 findings" included; an ungraded one shows none.
       row.count.textContent = graded && status !== 'checking' ? format(findings === 1 ? strings.findingOne : strings.findingMany, [findings]) : '';
       row.tag.textContent = tagText;
-      // The next step shows on rows to act on; elsewhere the title says enough.
-      row.hint.hidden = !(status === 'red' || status === 'yellow');
+      // The next step shows on rows to act on; elsewhere the title says enough. A result's own
+      // guidance replaces the recommendation there too (D28).
+      var guided = status !== 'green' && graded && typeof graded.guidance === 'string' && graded.guidance !== '';
+      row.hint.hidden = !(status === 'red' || status === 'yellow') || guided;
       if (row.key !== key) {
         row.key = key;
         fillResult(row, graded);
       }
       var green = status === 'green';
       var hintGuidance = strings.hintGuidance || {};
-      var hinted = status === 'hint' && own(hintGuidance, row.id);
+      // A result's own guidance (security headers, mixed states) wins over the per-check hint text.
+      var ownGuidance = !green && graded && typeof graded.guidance === 'string' && graded.guidance !== '' ? graded.guidance : '';
+      var hinted = ownGuidance !== '' || (status === 'hint' && own(hintGuidance, row.id));
       row.guide.fix.hidden = green || hinted;
       row.guide.none.hidden = !(green || hinted);
-      row.guide.none.textContent = hinted ? hintGuidance[row.id] : strings.noAction;
+      row.guide.none.textContent = ownGuidance !== '' ? ownGuidance : (hinted ? hintGuidance[row.id] : strings.noAction);
     }
 
     // ---------------------------------------------------------- state → page

@@ -8895,8 +8895,8 @@ msgstr "Beitragstyp: %s"
 msgid "present, but without a positive max-age"
 msgstr "vorhanden, aber ohne positives max-age"
 
-msgid "only mixed-content rules such as the module default upgrade-insecure-requests; a stricter policy is optional, see the steps below"
-msgstr "nur Mixed-Content-Regeln wie der Modul-Standard upgrade-insecure-requests; eine strengere Policy ist optional, siehe die Schritte unten"
+msgid "only mixed-content rules such as the module default upgrade-insecure-requests; a stricter policy is optional"
+msgstr "nur Mixed-Content-Regeln wie der Modul-Standard upgrade-insecure-requests; eine strengere Policy ist optional"
 
 msgid "Privileged accounts"
 msgstr "Konten mit erweiterten Rechten"
@@ -11167,8 +11167,8 @@ msgstr "Block trotzdem anzeigen"
 msgid "If they must stay: add \"Root folder: sensitive files\" and \"Root folder: .git folder\" from the .htaccess template, both into the root .htaccess."
 msgstr "Wenn sie bleiben müssen: die Blöcke „Hauptordner: sensible Dateien“ und „Hauptordner: .git-Ordner“ aus der .htaccess-Vorlage einfügen, beide in die .htaccess des Hauptordners."
 
-msgid "Indication: the server blocks .php addresses in the uploads folder (HTTP 403 for a file that does not exist). The active test with a real file gives certainty."
-msgstr "Indiz: Der Server sperrt .php-Adressen im Uploads-Ordner (HTTP 403 für eine nicht vorhandene Datei). Gewissheit gibt der aktive Test mit echter Datei."
+msgid "Probably blocked: the server answers 403 for a .php file in the uploads folder that does not exist. The active test gives certainty."
+msgstr "Wahrscheinlich gesperrt: Der Server antwortet mit 403 auf eine nicht vorhandene .php-Datei im Uploads-Ordner. Gewissheit gibt der aktive Test."
 
 msgid "Root folder: .git folder"
 msgstr "Hauptordner: .git-Ordner"
@@ -11617,3 +11617,57 @@ msgstr "das Theme konnte seinen Zustand nicht in der Datenbank speichern, daher 
 #. translators: %s: path
 msgid "%s cannot be read: open it on the server and delete the lines from \"# BEGIN SFX Security Headers\" to \"# END SFX Security Headers\"."
 msgstr "%s ist nicht lesbar: Öffne die Datei auf dem Server und lösche die Zeilen von „# BEGIN SFX Security Headers“ bis „# END SFX Security Headers“."
+
+msgid "Shown for information: the risk grading covers only the six protective headers (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy); the others and headers sent in addition are compared for delivery, not judged."
+msgstr "Nur zur Information: Als Risiko bewertet werden nur die sechs schützenden Header (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy); die übrigen und zusätzlich gesendete Header werden auf Auslieferung verglichen, nicht bewertet."
+
+msgid "X-Frame-Options is not needed there: the Content-Security-Policy's frame-ancestors 'none' or 'self' protects against framing."
+msgstr "X-Frame-Options ist dort nicht nötig: frame-ancestors 'none' oder 'self' der Content-Security-Policy schützt vor dem Einbetten."
+
+msgid "Not red: the risk grading covers only the six protective headers (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy), and X-Frame-Options counts as covered when a Content-Security-Policy with frame-ancestors 'none' or 'self' arrives; the others and headers sent in addition are compared for delivery, not judged."
+msgstr "Nicht rot: Als Risiko bewertet werden nur die sechs schützenden Header (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy), und X-Frame-Options gilt als abgedeckt, wenn eine Content-Security-Policy mit frame-ancestors 'none' oder 'self' ankommt; die übrigen und zusätzlich gesendete Header werden auf Auslieferung verglichen, nicht bewertet."
+
+msgid "feed switched off by this theme's WP Optimizer. A page cache still serves a stored copy of that answer with status 200; purge the page cache once."
+msgstr "Feed durch den WP Optimizer dieses Themes abgeschaltet. Ein Seiten-Cache liefert noch eine gespeicherte Kopie dieser Antwort mit Status 200; den Seiten-Cache einmal leeren."
+
+msgid "feed switched off by this theme's WP Optimizer"
+msgstr "Feed durch den WP Optimizer dieses Themes abgeschaltet"
+
+msgid "the cached home page"
+msgstr "der gecachten Startseite"
+
+msgid "%1$s not checked — %2$s"
+msgstr "%1$s nicht geprüft – %2$s"
+
+msgid "the protective headers arrive on %s"
+msgstr "die schützenden Header kommen auf %s an"
+
+msgid "and"
+msgstr "und"
+
+msgid "Other headers of the module that do not arrive there or differ: %d; only the six protective headers are graded."
+msgstr "Weitere Header des Moduls, die dort nicht ankommen oder abweichen: %d; bewertet werden nur die sechs schützenden Header."
+
+msgid "The headers are set in Security Header. The delivery finding above names why they do not arrive on cached pages or files, or why it could not be measured, and what to do."
+msgstr "Die Header sind in Security Header gesetzt. Der Auslieferungs-Befund oben nennt, warum sie auf gecachten Seiten oder Dateien nicht ankommen oder warum das nicht messbar war, und was zu tun ist."
+
+msgid "The protective headers are set. The findings above name what could still be improved; change it in Security Header if you want to."
+msgstr "Die schützenden Header sind gesetzt. Die Befunde oben nennen, was sich noch verbessern ließe; ändere es in Security Header, wenn du möchtest."
+
+msgid "WordPress' own version was not found in what was read. What is left is named in the findings above; a version in the Server or X-Powered-By header comes from the host."
+msgstr "Die WordPress-Version selbst wurde im Gelesenen nicht gefunden. Was übrig ist, nennen die Befunde oben; eine Version im Header Server oder X-Powered-By kommt vom Hoster."
+
+msgid "No login name was found publicly. A user whose display name equals the login would show it once they publish: give them a nickname under Users and choose it as the public name."
+msgstr "Öffentlich wurde kein Login-Name gefunden. Ein Benutzer, dessen angezeigter Name dem Login entspricht, würde ihn zeigen, sobald er veröffentlicht: Gib ihm unter Benutzer einen Spitznamen und wähle ihn als öffentlichen Namen."
+
+msgid "%1$s: not checked — %2$s"
+msgstr "%1$s: nicht geprüft – %2$s"
+
+msgid "(neutral)"
+msgstr "(neutral)"
+
+msgid "the protective headers the site sends (%1$d of 6) arrive on %2$s"
+msgstr "die schützenden Header, die die Seite sendet (%1$d von 6), kommen auf %2$s an"
+
+msgid "delivery matches the uncached answer on %s"
+msgstr "die Auslieferung auf %s entspricht der ungecachten Antwort"

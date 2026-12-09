@@ -553,6 +553,20 @@ const STARTED = { run: 'r1', checks: CATALOGUE.map(({ id, how, perspective }) =>
   assert.ok(rec && visible(rec), 'a Hinweis without its own sentence keeps its recommendation');
 }
 
+{
+  // A result's own guidance (security headers in a mixed state, D28) replaces the fill/copy steps;
+  // on a Grün row it is ignored.
+  const sh = Object.assign(g('red', [['green', 'HSTS gesetzt'], ['red', 'Auslieferung fehlt']], '', 'browser'), { guidance: 'HEADER GESETZT, AUSLIEFERUNG SIEHE OBEN' });
+  const p = page({ last: savedRun({ security_headers: sh, table_prefix: Object.assign(g('green', [['green', 'ok']]), { guidance: 'NICHT ZEIGEN' }) }) });
+  const row = p.row('security_headers');
+  const own = find(row, (e) => e.className === 'sfx-sc-noaction' && e.textContent === 'HEADER GESETZT, AUSLIEFERUNG SIEHE OBEN');
+  assert.ok(own && visible(own), 'security_headers with its own guidance: the sentence is shown');
+  assert.ok(!visible(find(row, (e) => e.tagName === 'p' && e.textContent === 'REC-security_headers')), 'security_headers with its own guidance: recommendation hidden');
+  const next = find(row, (e) => e.className === 'sfx-sc-nextstep');
+  assert.ok(next && !visible(next), 'security_headers with its own guidance: the summary recommendation is hidden too');
+  assert.ok(!find(p.row('table_prefix'), (e) => e.textContent === 'NICHT ZEIGEN'), 'a Grün row ignores a guidance field');
+}
+
 // ---- verdict, groups, rows, findings, guidance (owner ruling 2026-10-11: Website-Zustand pattern)
 
 {

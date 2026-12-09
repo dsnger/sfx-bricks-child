@@ -465,6 +465,7 @@ namespace {
         }
     });
     require_once __DIR__ . '/../inc/Challenge.php';
+    require_once __DIR__ . '/support/html-api.php'; // Observations::html_document() for the cut comparison
 
     // -------------------------------------------------------------- helpers
 
@@ -613,7 +614,7 @@ namespace {
     };
     $hint = grade($ind([403, 'Forbidden'], [404, 'Not found']));
     assert_same(Status::HINT, $hint['status'], 'usable 403 against usable 404 → Hinweis');
-    assert_true(strpos(main_finding($hint)['label'], 'Indication') === 0 && strpos(main_finding($hint)['label'], 'active test') !== false, 'labelled as an indication, the active test named');
+    assert_true(strpos(main_finding($hint)['label'], 'Probably blocked') === 0 && strpos(main_finding($hint)['label'], 'active test') !== false, 'labelled "probably blocked", the active test named (Daniel 2026-12-09, proposal A)');
     assert_same(Status::HINT, grade($ind([403, 'Forbidden'], [410, 'Gone']))['status'], '403 against 410 → Hinweis');
     foreach ([
         '403 / 403 (folder refuses missing names)' => [[403, 'Forbidden'], [403, 'Forbidden']],
@@ -635,6 +636,15 @@ namespace {
     reset_state();
     $obs = probe(static fn(string $u) => substr($u, -4) === '.php' ? [403, str_repeat('x', 70000)] : [404, 'Not found'], false);
     assert_same(Status::UNKNOWN, grade($obs)['status'], 'truncated 403 → Nicht prüfbar');
+
+    // conrizon.com 2026-12-09 (spec change): the .txt comparison is the theme's 153 KB 404 page, cut at 64 KB.
+    // Before: unusable → "Not requested"; now a cut HTML 404/410 page counts (rule 4's exception).
+    $theme_404 = '<!DOCTYPE html><html lang="de"><head><title>Seite nicht gefunden</title></head><body>' . str_repeat('<div class="brxe-block">x</div>', 6000);
+    assert_same(Status::HINT, grade($ind([403, 'Forbidden'], [404, $theme_404]))['status'], 'cut HTML 404 comparison → the indication appears');
+    assert_same(Status::HINT, grade($ind([403, 'Forbidden'], [410, $theme_404]))['status'], 'cut HTML 410 comparison → the indication appears');
+    assert_same(Status::UNKNOWN, grade($ind([403, 'Forbidden'], [404, str_repeat('x', 70000)]))['status'], 'a cut comparison that is no HTML page → still Nicht prüfbar');
+    assert_same(Status::UNKNOWN, grade($ind([403, 'Forbidden'], [200, $theme_404]))['status'], 'a cut 200 comparison → still Nicht prüfbar');
+    assert_same(Status::UNKNOWN, grade($ind([403, $theme_404], [404, 'Not found']))['status'], 'the indicator itself stays strict: a cut 403 → Nicht prüfbar');
 
     // Rule 6: the .php is fetched only while proven absent on disk, checked after the comparison.
     reset_state();

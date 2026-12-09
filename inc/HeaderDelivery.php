@@ -34,7 +34,29 @@ final class HeaderDelivery
         'x-permitted-cross-domain-policies',
     ];
 
+    /** The headers whose loss weakens a site: the ones the Site Check's browser part grades. */
+    public const PROTECTIVE = [
+        'strict-transport-security',
+        'content-security-policy',
+        'x-frame-options',
+        'x-content-type-options',
+        'referrer-policy',
+        'permissions-policy',
+    ];
+
+    /** Results that are red when they weaken protection; still_sent never does (story's fifth change record). */
+    private const WEAKENING = ['missing', 'differs', 'conflict'];
+
     public const CUT = 8192;
+
+    /**
+     * Is this delivery cell red? Its 'weakens' mark from classify(); a cell stored before
+     * the mark existed keeps the earlier rule until the next check (spec D27).
+     */
+    public static function red(array $cell): bool
+    {
+        return (bool) ($cell['weakens'] ?? in_array($cell['result'] ?? '', ['missing', 'differs', 'still_sent', 'conflict'], true));
+    }
 
     /** '' when the response is evidence, else why not. $kind: page|file (style.css). */
     /**
@@ -166,6 +188,8 @@ final class HeaderDelivery
                 if ($result['result'] === 'ok' && $res === 'page' && $cache === 'not_observed') {
                     $result = ['result' => 'not_checked', 'reason' => 'cache_not_observed'];
                 }
+                $result['weakens'] = in_array($result['result'], self::WEAKENING, true) && in_array($name, self::PROTECTIVE, true)
+                    && !($name === 'x-frame-options' && self::framed_by_csp($resp));
                 $rows[$name][$res] = $result;
             }
         }
@@ -197,6 +221,35 @@ final class HeaderDelivery
         }
 
         return ['result' => trim((string) $values[0]) === trim($expected[$name]) ? 'ok' : 'differs', 'reason' => ''];
+    }
+
+    /**
+     * Framing is protected by CSP alone: exactly one uncut CSP field in which every policy
+     * with frame-ancestors lists exactly 'none' or 'self', and one has it — the rule of the
+     * Site Check's framing finding, mirrored here since the Security Header page may not call it.
+     */
+    private static function framed_by_csp(array $resp): bool
+    {
+        $csp = $resp['headers_all']['content-security-policy'] ?? [];
+        if (count($csp) !== 1 || in_array('content-security-policy', $resp['cut'] ?? [], true)) {
+            return false;
+        }
+        $seen = false;
+        foreach (explode(',', (string) $csp[0]) as $policy) {
+            foreach (explode(';', $policy) as $directive) {
+                $tokens = preg_split('/\s+/', strtolower(trim($directive)), -1, PREG_SPLIT_NO_EMPTY);
+                if (($tokens[0] ?? '') !== 'frame-ancestors') {
+                    continue;
+                }
+                if (!in_array(implode(' ', array_slice($tokens, 1)), ["'none'", "'self'"], true)) {
+                    return false;
+                }
+                $seen = true;
+                break; // only the first frame-ancestors of a policy counts
+            }
+        }
+
+        return $seen;
     }
 
     /** Positive evidence that a cache answered; MISS, BYPASS, DYNAMIC and Last-Modified are none. */
