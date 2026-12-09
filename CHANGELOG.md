@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.1] - 2026-12-09
+
 ### Fixed
 
 - Sicherheits-Check, security headers: the delivery part marks red only when one of the six protective headers (HSTS, CSP, X-Frame-Options — not needed when the CSP's frame-ancestors is 'none' or 'self' —, nosniff, Referrer-Policy, Permissions-Policy) is missing, differs or comes twice on the cached home page or `style.css`. Without a red result the finding is green and one short line: where the protective headers arrive, which column was not checked and why, and how many other module headers (COEP, COOP, CORP, Access-Control-Allow-*, X-Permitted-Cross-Domain-Policies) do not arrive or differ; they are compared, not graded. When the protective headers are set, the check no longer asks to fill or copy them. The Security Header page's check uses the same red rule, says a shared "not checked" reason once above its table and shows the other headers muted as "(neutral)"; a check that measured nothing is no longer red.
