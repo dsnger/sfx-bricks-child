@@ -407,6 +407,17 @@ line for style.css. A check that produced no rows ("Not checked: <reason>") is s
 red: nothing was measured. Operational alarms (write failed, rollback, pause, Delete by hand) stay
 red as they are.
 
+**Without a red result** (story's sixth change record, D28): the Site Check's delivery finding is
+Grün — also when the cached page was not checked because no page cache was seen, and when other
+module headers differ — and says it in one line: per column whether the six protective headers
+arrive or why the column was not checked, then "<n> other headers of the module do not arrive
+there or differ — no risk, they protect nothing by their presence" (no header names), and the
+X-Frame-Options sentence when CSP covers framing. A column that could not be measured for another
+reason (error, challenge, soft-404) keeps Nicht prüfbar. With a red result the detailed list and
+cause stay. On the Security Header page a reason shared by every unmeasured cell of a column is
+written once above the table and the cells say "not checked"; a deviation that is not red is
+muted and marked "(neutral)".
+
 **Expected set.** On the Security Header page: the header list and values the module's settings
 give (the same function that builds the block), checked over the union of all header names the
 module knows, so a disabled header is "expected absent". In Site Check (which does not read
@@ -567,6 +578,7 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
   answer vs. PHP answer), with cause text that does not claim more certainty than it has.
 - D18 Origin proof by a stored random token echoed as a response header only by this site's PHP.
 - D19 Supported server: Apache 2.4; LiteSpeed gets the same block and check without a promise, red with "ask your host" when the headers do not arrive (orchestrator, msg_78d290abe1b4).
+- D28 (story's sixth change record, orchestrator msg_d9244c205cde after Daniel's "so gut wie möglich aussehen") Without a red result the delivery finding is Grün and short; the Security Header table states a shared reason once and mutes non-red deviations.
 - D27 (story's fifth change record, orchestrator after Daniel's complaint 2026-12-09) Delivery red
   only for the six protective headers missing, differing or sent twice; one function in
   `SFX\HeaderDelivery` decides it per cell and both the Site Check and the Security Header page use

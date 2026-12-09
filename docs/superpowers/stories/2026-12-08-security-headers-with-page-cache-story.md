@@ -84,6 +84,23 @@
 - **Dependent artifacts:** docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md → updated in this change; docs/superpowers/plans/2026-12-08-security-headers-with-page-cache.md → open — permitted by CLAUDE.md §4 "Local choices" (its tasks are done; this narrowing is built and reviewed in its own Gate B cycle).
 - **Reviews already run:** spec Gate A cycles shpc7k2m and amhc5p8r (closed) reviewed the earlier red rule → the amended spec gets its own Gate A cycle, since `.claude/review-gates.md` runs Gate A on a spec at risk `high`; closed as cycle am9red4k (passes 1–2, every pass-1 finding fixed, pass 2 clean).
 
+**Changed 2026-12-09 (second) — changed requirement.** Decided by the orchestrator after Daniel's instruction "Es muss so gut wie möglich aussehen" (msg_d9244c205cde, 2026-12-09): "Kommen alle sechs schützenden Header an (Browser-Teil grün, Auslieferung ohne Rot), ist der Punkt GRÜN, nicht Info … Bei grünem Ergebnis: eine kurze Zeile … Header-Namen der neutralen nur in einem aufklappbaren Detail oder gar nicht … Status-Panel: ‚nicht geprüft: kein Cache beobachtet …‘ einmal als Satz über der Tabelle, in der Spalte nur ‚nicht geprüft‘. Neutrale Header-Zeilen mit ‚fehlt‘ grau/gedämpft und mit Kennzeichnung ‚neutral‘". Baseline: `38506c8`.
+
+| Earlier condition | Fate | AC operation |
+|---|---|---|
+| AC-9 as narrowed by the fifth change record: other deviations "a hint with one sentence" | kept as not red; the hint dropped — per the decision ("ist der Punkt GRÜN, nicht Info"): without a red result the delivery finding is Grün, in one short line naming the protective headers' state per column and the number of other module headers that differ, without their names | narrowed |
+| Spec "The check": "cache not observed with the reason, not green" | dropped for the grade — per the decision (a page column not checked because no cache was seen, with no red result, leaves the finding Grün); kept as a stated reason in the line | none |
+| Security Header page: one reason per cell | kept as content; a reason shared by every unmeasured cell of a column is said once above the table, the cells say "not checked"; a deviation that is not red is shown muted and marked "neutral" — per the decision | none |
+| every other condition | kept | none |
+
+- **Added without an earlier condition:** none.
+- **Unaccounted:** none.
+- **Intervening changes:** the fifth change record (this branch).
+- **Scope boundary:** in: the grade and wording of the delivery finding without a red result, the Security Header table's layout; out: what is red, what is measured.
+- **Open questions:** none.
+- **Dependent artifacts:** docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md → updated in this change.
+- **Reviews already run:** Gate A cycle am9red4k reviewed the hint rule → this record gets its own Gate A cycle (spec at risk `high`).
+
 ## 1. Problem statement
 
 The Security Header module sends its headers only from PHP. On conrizon.com (Apache, WP Fastest
@@ -126,7 +143,7 @@ _IDs are permanent once the story is committed: never renumber or reuse one; a n
 - [ ] **AC-6** A change to a Security Header setting reaches the server-level headers, so cached pages and static files never keep an older value than PHP-generated pages. (reworded 2026-12-08, second record: when a sync fails, users with the module's permission see "Server headers outdated" with the reason and a link, and it is retried every 5 minutes in admin and daily by cron) (narrowed 2026-12-08, fourth record: no automatic retry while paused after a write the site failed on, AC-15)
 - [ ] **AC-7** No setting value can add server directives to the `.htaccess` or break it: a value that cannot be written safely is not written, and the admin is told which setting to fix.
 - [ ] **AC-8** On nginx or an unknown server the theme writes nothing; the Security Header page shows a ready configuration snippet with the current values and says where it goes.
-- [ ] **AC-9** The Security Header page and the Site Check fetch a cached page and a static file from outside and mark missing or wrong headers red, naming the page cache found, and with the switch off they point to it. (narrowed 2026-12-09: red only for the six protective headers missing, differing or sent twice — X-Frame-Options not when a Content-Security-Policy with frame-ancestors 'none' or 'self' arrives —; other deviations are a hint, see the fifth change record)
+- [ ] **AC-9** The Security Header page and the Site Check fetch a cached page and a static file from outside and mark missing or wrong headers red, naming the page cache found, and with the switch off they point to it. (narrowed 2026-12-09: red only for the six protective headers missing, differing or sent twice — X-Frame-Options not when a Content-Security-Policy with frame-ancestors 'none' or 'self' arrives —; other deviations are a hint, see the fifth change record; narrowed again 2026-12-09: without a red result the finding is Grün in one short line, see the sixth change record)
 - [ ] **AC-10** The Bricks builder keeps working for users allowed to use it: they get no Content-Security-Policy, as today.
 - [ ] **AC-11** An existing hand-written header block in the `.htaccess` (as now on conrizon.com) is not touched, and the Security Header page warns that it sets the same headers.
 - [ ] **AC-12** Deactivating the module or purging the theme's data removes the theme's part of the `.htaccess`.
