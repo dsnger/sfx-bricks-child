@@ -66,6 +66,12 @@ references an entry here must still be able to find it.
       `cannot_check` is retried every 5 minutes and that admin request blocks for 10–30 s while it
       holds the `.htaccess` lock. A longer throttle (e.g. 1 hour) for an unchanged `cannot_check`
       would change the spec's retry rule (D13), so it needs an owner decision.
+- [ ] **Loopback checks: bound the transfer, not only the kept bytes** (PR #134 Greptile P2, Gate B cycle pr134cap
+      pass 1 quality #1; orchestrator decision msg_e8d62391d862) — `limit_response_size` in `wp_remote_get()` only caps
+      what WordPress keeps: its cURL and fsockopen transports still read the whole response (WordPress 6.1–6.9
+      Requests). So `SecurityHeader\Origin::fetch()`, `HtaccessBlock::all_ok()` and `SiteCheck\Fetch::remote()` still
+      wait for a large page or stylesheet to finish, the first two inside the `.htaccess` lock. A real bound needs its
+      own request path beside the WordPress HTTP API (stop after the prefix, keep status and headers).
 - [ ] **Security headers with page cache: align the spec lifecycle paragraph with D26** (Gate B cycle gbhc8m3q
       pass 7 quality #1, MINOR) — [the spec](docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md)'s
       lifecycle paragraph (around line 307) still says Try again and a settings change clear the pause right before

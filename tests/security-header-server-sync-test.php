@@ -167,8 +167,8 @@ HtaccessBlock::$writer = static function ($fh, string $bytes, bool $restore = fa
 ServerSync::reconcile('admin');
 HtaccessBlock::$writer = null;
 check(ServerSync::paused() && ServerSync::outdated() === 'paused_rollback_failed', 'failed undo after a write → paused, reason says the undo failed');
-// PR #134 review: no check request downloads more than the 64 KB the checks read.
-check(($GLOBALS['request_limits'] ?? []) !== [] && !in_array(null, $GLOBALS['request_limits'], true) && max($GLOBALS['request_limits']) <= 65536, 'check requests are capped at 64 KB');
+// PR #134 review: no check request keeps more than the 64 KB the checks read (memory only; the transfer is not cut).
+check(($GLOBALS['request_limits'] ?? []) !== [] && !in_array(null, $GLOBALS['request_limits'], true) && max($GLOBALS['request_limits']) <= 65536, 'check requests keep at most 64 KB');
 $stuck = file_get_contents($htaccess);
 // Gate B pass 6: Try again keeps the pause it started with until it succeeds, so an outcome that cannot be stored
 // leaves no automatic attempt behind.

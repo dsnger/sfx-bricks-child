@@ -98,7 +98,7 @@ final class Origin
         $response = wp_remote_get($url, [
             'redirection'         => 0,
             'timeout'             => 10,
-            'limit_response_size' => self::BODY_LIMIT, // only the first 64 KB are read
+            'limit_response_size' => self::BODY_LIMIT, // memory only: WordPress keeps only 64 KB but still reads the rest of the transfer
             'sslverify'           => apply_filters('https_local_ssl_verify', false),
             'cookies'             => [],
         ]);

@@ -173,7 +173,7 @@ final class HtaccessBlock
             $response = wp_remote_get($url . $sep . 'sfx-rc=' . bin2hex(random_bytes(8)), [
                 'redirection'         => 0,
                 'timeout'             => 10,
-                'limit_response_size' => 1024, // only the status is read
+                'limit_response_size' => 1024, // memory only: just the status is used; WordPress still reads the rest of the transfer
                 'sslverify'           => apply_filters('https_local_ssl_verify', false),
                 'cookies'             => [],
             ]);
