@@ -100,7 +100,7 @@
 - **Scope boundary:** in: the grade and wording of the delivery finding without a red result, the Security Header table's layout; out: what is red, what is measured.
 - **Open questions:** none.
 - **Dependent artifacts:** docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md → updated in this change.
-- **Reviews already run:** Gate A cycle am9red4k reviewed the hint rule → this record gets its own Gate A cycle (spec at risk `high`).
+- **Reviews already run:** Gate A cycle am9red4k reviewed the hint rule → this record gets its own Gate A cycle (spec at risk `high`); closed as cycle gr4look7 (passes 1–2; pass 2's MINOR fixed in the spec and reviewed in Gate B gblook5r).
 
 ## 1. Problem statement
 

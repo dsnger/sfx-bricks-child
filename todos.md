@@ -61,6 +61,13 @@ references an entry here must still be able to find it.
       `PICKER_LIMIT` 200); only more than 200 untitled posts of one type would hide some.
 
 ## Next
+- [ ] **Site Check delivery line: boundary wording** (Gate B gblook5r risk pass 3, MINOR, accepted, not repaired) —
+      `HeaderChecks::delivery_green_line()` counts the protective headers the uncached answer sends, not each
+      column's matching cells: with no protective header expected it says "delivery matches the uncached answer"
+      even when other module headers are missing; with only X-Frame-Options expected and covered by CSP
+      frame-ancestors it says "(1 of 6) arrive". Derive the wording per column from the cells that arrive,
+      describe the CSP substitution separately, say "the site sends none of the protective headers" for an
+      empty set; one test each. Grade is right in both cases.
 - [ ] **Security Header: back off the admin reconcile when loopbacks time out** (ponytail pre-review
       of the page-cache header delivery, should-fix 4) — on a host where loopback requests time out,
       `cannot_check` is retried every 5 minutes and that admin request blocks for 10–30 s while it
