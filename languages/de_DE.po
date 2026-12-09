@@ -11624,8 +11624,8 @@ msgstr "Nur zur Information: Als Risiko bewertet werden nur die sechs schützend
 msgid "X-Frame-Options is not needed there: the Content-Security-Policy's frame-ancestors 'none' or 'self' protects against framing."
 msgstr "X-Frame-Options ist dort nicht nötig: frame-ancestors 'none' oder 'self' der Content-Security-Policy schützt vor dem Einbetten."
 
-msgid "Not red: the risk grading covers only the six protective headers (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy), and X-Frame-Options is covered by a Content-Security-Policy with frame-ancestors 'none' or 'self'; the others and headers sent in addition are compared for delivery, not judged."
-msgstr "Nicht rot: Als Risiko bewertet werden nur die sechs schützenden Header (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy), und X-Frame-Options wird durch eine Content-Security-Policy mit frame-ancestors 'none' oder 'self' ersetzt; die übrigen und zusätzlich gesendete Header werden auf Auslieferung verglichen, nicht bewertet."
+msgid "Not red: the risk grading covers only the six protective headers (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy), and X-Frame-Options counts as covered when a Content-Security-Policy with frame-ancestors 'none' or 'self' arrives; the others and headers sent in addition are compared for delivery, not judged."
+msgstr "Nicht rot: Als Risiko bewertet werden nur die sechs schützenden Header (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy), und X-Frame-Options gilt als abgedeckt, wenn eine Content-Security-Policy mit frame-ancestors 'none' oder 'self' ankommt; die übrigen und zusätzlich gesendete Header werden auf Auslieferung verglichen, nicht bewertet."
 
 msgid "feed switched off by this theme's WP Optimizer. A page cache still serves a stored copy of that answer with status 200; purge the page cache once."
 msgstr "Feed durch den WP Optimizer dieses Themes abgeschaltet. Ein Seiten-Cache liefert noch eine gespeicherte Kopie dieser Antwort mit Status 200; den Seiten-Cache einmal leeren."

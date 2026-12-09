@@ -357,7 +357,7 @@ final class StatusPanel
     /** Why a deviation that is not red is still shown (story's fifth change record). */
     private static function not_judged(): string
     {
-        return __('Not red: the risk grading covers only the six protective headers (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy), and X-Frame-Options is covered by a Content-Security-Policy with frame-ancestors \'none\' or \'self\'; the others and headers sent in addition are compared for delivery, not judged.', 'sfxtheme');
+        return __('Not red: the risk grading covers only the six protective headers (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy), and X-Frame-Options counts as covered when a Content-Security-Policy with frame-ancestors \'none\' or \'self\' arrives; the others and headers sent in addition are compared for delivery, not judged.', 'sfxtheme');
     }
 
     /** @return array<string, string> delivery result => label */
