@@ -614,7 +614,7 @@ namespace {
     };
     $hint = grade($ind([403, 'Forbidden'], [404, 'Not found']));
     assert_same(Status::HINT, $hint['status'], 'usable 403 against usable 404 → Hinweis');
-    assert_true(strpos(main_finding($hint)['label'], 'Indication') === 0 && strpos(main_finding($hint)['label'], 'active test') !== false, 'labelled as an indication, the active test named');
+    assert_true(strpos(main_finding($hint)['label'], 'Probably blocked') === 0 && strpos(main_finding($hint)['label'], 'active test') !== false, 'labelled "probably blocked", the active test named (Daniel 2026-12-09, proposal A)');
     assert_same(Status::HINT, grade($ind([403, 'Forbidden'], [410, 'Gone']))['status'], '403 against 410 → Hinweis');
     foreach ([
         '403 / 403 (folder refuses missing names)' => [[403, 'Forbidden'], [403, 'Forbidden']],

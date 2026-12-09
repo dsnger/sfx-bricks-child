@@ -513,7 +513,7 @@ final class Probe
             if (!empty($php['usable']) && (int) ($php['status'] ?? 0) === 403
                 && !empty($txt['usable']) && in_array((int) ($txt['status'] ?? 0), [404, 410], true)) {
                 // An indication, never Grün (rule 1): a rule denying only missing .php names answers the same.
-                return $f(Status::HINT, __('Indication: the server blocks .php addresses in the uploads folder (HTTP 403 for a file that does not exist). The active test with a real file gives certainty.', 'sfxtheme'));
+                return $f(Status::HINT, __('Probably blocked: the server answers 403 for a .php file in the uploads folder that does not exist. The active test gives certainty.', 'sfxtheme'));
             }
         }
         if ($step !== '') {

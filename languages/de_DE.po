@@ -11167,8 +11167,8 @@ msgstr "Block trotzdem anzeigen"
 msgid "If they must stay: add \"Root folder: sensitive files\" and \"Root folder: .git folder\" from the .htaccess template, both into the root .htaccess."
 msgstr "Wenn sie bleiben müssen: die Blöcke „Hauptordner: sensible Dateien“ und „Hauptordner: .git-Ordner“ aus der .htaccess-Vorlage einfügen, beide in die .htaccess des Hauptordners."
 
-msgid "Indication: the server blocks .php addresses in the uploads folder (HTTP 403 for a file that does not exist). The active test with a real file gives certainty."
-msgstr "Indiz: Der Server sperrt .php-Adressen im Uploads-Ordner (HTTP 403 für eine nicht vorhandene Datei). Gewissheit gibt der aktive Test mit echter Datei."
+msgid "Probably blocked: the server answers 403 for a .php file in the uploads folder that does not exist. The active test gives certainty."
+msgstr "Wahrscheinlich gesperrt: Der Server antwortet mit 403 auf eine nicht vorhandene .php-Datei im Uploads-Ordner. Gewissheit gibt der aktive Test."
 
 msgid "Root folder: .git folder"
 msgstr "Hauptordner: .git-Ordner"
