@@ -66,6 +66,10 @@ references an entry here must still be able to find it.
       `cannot_check` is retried every 5 minutes and that admin request blocks for 10–30 s while it
       holds the `.htaccess` lock. A longer throttle (e.g. 1 hour) for an unchanged `cannot_check`
       would change the spec's retry rule (D13), so it needs an owner decision.
+- [ ] **Security headers with page cache: align the spec lifecycle paragraph with D26** (Gate B cycle gbhc8m3q
+      pass 7 quality #1, MINOR) — [the spec](docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md)'s
+      lifecycle paragraph (around line 307) still says Try again and a settings change clear the pause right before
+      their attempt; since pass 6 the pause stays until the attempt succeeds (D26). Docs only; the code is right.
 - [ ] **General Theme Options: throttle the block removal while the module is disabled** (ponytail
       pre-review, nice-to-have 5) — a removal that keeps rolling back (`site_failed`) repeats four
       loopbacks and two writes on every admin page load; rely on the daily cleanup after a failure.
