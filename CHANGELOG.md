@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Sicherheits-Check, security headers: the delivery part marks red only when one of the six protective headers (HSTS, CSP, X-Frame-Options — not needed when the CSP's frame-ancestors is 'none' or 'self' —, nosniff, Referrer-Policy, Permissions-Policy) is missing, differs or comes twice on the cached home page or `style.css`. Other module headers (COEP, COOP, CORP, Access-Control-Allow-*, X-Permitted-Cross-Domain-Policies) and headers sent in addition are listed as a hint. The Security Header page's check uses the same rule, and a check that measured nothing is no longer red.
+- Sicherheits-Check: when the home page redirects on the same site (for example Polylang's `/` → `/de/`), the checks of the home page grade the page it leads to instead of "redirects are not followed".
+- Sicherheits-Check: with WP Optimizer's "Disable Feeds" on, the feed counts as switched off (Grün) also when a page cache still serves a stored copy of its error answer; that copy is named so it can be purged. The login-name check closes the feed source the same way.
+- Sicherheits-Check, PHP in uploads: the indication (HTTP 403 for a missing `.php` address) now also appears when the theme's 404 page is larger than the 64 KB that are read.
+- WP Optimizer, "Disable Feeds": feeds answer 404 instead of 410, because WP Fastest Cache stored the 410 answer and served it afterwards with status 200. Purge the page cache once after updating so stored copies go away.
+
 ## [0.45.0] - 2026-12-09
 
 ### Added

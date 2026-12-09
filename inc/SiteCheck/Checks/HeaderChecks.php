@@ -23,7 +23,9 @@ final class HeaderChecks
     /** @return list<array{url:string, target:string, kind:string}> */
     public static function candidates(string $id, RunContext $ctx): array
     {
-        $home = [['url' => home_url('/'), 'target' => '/', 'kind' => 'home']];
+        // The browser cannot follow a redirect (`redirect: 'manual'`): the server resolves it first.
+        $url = self::canonical_home() ?? home_url('/');
+        $home = [['url' => $url, 'target' => Observations::target_of($url), 'kind' => 'home']];
         if ($id === 'security_headers') {
             return $home;
         }
@@ -42,6 +44,29 @@ final class HeaderChecks
     public static function grade(string $id, array $facts, RunContext $ctx): array
     {
         return $id === 'security_headers' ? self::grade_security_headers($facts) : self::grade_version_leaks($facts);
+    }
+
+    /**
+     * home_url('/') after at most two redirects that stay on the site (each URL passing
+     * Fetch's guard, so scheme, host and port stay); null when one leaves it or a third
+     * would be needed. A failed request ends the walk at the URL it was made to.
+     *
+     * @param list<string> $keep header names Fetch returns whole (the delivery part's)
+     */
+    public static function canonical_home(array $keep = []): ?string
+    {
+        $url = home_url('/');
+        for ($hop = 0; ; $hop++) {
+            $r = Fetch::loopback('GET', $url, null, false, $keep);
+            if (!$r['redirect']) {
+                return $url;
+            }
+            $next = self::absolute((string) $r['location'], $url);
+            if ($hop === 2 || $next === '' || !Fetch::allowed_url($next)) {
+                return null;
+            }
+            $url = $next;
+        }
     }
 
     private static function page_state(?array $obs, bool $feed = false): array
@@ -82,6 +107,7 @@ final class HeaderChecks
     {
         $obs = Observations::preferred($seen[$plan['issued'][0]['url'] ?? ''] ?? []);
         $facts = self::page_state($obs) + ['lines' => []];
+        $graded_url = (string) ($plan['issued'][0]['url'] ?? '');
         if ($facts['state'] === 'ok' && trim((string) $obs['body']) === '') {
             $facts = ['state' => 'unknown', 'reason' => __('empty answer', 'sfxtheme'), 'lines' => []];
         } elseif ($facts['state'] === 'ok' && !Evidence::comparison_refused($comparison)) {
@@ -103,7 +129,7 @@ final class HeaderChecks
             ];
         }
 
-        return $facts;
+        return $facts + ['url' => $graded_url];
     }
 
     /** Referrer-Policy tokens browsers know; the last known one counts. */
@@ -294,18 +320,10 @@ final class HeaderChecks
     private static function delivery_facts(RunContext $ctx): array
     {
         $keep = array_merge(HeaderDelivery::KNOWN, self::CACHE_SIGNS);
-        $off_site = ['state' => 'unknown', 'reason' => 'redirects'];
-        $url = home_url('/');
-        for ($hop = 0; ; $hop++) {
-            $warm = Fetch::loopback('GET', $url, null, false, $keep);
-            if (!$warm['redirect']) {
-                break;
-            }
-            $next = self::absolute((string) $warm['location'], $url);
-            if ($hop === 2 || $next === '' || !Fetch::allowed_url($next)) {
-                return $off_site;
-            }
-            $url = $next;
+        // The resolving requests also warm the cache for the plain request below.
+        $url = self::canonical_home($keep);
+        if ($url === null) {
+            return ['state' => 'unknown', 'reason' => 'redirects'];
         }
         $busted = self::delivery_response(Fetch::loopback('GET', $url . (strpos($url, '?') === false ? '?' : '&') . 'sfxcb=' . bin2hex(random_bytes(6)), null, false, $keep));
         $expected = HeaderDelivery::expected_from($busted);
@@ -496,7 +514,8 @@ final class HeaderChecks
         // Headers the delivery part found missing on the cached home page at the address the
         // browser graded: the browser's "missing" for them has that cause and is not repeated.
         $delivered = (array) ($facts['delivery'] ?? []);
-        $same_url = ($delivered['state'] ?? '') === 'ok' && ($delivered['url'] ?? '') === home_url('/');
+        // Facts saved before 2026-12-09 have no url: the browser then graded "/".
+        $same_url = ($delivered['state'] ?? '') === 'ok' && ($delivered['url'] ?? '') === (string) ($facts['url'] ?? home_url('/'));
         $same_cause = [];
         foreach ($same_url ? (array) ($delivered['rows'] ?? []) : [] as $header => $row) {
             if (($row['page']['result'] ?? '') === 'missing') {
@@ -562,6 +581,7 @@ final class HeaderChecks
         $generator_off = has_action('wp_head', 'wp_generator') === false
             || trim((string) apply_filters('the_generator', get_the_generator($type), $type)) === '';
         $facts = ['sources' => [], 'leaks' => [], 'wpo_version_off' => ThemeSwitches::wp_optimizer('disable_wp_version')];
+        $feeds_off = ThemeSwitches::wp_optimizer('disable_feeds');
         // A source the plan did not fetch (rule 6, Locations) stays Nicht prüfbar, with its reason.
         foreach ($plan['skipped'] as $skip) {
             foreach (self::candidates('version_leaks', $ctx) as $c) {
@@ -572,7 +592,7 @@ final class HeaderChecks
         }
         foreach ($plan['issued'] as $c) {
             $variants = $seen[$c['url']] ?? [];
-            $facts['sources'][] = ['target' => $c['target'], 'kind' => $c['kind']] + self::source_state($c['kind'], $variants, $comparison, $version, $generator_off);
+            $facts['sources'][] = ['target' => $c['target'], 'kind' => $c['kind']] + self::source_state($c['kind'], $variants, $comparison, $version, $generator_off, $feeds_off);
             if ($c['kind'] !== 'home') {
                 continue;
             }
@@ -592,12 +612,12 @@ final class HeaderChecks
     }
 
     /** @return array{state:string, reason:string} */
-    private static function source_state(string $kind, array $variants, array $comparison, string $version, bool $generator_off = false): array
+    private static function source_state(string $kind, array $variants, array $comparison, string $version, bool $generator_off = false, bool $feeds_off = false): array
     {
         $states = [];
         $reason = '';
         foreach (['busted', 'plain'] as $v) {
-            [$state, $why] = self::variant_state($kind, $variants[$v] ?? null, $comparison, $version, $generator_off);
+            [$state, $why] = self::variant_state($kind, $variants[$v] ?? null, $comparison, $version, $generator_off, $feeds_off);
             $states[] = $state;
             if ($reason === '' && $why !== '') {
                 $reason = $why;
@@ -615,12 +635,16 @@ final class HeaderChecks
         if ($kind === 'feed' && $states === ['gone', 'gone']) {
             return ['state' => 'absent', 'reason' => ''];
         }
+        // A stored copy of "Disable Feeds"' answer (2xx), on its own or beside the fresh 404/410.
+        if ($kind === 'feed' && array_diff($states, ['switched_off', 'gone']) === [] && in_array('switched_off', $states, true)) {
+            return ['state' => 'switched_off', 'reason' => ''];
+        }
 
         return ['state' => 'unknown', 'reason' => $reason !== '' ? $reason : __('the two fetches did not agree', 'sfxtheme')];
     }
 
     /** @return array{0:string, 1:string} found | clean | off | gone | failed, and the reason for failed */
-    private static function variant_state(string $kind, ?array $obs, array $comparison, string $version, bool $generator_off = false): array
+    private static function variant_state(string $kind, ?array $obs, array $comparison, string $version, bool $generator_off = false, bool $feeds_off = false): array
     {
         $state = self::page_state($obs, $kind === 'feed');
         if ($state['state'] !== 'ok') {
@@ -652,6 +676,10 @@ final class HeaderChecks
         $parsed = $kind === 'feed'
             ? in_array(Observations::xml_root($r['body']), ['rss', 'feed', 'rdf'], true) && Observations::well_formed_xml($r['body'])
             : Observations::html_document($r['body']) !== null;
+
+        if (!$parsed && $kind === 'feed' && $feeds_off && Observations::wp_die_xml($r['body'], $r['truncated'])) {
+            return ['switched_off', '']; // the theme's own switch, and positively its answer (spec change 2026-12-09)
+        }
 
         return $parsed ? ['clean', ''] : ['failed', $kind === 'feed' ? __('the answer is not a feed', 'sfxtheme') : __('the answer is not an HTML page', 'sfxtheme')];
     }
@@ -708,6 +736,9 @@ final class HeaderChecks
                     break;
                 case 'absent':
                     $findings[] = Observations::finding('version_leaks', $target, Status::GREEN, $target . ' — ' . __('feed not present', 'sfxtheme'));
+                    break;
+                case 'switched_off':
+                    $findings[] = Observations::finding('version_leaks', $target, Status::GREEN, $target . ' — ' . __('feed switched off by this theme\'s WP Optimizer. A page cache still serves a stored copy of that answer with status 200; purge the page cache once.', 'sfxtheme'));
                     break;
                 default:
                     $findings[] = Observations::finding('version_leaks', $target, Status::UNKNOWN, $target . ' — ' . (string) ($s['reason'] ?? ''));

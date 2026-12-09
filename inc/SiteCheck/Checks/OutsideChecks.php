@@ -73,6 +73,7 @@ final class OutsideChecks
      */
     public static function targets(string $id, RunContext $ctx): array
     {
+        Fetch::start_budget(); // a candidate may resolve its address by Loopback (HeaderChecks' home page)
         $plan = self::plan($id, $ctx);
 
         return [

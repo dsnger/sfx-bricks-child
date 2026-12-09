@@ -73,6 +73,7 @@ final class AccountOutside
                 }
             }
         }
+        $feeds_off = ThemeSwitches::wp_optimizer('disable_feeds');
         foreach ($plan['issued'] as $c) {
             $state = 'unknown';
             $closed = 0;
@@ -103,6 +104,8 @@ final class AccountOutside
                 if ($obs['status'] === 200 && $obs['body'] !== '') {
                     if (!$obs['truncated'] && self::source_format($c['kind'], $obs['body']) && Evidence::comparison_refused($comparison)) {
                         $state = 'read';
+                    } elseif ($c['kind'] === 'feed' && $feeds_off && Observations::wp_die_xml($obs['body'], (bool) $obs['truncated'])) {
+                        $closed++; // a stored copy of "Disable Feeds"' answer (spec change 2026-12-09)
                     }
                     foreach (self::names_in($obs['body'], $c['kind'] === 'feed', (bool) $obs['truncated']) as $name) {
                         $names[$name][$c['kind']] = true;

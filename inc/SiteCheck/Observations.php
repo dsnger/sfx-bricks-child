@@ -410,6 +410,15 @@ final class Observations
         return array_values(array_filter($names, static fn(string $n): bool => $n !== ''));
     }
 
+    /**
+     * WordPress' own `wp_die` answer to a feed request (the XML handler's `<error>` document),
+     * complete and well-formed: what WP Optimizer's "Disable Feeds" sends, or a cache's copy of it.
+     */
+    public static function wp_die_xml(string $body, bool $truncated): bool
+    {
+        return !$truncated && self::xml_root($body) === 'error' && self::well_formed_xml($body);
+    }
+
     /** Well-formed XML (expat; external entities are never loaded). False when no parser is available. */
     public static function well_formed_xml(string $body): bool
     {

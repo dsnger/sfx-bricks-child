@@ -628,8 +628,9 @@ class Controller
 
     public function disable_feeds_hook()
     {
-        // 410 Gone: the feed is off on purpose (the default 500 reads as a server fault, also to the Sicherheits-Check).
-        wp_die('<p>' . esc_html__('Feed disabled by WP Optimize.', 'sfxtheme') . '</p>', '', ['response' => 410]);
+        // 404, not the default 500 (reads as a server fault) nor 410: WP Fastest Cache stores a 410
+        // answer and serves it as 200 afterwards; it stores no 404 (spec change 2026-12-09).
+        wp_die('<p>' . esc_html__('Feed disabled by WP Optimize.', 'sfxtheme') . '</p>', '', ['response' => 404]);
     }
 
     private function disable_heartbeat()

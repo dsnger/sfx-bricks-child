@@ -161,7 +161,7 @@ final class Probe
         $url = $loc['uploads']['url'] . $name;
 
         Fetch::start_budget();
-        $comparison = self::indicator_facts(Fetch::loopback('GET', $url . '.txt'));
+        $comparison = self::indicator_facts(Fetch::loopback('GET', $url . '.txt'), true);
         $path = $loc['uploads']['dir'] . $name . '.php';
         if (FileChecks::disk_state($path) !== 'absent') {
             return self::observation('consent');
@@ -178,12 +178,18 @@ final class Probe
         return self::observation('consent', ['indicator' => self::indicator_facts($response), 'indicator_comparison' => $comparison]);
     }
 
-    /** An answer counts only when usable: an answer, no redirect, no challenge, a body, not cut. */
-    private static function indicator_facts(array $r): array
+    /**
+     * An answer counts only when usable: an answer, no redirect, no challenge, a body, not cut.
+     * The comparison may be cut when it is a 404/410 HTML page (rule 4's exception: theme 404
+     * pages exceed 64 KB; spec change 2026-12-09).
+     */
+    private static function indicator_facts(array $r, bool $comparison = false): array
     {
+        $whole = !$r['truncated'] || ($comparison && in_array((int) $r['status'], [404, 410], true) && Observations::html_document((string) $r['body']) !== null);
+
         return [
             'status' => (int) $r['status'],
-            'usable' => $r['error'] === '' && !$r['redirect'] && !$r['challenge'] && (string) $r['body'] !== '' && !$r['truncated'],
+            'usable' => $r['error'] === '' && !$r['redirect'] && !$r['challenge'] && (string) $r['body'] !== '' && $whole,
         ];
     }
 
