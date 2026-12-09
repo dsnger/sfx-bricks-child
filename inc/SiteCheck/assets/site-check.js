@@ -764,10 +764,12 @@
       }
       var green = status === 'green';
       var hintGuidance = strings.hintGuidance || {};
-      var hinted = status === 'hint' && own(hintGuidance, row.id);
+      // A result's own guidance (security headers, mixed states) wins over the per-check hint text.
+      var ownGuidance = !green && graded && typeof graded.guidance === 'string' && graded.guidance !== '' ? graded.guidance : '';
+      var hinted = ownGuidance !== '' || (status === 'hint' && own(hintGuidance, row.id));
       row.guide.fix.hidden = green || hinted;
       row.guide.none.hidden = !(green || hinted);
-      row.guide.none.textContent = hinted ? hintGuidance[row.id] : strings.noAction;
+      row.guide.none.textContent = ownGuidance !== '' ? ownGuidance : (hinted ? hintGuidance[row.id] : strings.noAction);
     }
 
     // ---------------------------------------------------------- state → page

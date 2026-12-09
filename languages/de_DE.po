@@ -11632,3 +11632,36 @@ msgstr "Feed durch den WP Optimizer dieses Themes abgeschaltet. Ein Seiten-Cache
 
 msgid "feed switched off by this theme's WP Optimizer"
 msgstr "Feed durch den WP Optimizer dieses Themes abgeschaltet"
+
+msgid "the cached home page"
+msgstr "der gecachten Startseite"
+
+msgid "%1$s not checked — %2$s"
+msgstr "%1$s nicht geprüft – %2$s"
+
+msgid "the protective headers arrive on %s"
+msgstr "die schützenden Header kommen auf %s an"
+
+msgid "and"
+msgstr "und"
+
+msgid "Other headers of the module that do not arrive there or differ: %d; only the six protective headers are graded."
+msgstr "Weitere Header des Moduls, die dort nicht ankommen oder abweichen: %d; bewertet werden nur die sechs schützenden Header."
+
+msgid "The headers are set in Security Header. The delivery finding above names why they do not arrive on cached pages or files, or why it could not be measured, and what to do."
+msgstr "Die Header sind in Security Header gesetzt. Der Auslieferungs-Befund oben nennt, warum sie auf gecachten Seiten oder Dateien nicht ankommen oder warum das nicht messbar war, und was zu tun ist."
+
+msgid "The protective headers are set. The findings above name what could still be improved; change it in Security Header if you want to."
+msgstr "Die schützenden Header sind gesetzt. Die Befunde oben nennen, was sich noch verbessern ließe; ändere es in Security Header, wenn du möchtest."
+
+msgid "WordPress' own version was not found in what was read. What is left is named in the findings above; a version in the Server or X-Powered-By header comes from the host."
+msgstr "Die WordPress-Version selbst wurde im Gelesenen nicht gefunden. Was übrig ist, nennen die Befunde oben; eine Version im Header Server oder X-Powered-By kommt vom Hoster."
+
+msgid "No login name was found publicly. A user whose display name equals the login would show it once they publish: give them a nickname under Users and choose it as the public name."
+msgstr "Öffentlich wurde kein Login-Name gefunden. Ein Benutzer, dessen angezeigter Name dem Login entspricht, würde ihn zeigen, sobald er veröffentlicht: Gib ihm unter Benutzer einen Spitznamen und wähle ihn als öffentlichen Namen."
+
+msgid "%1$s: not checked — %2$s"
+msgstr "%1$s: nicht geprüft – %2$s"
+
+msgid "(neutral)"
+msgstr "(neutral)"

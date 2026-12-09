@@ -302,6 +302,28 @@ final class StatusPanel
         $file_red = false;
         $missing = false;
         $hint = false;
+        $shown = [];
+        foreach ((array) ($check['rows'] ?? []) as $name => $row) {
+            $page = (array) ($row['page'] ?? []);
+            $file = (array) ($row['file'] ?? []);
+            if (isset($expected[$name]) || ($page['result'] ?? 'ok') !== 'ok' || ($file['result'] ?? 'ok') !== 'ok') {
+                $shown[$name] = ['page' => $page, 'file' => $file];
+            }
+        }
+        // A reason every unmeasured cell of a column shares is said once above the table (D28).
+        $shared = [];
+        foreach (['page' => __('Cached page', 'sfxtheme'), 'file' => 'style.css'] as $col => $label) {
+            $reasons = array_unique(array_map(static fn(array $r): string => (string) ($r[$col]['reason'] ?? ''), array_filter($shown, static fn(array $r): bool => ($r[$col]['result'] ?? '') === 'not_checked')));
+            if (count($reasons) === 1) {
+                $shared[$col] = true;
+                echo '<p>' . esc_html(sprintf(
+                    /* translators: 1: column (Cached page or style.css), 2: reason */
+                    __('%1$s: not checked — %2$s', 'sfxtheme'),
+                    $label,
+                    self::reason((string) reset($reasons))
+                )) . '</p>';
+            }
+        }
         echo '<table class="widefat striped"><thead><tr><th>' . esc_html__('Header', 'sfxtheme') . '</th><th>' . esc_html__('Cached page', 'sfxtheme') . '</th><th>style.css</th></tr></thead><tbody>';
         foreach ((array) ($check['rows'] ?? []) as $name => $row) {
             $page = (array) ($row['page'] ?? []);
@@ -315,12 +337,16 @@ final class StatusPanel
             $hint = $hint || (!in_array($page['result'] ?? 'ok', ['ok', 'not_checked'], true) && !\SFX\HeaderDelivery::red($page))
                 || (!in_array($file['result'] ?? 'ok', ['ok', 'not_checked'], true) && !\SFX\HeaderDelivery::red($file));
             echo '<tr><td>' . esc_html((string) $name) . '</td>';
-            foreach ([$page, $file] as $cell) {
+            foreach (['page' => $page, 'file' => $file] as $col => $cell) {
                 $result = (string) ($cell['result'] ?? '');
-                $text = $result === 'not_checked'
-                    ? sprintf(__('not checked: %s', 'sfxtheme'), self::reason((string) ($cell['reason'] ?? '')))
-                    : ($labels[$result] ?? $result);
-                $class = \SFX\HeaderDelivery::red($cell) ? 'sfx-status-red' : ($result === 'ok' ? 'sfx-status-green' : '');
+                $red = \SFX\HeaderDelivery::red($cell);
+                $neutral = !$red && !in_array($result, ['ok', 'not_checked'], true);
+                if ($result === 'not_checked') {
+                    $text = isset($shared[$col]) ? $labels['not_checked'] : sprintf(__('not checked: %s', 'sfxtheme'), self::reason((string) ($cell['reason'] ?? '')));
+                } else {
+                    $text = ($labels[$result] ?? $result) . ($neutral ? ' ' . __('(neutral)', 'sfxtheme') : '');
+                }
+                $class = $red ? 'sfx-status-red' : ($result === 'ok' ? 'sfx-status-green' : ($neutral ? 'sfx-status-muted' : ''));
                 echo '<td class="' . esc_attr($class) . '">' . esc_html($text) . '</td>';
             }
             echo '</tr>';

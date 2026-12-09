@@ -524,7 +524,7 @@ final class Runs
             'findings' => $findings,
             'perspective' => (string) ($graded['perspective'] ?? 'server'),
             'note' => Observations::short((string) ($graded['note'] ?? ''), self::MAX_TEXT),
-        ];
+        ] + (isset($graded['guidance']) ? ['guidance' => Observations::short((string) $graded['guidance'], self::MAX_TEXT)] : []);
     }
 
     private static function mac(string $run, string $check, string $payload, string $kind): string

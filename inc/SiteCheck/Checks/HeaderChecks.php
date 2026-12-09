@@ -409,7 +409,8 @@ final class HeaderChecks
             $reasons_seen = array_unique(array_map(static fn(array $c): string => $c['result'] === 'not_checked' ? (string) $c['reason'] : '', $cells));
             if (count($reasons_seen) === 1 && $reasons_seen[0] !== '') {
                 $code = $reasons_seen[0];
-                $states[] = $code === 'cache_not_observed' ? Status::HINT : Status::UNKNOWN;
+                // No page cache seen is no defect: without a red result the finding stays Grün (D28).
+                $states[] = $code === 'cache_not_observed' ? Status::GREEN : Status::UNKNOWN;
                 $shared[$col] = $label . ': ' . sprintf(
                     /* translators: %s: reason */
                     __('not checked — %s', 'sfxtheme'),
@@ -430,6 +431,7 @@ final class HeaderChecks
         $file_red = false;
         $not_judged = false;
         $framing_by_csp = false;
+        $other = [];
         // The headers "reach style.css" unless a file cell is red or unmeasured; a hint does not count.
         $file_ok = array_filter($rows, static fn(array $r): bool => ($r['file']['result'] ?? '') === 'not_checked' || \SFX\HeaderDelivery::red((array) $r['file'])) === [];
         foreach (['page' => __('cached home page', 'sfxtheme'), 'file' => 'style.css'] as $col => $label) {
@@ -446,14 +448,17 @@ final class HeaderChecks
                     continue;
                 }
                 if ($result === 'not_checked') {
-                    $states[] = $cell['reason'] === 'cache_not_observed' ? Status::HINT : Status::UNKNOWN;
+                    $states[] = $cell['reason'] === 'cache_not_observed' ? Status::GREEN : Status::UNKNOWN;
                     $groups[sprintf(__('not checked — %s', 'sfxtheme'), $why((string) $cell['reason']))][] = $name;
                     continue;
                 }
                 $red = \SFX\HeaderDelivery::red($cell);
-                $states[] = $red ? Status::RED : Status::HINT;
+                $states[] = $red ? Status::RED : Status::GREEN; // compared, not judged (D27, D28)
                 $by_csp = !$red && $name === 'x-frame-options' && $result !== 'still_sent';
                 $not_judged = $not_judged || (!$red && !$by_csp);
+                if (!$red && !$by_csp) {
+                    $other[$name] = true;
+                }
                 $framing_by_csp = $framing_by_csp || $by_csp;
                 $page_red = $page_red || ($col === 'page' && $red);
                 $file_red = $file_red || ($col === 'file' && $red);
@@ -493,10 +498,55 @@ final class HeaderChecks
                 $summary .= ' ' . sprintf(__('Page cache found: %s.', 'sfxtheme'), $cache);
             }
         }
+        $status = Status::worst($states, Status::GREEN);
+        if ($status === Status::GREEN) {
+            $summary = $prefix . self::delivery_green_line($rows, $why, count($other), $framing_by_csp);
+        }
         // Marked long: the header list plus cause and remedy run past the usual stored-text limit.
-        $findings[] = Observations::finding('security_headers', 'delivery-summary', Status::worst($states, Status::GREEN), $summary) + ['long' => true];
+        $findings[] = Observations::finding('security_headers', 'delivery-summary', $status, $summary) + ['long' => true];
 
         return $findings;
+    }
+
+    /**
+     * The one short line of a delivery part without a red result (D28): where the protective
+     * headers arrive, which column was not checked and why, how many other module headers
+     * differ — no names, no claim that the difference is harmless.
+     */
+    private static function delivery_green_line(array $rows, callable $why, int $other, bool $framing_by_csp): string
+    {
+        $arrive = [];
+        $skipped = [];
+        $named = ['page' => __('cached home page', 'sfxtheme'), 'file' => 'style.css'];
+        foreach (['page' => __('the cached home page', 'sfxtheme'), 'file' => 'style.css'] as $col => $label) {
+            $reason = '';
+            foreach (array_intersect_key($rows, array_flip(\SFX\HeaderDelivery::PROTECTIVE)) as $row) {
+                if (($row[$col]['result'] ?? '') === 'not_checked') {
+                    $reason = (string) $row[$col]['reason'];
+                }
+            }
+            if ($reason === '') {
+                $arrive[] = $label;
+            } else {
+                /* translators: 1: where (the cached home page or style.css), 2: reason */
+                $skipped[] = sprintf(__('%1$s not checked — %2$s', 'sfxtheme'), $named[$col], $why($reason));
+            }
+        }
+        $parts = [];
+        if ($arrive !== []) {
+            /* translators: %s: where, e.g. "the cached home page and style.css" */
+            $parts[] = sprintf(__('the protective headers arrive on %s', 'sfxtheme'), implode(' ' . __('and', 'sfxtheme') . ' ', $arrive));
+        }
+        $line = implode('; ', array_merge($parts, $skipped)) . '.';
+        if ($other > 0) {
+            /* translators: %d: number of headers */
+            $line .= ' ' . sprintf(__('Other headers of the module that do not arrive there or differ: %d; only the six protective headers are graded.', 'sfxtheme'), $other);
+        }
+        if ($framing_by_csp) {
+            $line .= ' ' . __('X-Frame-Options is not needed there: the Content-Security-Policy\'s frame-ancestors \'none\' or \'self\' protects against framing.', 'sfxtheme');
+        }
+
+        return $line;
     }
 
     private static function grade_security_headers(array $facts): array
@@ -566,7 +616,17 @@ final class HeaderChecks
             $findings[] = Observations::finding('security_headers', $key, $line[0], $name . ': ' . $line[1]);
         }
 
-        return Observations::result(array_merge($findings, $delivery), Status::GREEN, 'browser', $note);
+        $result = Observations::result(array_merge($findings, $delivery), Status::GREEN, 'browser', $note);
+        // Guidance in mixed states (D28): no browser finding asks for a header, so the steps to
+        // fill or switch on headers would ask for what is already set.
+        $browser = array_column($findings, 'status');
+        if ($result['status'] !== Status::GREEN && array_intersect($browser, [Status::RED, Status::YELLOW]) === []) {
+            $result['guidance'] = array_intersect(array_column($delivery, 'status'), [Status::RED, Status::UNKNOWN]) !== []
+                ? __('The headers are set in Security Header. The delivery finding above names why they do not arrive on cached pages or files, or why it could not be measured, and what to do.', 'sfxtheme')
+                : __('The protective headers are set. The findings above name what could still be improved; change it in Security Header if you want to.', 'sfxtheme');
+        }
+
+        return $result;
     }
 
     /**

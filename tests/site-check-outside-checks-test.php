@@ -1006,7 +1006,7 @@ function delivery(array $o = []): array
 assert_same('ok', $d['state'], 'delivery measured: ' . json_encode($d));
 assert_same(['delivery-summary'], array_keys($f), 'one delivery finding, not one per header');
 assert_same(Status::GREEN, $f['delivery-summary']['status'], 'cached page and style.css carry the header → Grün');
-assert_true(strpos($f['delivery-summary']['label'], 'cached home page: all arrive; style.css: all arrive') !== false, 'all arrive, said once: ' . $f['delivery-summary']['label']);
+assert_same('Delivery (server-side): the protective headers arrive on the cached home page and style.css.', $f['delivery-summary']['label'], 'all arrive: one short line');
 assert_true(strpos($f['delivery-summary']['label'], 'Remedy') === false, 'no remedy when nothing is missing');
 $methods = array_column($GLOBALS['stub']['requests'] ?? [], 'url');
 
@@ -1057,8 +1057,8 @@ assert_true(isset($s['security_headers:framing'], $s['security_headers:strict-tr
 
 [$d, $f] = delivery(['cached' => null]);
 assert_same(['delivery-summary'], array_keys($f), 'a column not checked joins the one finding');
-assert_same(Status::HINT, $f['delivery-summary']['status'] ?? null, 'no cache sign → cache not observed, Hinweis, not Grün');
-assert_true(strpos($f['delivery-summary']['label'], 'cached home page: not checked — cache not observed') !== false && strpos($f['delivery-summary']['label'], 'style.css: all arrive') !== false, 'and says why, beside style.css: ' . $f['delivery-summary']['label']);
+assert_same(Status::GREEN, $f['delivery-summary']['status'] ?? null, 'no cache sign and nothing red → Grün (D28; was Hinweis)');
+assert_same('Delivery (server-side): the protective headers arrive on style.css; cached home page not checked — cache not observed: the page answer showed no sign of a page cache.', $f['delivery-summary']['label'], 'one line: where they arrive, which column was not checked and why');
 
 // conrizon.com 2026-12-09 (story's fifth change record): a hand-kept .htaccess sends the six protective
 // headers on the cached page and style.css; the PHP answer adds eight neutral ones. Before: Rot.
@@ -1070,17 +1070,35 @@ $conrizon_php = $conrizon_six + ['cross-origin-embedder-policy' => 'unsafe-none'
 foreach (['no cache sign' => [], 'cache hit' => ['cf-cache-status' => 'HIT']] as $case => $sign) {
     [$d, $f] = delivery(['php' => $conrizon_php, 'cached' => $conrizon_six + $sign + ['content-type' => 'text/html'], 'css' => $conrizon_six + ['content-type' => 'text/css']]);
     $label = $f['delivery-summary']['label'] ?? '';
-    assert_same(Status::HINT, $f['delivery-summary']['status'] ?? null, "conrizon ({$case}): only neutral headers missing → Hinweis, not Rot: {$label}");
-    assert_true(strpos($label, 'missing (8)') !== false, "conrizon ({$case}): the eight are still listed: {$label}");
-    assert_true(strpos($label, 'compared for delivery, not judged') !== false, "conrizon ({$case}): one sentence says why it is no risk");
-    assert_true(strpos($label, 'Remedy') === false, "conrizon ({$case}): no remedy for a hint");
+    assert_same(Status::GREEN, $f['delivery-summary']['status'] ?? null, "conrizon ({$case}): only neutral headers missing → Grün (D28), not Rot: {$label}");
+    assert_true(strpos($label, 'Other headers of the module that do not arrive there or differ: 8; only the six protective headers are graded.') !== false, "conrizon ({$case}): counted, not named: {$label}");
+    assert_true(strpos($label, 'cross-origin') === false && strpos($label, 'Remedy') === false, "conrizon ({$case}): no neutral names, no remedy");
+    assert_true(strlen($label) < 400, "conrizon ({$case}): a short line, not a wall of text (" . strlen($label) . ' bytes)');
 }
 [$d, $f] = delivery(['php' => $conrizon_php, 'cached' => array_diff_key($conrizon_six, ['x-frame-options' => 1]) + ['cf-cache-status' => 'HIT', 'content-type' => 'text/html'], 'css' => $conrizon_six + ['content-type' => 'text/css']]);
-assert_same(Status::HINT, $f['delivery-summary']['status'] ?? null, "XFO missing, CSP frame-ancestors 'self' arrives → Hinweis");
+assert_same(Status::GREEN, $f['delivery-summary']['status'] ?? null, "XFO missing, CSP frame-ancestors 'self' arrives → Grün");
 assert_true(strpos($f['delivery-summary']['label'], 'frame-ancestors') !== false, 'and says that CSP covers framing');
 [$d, $f] = delivery(['php' => $conrizon_php, 'cached' => array_diff_key($conrizon_six, ['strict-transport-security' => 1]) + ['cf-cache-status' => 'HIT', 'content-type' => 'text/html'], 'css' => $conrizon_six + ['content-type' => 'text/css']]);
 assert_same(Status::RED, $f['delivery-summary']['status'] ?? null, 'a protective header missing on the cached page stays Rot');
 assert_true(strpos($f['delivery-summary']['label'], 'answers from PHP before the theme') !== false, 'style.css carries the six → the via-php cause, despite the neutral hint there');
+
+// Guidance in mixed states (D28): browser part all set, delivery red → the steps are replaced.
+stub_reset(['route_fn' => delivery_site(['php' => $conrizon_php, 'cached' => array_diff_key($conrizon_six, ['strict-transport-security' => 1]) + ['cf-cache-status' => 'HIT', 'content-type' => 'text/html'], 'css' => $conrizon_six + ['content-type' => 'text/css']])]);
+[, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => $conrizon_six]]);
+stub_reset();
+assert_same(Status::RED, $r['status'], 'delivery red, browser all set → Rot');
+assert_true(strpos($r['guidance'] ?? '', 'delivery finding above') !== false, 'and the guidance points at the delivery finding instead of "fill each header"');
+$up = ['content-security-policy' => 'upgrade-insecure-requests'] + $conrizon_six;
+stub_reset(['route_fn' => delivery_site(['php' => $conrizon_php, 'css' => $conrizon_six + ['content-type' => 'text/css']])]);
+[, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => $up]]);
+stub_reset();
+assert_same([Status::HINT, true], [$r['status'], strpos($r['guidance'] ?? '', 'could still be improved') !== false], 'only an optional CSP improvement → Hinweis with the improvement sentence');
+stub_reset(['route_fn' => delivery_site(['php' => $conrizon_php, 'cached' => $conrizon_six + ['content-type' => 'text/html'], 'css' => $conrizon_six + ['content-type' => 'text/css']])]);
+[, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => $conrizon_six]]);
+stub_reset();
+assert_same([Status::GREEN, false], [$r['status'], isset($r['guidance'])], 'conrizon: all six set and arriving → Grün, no guidance field');
+[, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => array_diff_key($conrizon_six, ['permissions-policy' => 1])]]);
+assert_true(!isset($r['guidance']), 'a browser finding Gelb (Permissions-Policy missing) → the normal steps stay');
 
 [$d, $f] = delivery(['busted' => new WP_Error('http_request_failed', 'Operation timed out after 10001 milliseconds')]);
 assert_same(['unknown', 'error'], [$d['state'], $d['reason']], 'cache-busted answer timed out → delivery Nicht prüfbar');
