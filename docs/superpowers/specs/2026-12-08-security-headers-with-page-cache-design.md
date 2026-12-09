@@ -410,13 +410,22 @@ red as they are.
 **Without a red result** (story's sixth change record, D28): the Site Check's delivery finding is
 Grün — also when the cached page was not checked because no page cache was seen, and when other
 module headers differ — and says it in one line: per column whether the six protective headers
-arrive or why the column was not checked, then "<n> other headers of the module do not arrive
-there or differ — no risk, they protect nothing by their presence" (no header names), and the
+arrive or why the column was not checked, then "<n> more headers of the module do not arrive
+there or differ; only the six protective headers are graded" (no header names, no claim that the
+difference is harmless: it is compared for delivery, not judged, as D27 says), and the
 X-Frame-Options sentence when CSP covers framing. A column that could not be measured for another
 reason (error, challenge, soft-404) keeps Nicht prüfbar. With a red result the detailed list and
 cause stay. On the Security Header page a reason shared by every unmeasured cell of a column is
 written once above the table and the cells say "not checked"; a deviation that is not red is
 muted and marked "(neutral)".
+
+**Guidance in mixed states** (D28): the check's recommendation and steps ask to fill or switch on
+headers; they are replaced by one sentence (a) in the Hinweis state, where every protective header
+is set and a finding names an optional improvement: "The protective headers are set. The findings
+above name what could still be improved; change it in Security Header if you want to.", and (b) in
+the Rot/Gelb state when every browser finding is Grün and only the delivery part is red: "The
+headers are set in Security Header. The delivery finding above names why they do not arrive on
+cached pages or files and what to do." Otherwise the steps stay as they are.
 
 **Expected set.** On the Security Header page: the header list and values the module's settings
 give (the same function that builds the block), checked over the union of all header names the

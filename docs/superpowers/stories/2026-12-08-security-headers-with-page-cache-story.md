@@ -88,8 +88,9 @@
 
 | Earlier condition | Fate | AC operation |
 |---|---|---|
-| AC-9 as narrowed by the fifth change record: other deviations "a hint with one sentence" | kept as not red; the hint dropped — per the decision ("ist der Punkt GRÜN, nicht Info"): without a red result the delivery finding is Grün, in one short line naming the protective headers' state per column and the number of other module headers that differ, without their names | narrowed |
+| AC-9 as narrowed by the fifth change record: other deviations "a hint with one sentence" | kept as not red; the hint dropped — per the decision ("ist der Punkt GRÜN, nicht Info"): without a red result the delivery finding is Grün, in one short line naming the protective headers' state per column and the number of other module headers that differ, without their names and without calling the difference harmless (Gate A gr4look7: it is compared, not judged) | narrowed |
 | Spec "The check": "cache not observed with the reason, not green" | dropped for the grade — per the decision (a page column not checked because no cache was seen, with no red result, leaves the finding Grün); kept as a stated reason in the line | none |
+| Site Check guidance "fill each header … copy this start" shown whenever the check is not Grün | narrowed — per the decision ("dürfen bei grünem Ergebnis nicht zum Nachrüsten auffordern … Nur zeigen, was noch fehlt"): replaced by one sentence in the Hinweis state and when only the delivery part is red (spec "Guidance in mixed states") | none |
 | Security Header page: one reason per cell | kept as content; a reason shared by every unmeasured cell of a column is said once above the table, the cells say "not checked"; a deviation that is not red is shown muted and marked "neutral" — per the decision | none |
 | every other condition | kept | none |
 
