@@ -171,10 +171,11 @@ final class HtaccessBlock
         foreach ($urls as $url) {
             $sep = strpos($url, '?') === false ? '?' : '&';
             $response = wp_remote_get($url . $sep . 'sfx-rc=' . bin2hex(random_bytes(8)), [
-                'redirection' => 0,
-                'timeout'     => 10,
-                'sslverify'   => apply_filters('https_local_ssl_verify', false),
-                'cookies'     => [],
+                'redirection'         => 0,
+                'timeout'             => 10,
+                'limit_response_size' => 1024, // only the status is read
+                'sslverify'           => apply_filters('https_local_ssl_verify', false),
+                'cookies'             => [],
             ]);
             if (is_wp_error($response) || (int) wp_remote_retrieve_response_code($response) !== 200) {
                 $ok = false;

@@ -96,10 +96,11 @@ final class Origin
     public static function fetch(string $url): array
     {
         $response = wp_remote_get($url, [
-            'redirection' => 0,
-            'timeout'     => 10,
-            'sslverify'   => apply_filters('https_local_ssl_verify', false),
-            'cookies'     => [],
+            'redirection'         => 0,
+            'timeout'             => 10,
+            'limit_response_size' => self::BODY_LIMIT, // only the first 64 KB are read
+            'sslverify'           => apply_filters('https_local_ssl_verify', false),
+            'cookies'             => [],
         ]);
         if (is_wp_error($response)) {
             $message = $response->get_error_message();

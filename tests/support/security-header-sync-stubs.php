@@ -105,6 +105,7 @@ function is_wp_error($thing): bool
 function wp_remote_get($url, $args = [])
 {
     $GLOBALS['requests'][] = $url;
+    $GLOBALS['request_limits'][] = $args['limit_response_size'] ?? null;
     $answer = ($GLOBALS['site'])($url);
     if ($answer instanceof WP_Error) {
         return $answer;
