@@ -94,12 +94,16 @@ final class HtaccessBlock
     }
 
     /**
-     * @return array{exists: bool, bytes: string, markers: string, damaged_lines: list<int>, block: ?list<string>, eol: string}
+     * @return array{exists: bool, bytes: string, markers: string (none|valid|damaged|unreadable), damaged_lines: list<int>, block: ?list<string>, eol: string}
      */
     public static function read(string $path, string $marker): array
     {
         $exists = is_file($path);
-        $bytes = $exists ? (string) file_get_contents($path) : '';
+        $bytes = $exists ? @file_get_contents($path) : '';
+        if ($bytes === false) {
+            // A file that cannot be read is no proof that the block is absent.
+            return ['exists' => true, 'bytes' => '', 'markers' => 'unreadable', 'damaged_lines' => [], 'block' => null, 'eol' => "\n"];
+        }
         $p = self::parse($bytes, $marker);
 
         return ['exists' => $exists, 'bytes' => $bytes, 'markers' => $p['markers'], 'damaged_lines' => $p['damaged_lines'], 'block' => $p['block'], 'eol' => $p['eol']];
@@ -187,7 +191,10 @@ final class HtaccessBlock
                 if ($exists ? !is_writable($path) : !is_writable(dirname($path))) {
                     return ['reason' => 'not_writable'] + $result;
                 }
-                $bytes = $exists ? (string) file_get_contents($path) : '';
+                $bytes = $exists ? @file_get_contents($path) : '';
+                if ($bytes === false) {
+                    return ['reason' => 'not_readable'] + $result;
+                }
                 $p = self::parse($bytes, $marker);
                 if ($p['markers'] === 'damaged') {
                     return ['reason' => 'markers_damaged', 'before' => $bytes] + $result;

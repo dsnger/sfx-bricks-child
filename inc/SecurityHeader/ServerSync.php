@@ -139,6 +139,9 @@ final class ServerSync
             if (($last['result'] ?? '') === 'write_started' && $measured) {
                 $block = HtaccessBlock::read(self::path(), self::MARKER)['block'];
                 if ($block !== null && ServerRules::hash($block) === ($last['hash'] ?? '')) {
+                    if ((string) (((array) ($state['paused'] ?? []))['reason'] ?? '') === 'interrupted') {
+                        self::set('paused', null);
+                    }
                     $state = self::record(['result' => 'written', 'reason' => '', 'hash' => $last['hash'], 'url' => (string) ($last['url'] ?? ''), 'trigger' => 'check_now']);
                 }
             }
@@ -178,11 +181,14 @@ final class ServerSync
         if ($pause !== []) {
             $why = (string) ($pause['reason'] ?? '');
 
-            return in_array($why, ['rollback_failed', 'check_failed'], true) ? 'paused_' . $why : 'paused';
+            return in_array($why, ['rollback_failed', 'check_failed', 'interrupted'], true) ? 'paused_' . $why : 'paused';
         }
         $block = HtaccessBlock::read(self::path(), self::MARKER);
         if ($block['markers'] === 'damaged') {
             return 'markers_damaged';
+        }
+        if ($block['markers'] === 'unreadable') {
+            return 'not_readable';
         }
         $general = (array) get_option('sfx_general_options', []);
         $intent = !empty($general['enable_security_header']) && !empty(get_option(self::SWITCH, false));
@@ -237,6 +243,9 @@ final class ServerSync
         if ($read['markers'] === 'damaged') {
             return self::record(['result' => 'refused', 'reason' => 'markers_damaged', 'lines' => $read['damaged_lines'], 'trigger' => $trigger]);
         }
+        if ($read['markers'] === 'unreadable') {
+            return self::record(['result' => 'refused', 'reason' => 'not_readable', 'trigger' => $trigger]);
+        }
         if (!$intent) {
             if ($read['block'] === null) {
                 return self::state();
@@ -264,6 +273,7 @@ final class ServerSync
             if ($now['ok']) {
                 return self::record(['result' => 'current', 'reason' => '', 'hash' => $hash, 'url' => $url, 'trigger' => $trigger]);
             }
+            self::arm(); // if the removal's outcome cannot be stored, the pause stays
             // The checked removal of D22: a removal that breaks a site answering before is put back.
             $out = HtaccessBlock::remove_checked($path, self::MARKER, [$url, get_stylesheet_uri()], !empty(self::state()['created_file']));
             $reason = $out['ok'] ? self::failure($now) : 'rollback_failed';
@@ -323,9 +333,15 @@ final class ServerSync
             }
         }
         $hash = ServerRules::hash($lines);
+        if (!self::arm()) {
+            return self::record(['result' => 'failed', 'reason' => 'state_unwritable', 'url' => $url, 'trigger' => $trigger]);
+        }
         self::record(['result' => 'write_started', 'reason' => '', 'hash' => $hash, 'url' => $url, 'trigger' => $trigger]);
         $w = HtaccessBlock::put($path, self::MARKER, $lines);
         if (!$w['ok']) {
+            // Unchanged or written back: nothing to hold. A failed write-back keeps the site in doubt.
+            self::set('paused', $w['reason'] === 'restore_failed' ? ['time' => time(), 'reason' => 'rollback_failed'] : null);
+
             return self::record(['result' => 'failed', 'reason' => $w['reason'], 'url' => $url, 'trigger' => $trigger]);
         }
         if ($w['created']) {
@@ -349,6 +365,7 @@ final class ServerSync
                 'trigger' => $trigger,
             ]);
         }
+        self::set('paused', null); // the site answers with the new lines: the armed pause ends
         $expected = self::expected();
         $graded = HeaderDelivery::classify($expected, $after['page'], $after['page'], $after['file'], $after['comparison']);
         $file_rows = [];
@@ -484,6 +501,21 @@ final class ServerSync
         update_option(self::STATE, $state, false);
 
         return $state;
+    }
+
+    /**
+     * Stores the pause before the file changes, so a run that dies or cannot store its outcome
+     * leaves no automatic retry behind (AC-15, risk pass gbhc8m3q). True only when the stored row
+     * holds it.
+     */
+    private static function arm(): bool
+    {
+        self::set('paused', ['time' => time(), 'reason' => 'interrupted']);
+        try {
+            return (((array) (self::stored()['paused'] ?? []))['reason'] ?? '') === 'interrupted';
+        } catch (\RuntimeException $e) {
+            return false;
+        }
     }
 
     private static function set(string $key, $value): array

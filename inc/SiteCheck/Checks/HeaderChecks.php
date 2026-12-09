@@ -344,18 +344,7 @@ final class HeaderChecks
     /** A Location against the URL it came from; '' for a form this check does not follow. */
     private static function absolute(string $location, string $base): string
     {
-        if (preg_match('#^https?://#i', $location) === 1) {
-            return $location;
-        }
-        $p = wp_parse_url($base);
-        if (strpos($location, '//') === 0) {
-            return $p['scheme'] . ':' . $location;
-        }
-        if ($location === '' || $location[0] !== '/') {
-            return '';
-        }
-
-        return $p['scheme'] . '://' . $p['host'] . (isset($p['port']) ? ':' . $p['port'] : '') . $location;
+        return \SFX\HeaderDelivery::location($location, $base);
     }
 
     /** @return list<array{id:string,status:string,label:string}> */

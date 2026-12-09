@@ -512,6 +512,17 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
   checked (repeated)", never "ok". The panel shows partial after-write results on style.css, and
   a file-only shortfall gets its own cause and remedy in the panel and the Site Check. Diagnostic
   text stored with a record is translated when stored.
+- D26 (Gate B cycle gbhc8m3q risk pass 5) The pause is stored before the theme changes the file
+  ("interrupted") and checked in the stored row; when it cannot be stored, nothing is written. A good
+  after-check ends it; a rollback replaces it with its reason; a successful Check now that completes
+  an unchecked write ends an "interrupted" pause. So a run that dies, or cannot store its outcome,
+  leaves no automatic retry (AC-15). A `.htaccess` that cannot be read counts as "not readable",
+  never as "no block": nothing is written, the purge and module-disable cleanup keep the state and
+  the retry. The purge and disable cleanup hold the theme's lock from reading the file to deleting
+  the state, so a running reconcile's state is never deleted under it. A redirect's Location is
+  resolved against the full URL it came from (path-relative included), the same way on the module
+  page and in the Site Check. The panel's server diagnosis for files appears only for a measured
+  red result, never for an unmeasured one.
 - D24 Site Check reports delivery in one finding (per column the headers grouped by result, with
   the cause text), and drops the browser part's "missing" for a header the delivery part found
   missing on the cached home page, since both name one cause (orchestrator, msg_9ad801415f33).

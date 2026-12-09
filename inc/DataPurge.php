@@ -325,6 +325,15 @@ class DataPurge
      */
     public static function remove_security_header_block(): array
     {
+        // Under the theme's lock from the presence read to the state deletion, so a running
+        // reconcile's record or pause is never deleted under it (risk pass gbhc8m3q).
+        $r = HtaccessBlock::locked(static fn (): array => self::remove_security_header_block_locked());
+
+        return isset($r['present']) ? $r : ['present' => true, 'ok' => false, 'reason' => 'busy'];
+    }
+
+    private static function remove_security_header_block_locked(): array
+    {
         $path = HtaccessBlock::path();
         $present = HtaccessBlock::read($path, self::SECURITY_HEADER_MARKER)['markers'] !== 'none';
         if ($present && is_multisite()) {

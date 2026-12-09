@@ -134,6 +134,7 @@ class Controller
     $texts = [
       'busy'            => __('the .htaccess was being changed at that moment', 'sfxtheme'),
       'not_writable'    => __('the .htaccess is not writable', 'sfxtheme'),
+      'not_readable'    => __('the .htaccess cannot be read', 'sfxtheme'),
       'multisite'       => __('on multisite the theme does not change server files', 'sfxtheme'),
       'markers_damaged' => __('its marker lines are damaged', 'sfxtheme'),
       'site_failed'     => __('the site stopped answering without them, so they were put back', 'sfxtheme'),
@@ -151,6 +152,13 @@ class Controller
     $marker = \SFX\DataPurge::SECURITY_HEADER_MARKER;
     $path = \SFX\HtaccessBlock::path();
     $read = \SFX\HtaccessBlock::read($path, $marker);
+    if ($read['markers'] === 'unreadable') {
+      return sprintf(
+        /* translators: %s: path */
+        __('%s cannot be read: open it on the server and delete the lines from "# BEGIN SFX Security Headers" to "# END SFX Security Headers".', 'sfxtheme'),
+        $path
+      );
+    }
     if ($read['block'] === null) {
       return sprintf(
         /* translators: 1: path, 2: line numbers */

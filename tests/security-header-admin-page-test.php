@@ -103,5 +103,10 @@ $GLOBALS['opts'][ServerSync::STATE] = ['last' => ['result' => 'written', 'reason
 $html = page();
 check(strpos($html, 'After the write, on style.css: missing: x-frame-options') !== false, 'a partial after-write result is shown in red');
 check(strpos($html, 'do not take effect on files here') !== false, 'page fine, file short, switch on → file-specific cause');
+// Risk pass gbhc8m3q: an unmeasured file cell keeps its reason and gets no configuration diagnosis.
+$GLOBALS['opts'][ServerSync::STATE]['check']['rows']['x-frame-options']['file'] = ['result' => 'not_checked', 'reason' => 'timeout'];
+unset($GLOBALS['opts'][ServerSync::STATE]['last']);
+$html = page();
+check(strpos($html, 'not checked: the request timed out') !== false && strpos($html, 'do not take effect') === false, 'file not measured → its reason, no server diagnosis');
 
 echo "PASS: security-header-admin-page-test\n";

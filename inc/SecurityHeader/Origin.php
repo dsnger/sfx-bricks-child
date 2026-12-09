@@ -155,18 +155,6 @@ final class Origin
 
     private static function absolute(string $location, string $base): string
     {
-        if ($location === '') {
-            return '';
-        }
-        if (preg_match('#^https?://#i', $location) === 1) {
-            return $location;
-        }
-        $p = parse_url($base);
-        $root = $p['scheme'] . '://' . $p['host'] . (isset($p['port']) ? ':' . $p['port'] : '');
-        if (strpos($location, '//') === 0) {
-            return $p['scheme'] . ':' . $location;
-        }
-
-        return $root . ($location[0] === '/' ? $location : '/' . $location);
+        return \SFX\HeaderDelivery::location($location, $base);
     }
 }

@@ -147,6 +147,16 @@ check(D::expected_from(resp([], ['status' => 0, 'error' => 'timeout'])) === null
 check(D::expected_from(resp([], ['challenge' => true])) === null, 'challenged reference → null');
 check(array_keys(D::expected_from(resp(['x-frame-options' => 'DENY', 'server' => 'Apache']))) === ['x-frame-options'], 'only KNOWN headers expected');
 
+// ---------------------------------------------------------------- redirect Location (risk pass gbhc8m3q)
+$base = 'https://site.test/blog/?x=1';
+foreach ([
+    'de/' => 'https://site.test/blog/de/', '/de/' => 'https://site.test/de/', '../de/' => 'https://site.test/de/',
+    './' => 'https://site.test/blog/', '?lang=de' => 'https://site.test/blog/?lang=de', '//cdn.test/a' => 'https://cdn.test/a',
+    'http://other.test/' => 'http://other.test/', '' => '',
+] as $loc => $want) {
+    check(D::location($loc, $base) === $want, "Location '{$loc}' → {$want}");
+}
+
 // ---------------------------------------------------------------- PageCache
 $GLOBALS['test_active'] = [];
 function get_option($name, $default = false)

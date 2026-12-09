@@ -457,6 +457,29 @@ $GLOBALS['test_multisite'] = false;
 assert_same('multisite', $report['htaccess_failed'], 'Case 11q: multisite reports the block as left');
 assert_same($before, file_get_contents($path), 'Case 11r: multisite never touches the file');
 
+// Risk pass gbhc8m3q: no block in the file and the lock held by a running reconcile → its state stays.
+test_reset();
+$path = purge_site_with_block();
+file_put_contents($path, "# BEGIN WordPress\n# END WordPress\n");
+$GLOBALS['test_options'] = [$state_option => ['paused' => ['time' => 1, 'reason' => 'interrupted']]];
+$release = purge_hold_lock();
+$report = DataPurge::run();
+$release();
+assert_same(true, $report['htaccess_busy'], 'Case 11s: no block, lock held → busy');
+assert_true(array_key_exists($state_option, $GLOBALS['test_options']), 'Case 11t: the lock holder\'s state is not deleted under it');
+
+// Risk pass gbhc8m3q: a file that cannot be read is no proof the block is gone.
+test_reset();
+$path = purge_site_with_block();
+$GLOBALS['test_options'] = [$state_option => []];
+chmod($path, 0200);
+if (!is_readable($path)) {
+    $report = DataPurge::run();
+    assert_same('not_readable', $report['htaccess_failed'], 'Case 11u: an unreadable file is reported with its reason');
+    assert_true(array_key_exists($state_option, $GLOBALS['test_options']), 'Case 11v: the state and retry are kept');
+}
+chmod($path, 0644);
+
 // ------------------------------------------------------------- epilogue
 
 global $failures;

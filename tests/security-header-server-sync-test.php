@@ -109,6 +109,30 @@ foreach (['admin', 'cron', 'check_now'] as $trigger) {
     check($state['last']['result'] === 'rolled_back' && file_get_contents($htaccess) === $paused_bytes, "paused: {$trigger} makes no attempt");
 }
 check(ServerSync::outdated() === 'paused', 'paused shows as outdated with its own reason');
+// Risk pass gbhc8m3q: the pause is stored before the file changes, so a rollback whose outcome cannot be
+// stored still makes no automatic attempt.
+reset_state($foreign);
+enable();
+$GLOBALS['site'] = site(['broken' => true, 'hook' => static function () use ($htaccess): void {
+    if (HtaccessBlock::read($htaccess, ServerSync::MARKER)['block'] !== null) {
+        $GLOBALS['frozen'] = [ServerSync::STATE]; // from the broken answer on, nothing is stored
+    }
+}]);
+ServerSync::reconcile('admin');
+$GLOBALS['frozen'] = [];
+check(file_get_contents($htaccess) === $foreign && ServerSync::paused(), 'rollback whose outcome could not be stored → still paused');
+$GLOBALS['site'] = site();
+ServerSync::reconcile('cron');
+check(file_get_contents($htaccess) === $foreign, 'and the next cron run makes no attempt');
+check(ServerSync::outdated() === 'not_checked', 'the unstored outcome shows as not checked');
+// A pause that cannot be stored stops the write before the file changes.
+reset_state($foreign);
+enable();
+$GLOBALS['frozen'] = [ServerSync::STATE];
+ServerSync::reconcile('admin');
+$GLOBALS['frozen'] = [];
+check(file_get_contents($htaccess) === $foreign, 'pause cannot be stored → nothing written');
+check(ServerSync::reconcile('admin')['last']['result'] === 'written' && !ServerSync::paused(), 'stored again → written, and a good write ends the stored pause');
 check(ServerSync::reconcile('retry')['last']['result'] === 'written', 'Try again writes');
 reset_state($foreign);
 enable();

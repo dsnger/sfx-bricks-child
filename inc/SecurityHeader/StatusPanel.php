@@ -53,6 +53,9 @@ final class StatusPanel
             'paused'             => __('paused — the server does not accept the lines: after the last change the site stopped answering, so it was undone. The theme tries again only when you press Try again or change a setting', 'sfxtheme'),
             'paused_check_failed' => __('paused — after the last change the theme\'s check of the site failed (see the last reconcile), so it was undone. The theme tries again only when you press Try again or change a setting', 'sfxtheme'),
             'paused_rollback_failed' => __('paused — after the last change the check of the site failed, and undoing it failed: check the .htaccess now. The theme tries again only when you press Try again or change a setting', 'sfxtheme'),
+            'paused_interrupted' => __('paused — a change of the .htaccess was interrupted before its outcome was stored. Run Check now; the theme tries again only when you press Try again or change a setting', 'sfxtheme'),
+            'not_readable'       => __('the .htaccess cannot be read', 'sfxtheme'),
+            'state_unwritable'   => __('the theme could not store its state in the database, so nothing was written; it is retried automatically', 'sfxtheme'),
             'pending_removal'    => __('the theme\'s lines are still in the .htaccess although they are switched off', 'sfxtheme'),
             'missing'            => __('the theme\'s lines are not in the .htaccess yet', 'sfxtheme'),
             'origin'             => __('the answers did not come from this site\'s PHP (a CDN or proxy answered)', 'sfxtheme'),
@@ -291,7 +294,7 @@ final class StatusPanel
         $labels = self::result_labels();
         $expected = ServerSync::expected();
         $red_page = false;
-        $file_ok = true;
+        $file_red = false;
         $missing = false;
         echo '<table class="widefat striped"><thead><tr><th>' . esc_html__('Header', 'sfxtheme') . '</th><th>' . esc_html__('Cached page', 'sfxtheme') . '</th><th>style.css</th></tr></thead><tbody>';
         foreach ((array) ($check['rows'] ?? []) as $name => $row) {
@@ -301,7 +304,7 @@ final class StatusPanel
                 continue; // switched off and absent: nothing to show
             }
             $red_page = $red_page || in_array($page['result'] ?? '', self::RED, true);
-            $file_ok = $file_ok && ($file['result'] ?? '') === 'ok';
+            $file_red = $file_red || in_array($file['result'] ?? '', self::RED, true);
             $missing = $missing || ($page['result'] ?? '') === 'missing' || ($file['result'] ?? '') === 'missing';
             echo '<tr><td>' . esc_html((string) $name) . '</td>';
             foreach ([$page, $file] as $cell) {
@@ -315,8 +318,8 @@ final class StatusPanel
             echo '</tr>';
         }
         echo '</tbody></table>';
-        if (!$red_page && $file_ok) {
-            return;
+        if (!$red_page && !$file_red) {
+            return; // nothing measured red; an unmeasured cell shows its own reason
         }
         if (!$red_page) {
             // Only the file is short: the cache is not the cause.
@@ -332,7 +335,7 @@ final class StatusPanel
         $cause = __('The page cache answers from PHP before the theme (e.g. WP Fastest Cache "via php", often behind a proxy where its rewrite rules do not match), or a proxy/CDN keeps older answers. The theme cannot add headers there. Remedy: make the cache\'s rewrite rules work (for WP Fastest Cache behind a proxy, Apache must see the request as HTTPS), purge proxy/CDN caches, or set the headers in the server or proxy configuration.', 'sfxtheme');
         if (!$switch) {
             $cause = __('Switch on "Also deliver headers through the .htaccess": it covers pages the cache serves as files and all files.', 'sfxtheme') . ' ' . $cause;
-        } elseif (!$file_ok) {
+        } elseif ($file_red) {
             $cause = __('Possible causes: the theme\'s lines do not take effect on this server, or the page cache answers from PHP before the theme, or a proxy/CDN keeps older answers. Possible remedies: check that mod_headers is active, make the cache\'s rewrite rules work, purge proxy/CDN caches, or set the headers in the server or proxy configuration.', 'sfxtheme');
         }
         echo '<p class="sfx-status-red">' . esc_html($cause) . '</p>';

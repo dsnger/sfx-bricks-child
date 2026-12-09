@@ -11604,3 +11604,16 @@ msgstr "die Website antwortet ohne den Block"
 
 msgid "not checked: the site did not answer before"
 msgstr "nicht geprüft: die Website hat schon vorher nicht geantwortet"
+
+msgid "paused — a change of the .htaccess was interrupted before its outcome was stored. Run Check now; the theme tries again only when you press Try again or change a setting"
+msgstr "angehalten – eine Änderung der .htaccess wurde unterbrochen, bevor ihr Ergebnis gespeichert war. Führe „Jetzt prüfen“ aus; das Theme versucht es erst wieder, wenn du „Erneut versuchen“ drückst oder eine Einstellung änderst"
+
+msgid "the .htaccess cannot be read"
+msgstr "die .htaccess ist nicht lesbar"
+
+msgid "the theme could not store its state in the database, so nothing was written; it is retried automatically"
+msgstr "das Theme konnte seinen Zustand nicht in der Datenbank speichern, daher wurde nichts geschrieben; es wird automatisch erneut versucht"
+
+#. translators: %s: path
+msgid "%s cannot be read: open it on the server and delete the lines from \"# BEGIN SFX Security Headers\" to \"# END SFX Security Headers\"."
+msgstr "%s ist nicht lesbar: Öffne die Datei auf dem Server und lösche die Zeilen von „# BEGIN SFX Security Headers“ bis „# END SFX Security Headers“."

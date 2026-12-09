@@ -27,6 +27,9 @@ function get_option($name, $default = false)
 
 function update_option($name, $value, $autoload = null): bool
 {
+    if (in_array($name, $GLOBALS['frozen'] ?? [], true)) {
+        return false; // a write the database refused
+    }
     $GLOBALS['opts'][$name] = $value;
 
     return true;

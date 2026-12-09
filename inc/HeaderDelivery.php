@@ -37,6 +37,53 @@ final class HeaderDelivery
     public const CUT = 8192;
 
     /** '' when the response is evidence, else why not. $kind: page|file (style.css). */
+    /**
+     * A redirect's Location resolved against the full URL it came from (RFC 3986 § 5.2: absolute,
+     * scheme-relative, root-relative, query-only and path-relative with dot segments); '' when
+     * empty or the base has no scheme and host. Shared by the module page and the Site Check.
+     */
+    public static function location(string $location, string $base): string
+    {
+        $location = trim($location);
+        $b = parse_url($base);
+        if ($location === '' || !isset($b['scheme'], $b['host'])) {
+            return '';
+        }
+        if (preg_match('#^https?://#i', $location) === 1) {
+            return $location;
+        }
+        if (strpos($location, '//') === 0) {
+            return $b['scheme'] . ':' . $location;
+        }
+        $root = $b['scheme'] . '://' . $b['host'] . (isset($b['port']) ? ':' . $b['port'] : '');
+        $base_path = (string) ($b['path'] ?? '') ?: '/';
+        $cut = strcspn($location, '?#');
+        $path = substr($location, 0, $cut);
+        $tail = substr($location, $cut);
+        if ($path === '') {
+            return $root . $base_path . ($tail === '' || $tail[0] === '#' ? (isset($b['query']) ? '?' . $b['query'] : '') : '') . $tail;
+        }
+        if ($path[0] !== '/') {
+            $path = substr($base_path, 0, (int) strrpos($base_path, '/') + 1) . $path;
+        }
+        $out = [];
+        $segments = explode('/', $path);
+        foreach ($segments as $i => $seg) {
+            if ($seg === '.' || $seg === '..') {
+                if ($seg === '..' && count($out) > 1) {
+                    array_pop($out);
+                }
+                if ($i === count($segments) - 1) {
+                    $out[] = ''; // "a/.." and "a/." end in a slash
+                }
+                continue;
+            }
+            $out[] = $seg;
+        }
+
+        return $root . implode('/', $out) . $tail;
+    }
+
     public static function usable(array $resp, string $kind): string
     {
         $status = (int) ($resp['status'] ?? 0);
