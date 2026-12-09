@@ -111,6 +111,87 @@ check(row($out, 'x-frame-options', 'file') === 'ok', 'file rows still judged on 
 $out = D::classify($expected, $ref, resp($expected + $hit), $css($expected), ['status' => 429, 'redirect' => false, 'error' => '', 'challenge' => false]);
 check(reason($out, 'x-frame-options', 'page') === 'no_comparison' && strpos($out['comparison_reason'], '429') !== false, 'inconclusive comparison named with its status');
 
+// ---------------------------------------------------------------- what is red (story's fifth change record, conrizon.com 2026-12-09)
+// The six protective headers, as a hand-kept .htaccess sends them; the PHP answer adds eight neutral ones.
+$six = [
+    'strict-transport-security' => 'max-age=31536000',
+    'content-security-policy'   => "default-src 'self'; frame-ancestors 'self'",
+    'x-frame-options'           => 'SAMEORIGIN',
+    'x-content-type-options'    => 'nosniff',
+    'referrer-policy'           => 'strict-origin-when-cross-origin',
+    'permissions-policy'        => 'camera=()',
+];
+$neutral = [
+    'cross-origin-embedder-policy'             => 'unsafe-none',
+    'cross-origin-embedder-policy-report-only' => 'unsafe-none',
+    'cross-origin-opener-policy'               => 'unsafe-none',
+    'cross-origin-opener-policy-report-only'   => 'unsafe-none',
+    'cross-origin-resource-policy'             => 'cross-origin',
+    'access-control-allow-methods'             => 'GET, POST',
+    'access-control-allow-headers'             => 'Content-Type',
+    'x-permitted-cross-domain-policies'        => 'none',
+];
+$php = $six + $neutral;
+$red_cells = static function (array $out): array {
+    $red = [];
+    foreach ($out['rows'] as $name => $row) {
+        foreach ($row as $col => $cell) {
+            if (D::red($cell)) {
+                $red[] = "{$name}/{$col}";
+            }
+        }
+    }
+    return $red;
+};
+$out = D::classify($php, resp($php), resp($six + $hit), $css($six), $refused);
+check(row($out, 'cross-origin-embedder-policy', 'page') === 'missing' && row($out, 'access-control-allow-methods', 'file') === 'missing', 'conrizon: the neutral ones are still reported missing');
+check($red_cells($out) === [], 'conrizon: only neutral headers missing → nothing red: ' . implode(', ', $red_cells($out)));
+$out = D::classify($php, resp($php), resp($six), $css($six), $refused);
+check($red_cells($out) === [], 'conrizon without a cache sign → nothing red either');
+check(reason($out, 'strict-transport-security', 'page') === 'cache_not_observed', '…the six on the page are "cache not observed"');
+
+$drop = static fn (array $h, string $n): array => array_diff_key($h, [$n => 1]);
+foreach (array_keys($six) as $n) {
+    if ($n === 'x-frame-options') {
+        continue;
+    }
+    $out = D::classify($php, resp($php), resp($drop($six, $n) + $hit), $css($six), $refused);
+    check($red_cells($out) === ["{$n}/page"], "protective {$n} missing on the cached page → red");
+    $out = D::classify($php, resp($php), resp($six + $hit), $css([$n => 'other'] + $six), $refused);
+    check($red_cells($out) === ["{$n}/file"], "protective {$n} differing on style.css → red");
+}
+$out = D::classify($php, resp($php), resp(['strict-transport-security' => ['max-age=1', 'max-age=1']] + $six + $hit), $css($six), $refused);
+check($red_cells($out) === ['strict-transport-security/page'], 'protective header twice → red');
+
+// Framing: X-Frame-Options missing is covered only by one uncut CSP whose frame-ancestors are 'none' or 'self'.
+$out = D::classify($php, resp($php), resp($drop($six, 'x-frame-options') + $hit), $css($six), $refused);
+check($red_cells($out) === [], "XFO missing, CSP frame-ancestors 'self' arrives → not red");
+$csp_none = $six;
+$csp_none['content-security-policy'] = "frame-ancestors 'none'";
+$out = D::classify($csp_none, resp($csp_none), resp($drop($csp_none, 'x-frame-options') + $hit), $css($csp_none), $refused);
+check($red_cells($out) === [], "frame-ancestors 'none' covers too");
+$csp_wild = $six;
+$csp_wild['content-security-policy'] = "default-src 'self'; frame-ancestors *";
+$out = D::classify($csp_wild, resp($csp_wild), resp($drop($csp_wild, 'x-frame-options') + $hit), $css($csp_wild), $refused);
+check($red_cells($out) === ['x-frame-options/page'], 'frame-ancestors * does not cover a missing XFO');
+$no_fa = $six;
+$no_fa['content-security-policy'] = "default-src 'self'";
+$out = D::classify($no_fa, resp($no_fa), resp($drop($no_fa, 'x-frame-options') + $hit), $css($no_fa), $refused);
+check($red_cells($out) === ['x-frame-options/page'], 'CSP without frame-ancestors does not cover a missing XFO');
+$mixed = $six;
+$mixed['content-security-policy'] = "frame-ancestors 'self', frame-ancestors https://evil.test";
+$out = D::classify($mixed, resp($mixed), resp($drop($mixed, 'x-frame-options') + $hit), $css($mixed), $refused);
+check($red_cells($out) === ['x-frame-options/page'], 'a second policy with another frame-ancestors does not cover');
+$out = D::classify($php, resp($php), resp($drop($six, 'x-frame-options') + $hit, ['cut' => ['content-security-policy']]), $css($six), $refused);
+check(in_array('x-frame-options/page', $red_cells($out), true), 'a cut CSP does not cover a missing XFO');
+
+// Still sent (one field) is never red, of any header; neutral differs is not red.
+$out = D::classify($drop($php, 'strict-transport-security'), resp($drop($php, 'strict-transport-security')), resp($php + $hit), $css($php), $refused);
+check(row($out, 'strict-transport-security', 'page') === 'still_sent' && $red_cells($out) === [], 'still sent → not red');
+$out = D::classify($php, resp($php), resp(['cross-origin-resource-policy' => 'same-origin'] + $php + $hit), $css($php), $refused);
+check(row($out, 'cross-origin-resource-policy', 'page') === 'differs' && $red_cells($out) === [], 'neutral header differs → not red');
+check(D::red(['result' => 'missing', 'reason' => '']) && !D::red(['result' => 'ok', 'reason' => '']), 'a stored cell without the mark keeps the earlier rule');
+
 // ---------------------------------------------------------------- usable evidence
 check(D::usable(resp(), 'page') === '', 'plain page usable');
 check(D::usable(resp([], ['body' => '']), 'page') === 'empty', 'empty page');

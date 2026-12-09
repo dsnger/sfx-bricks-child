@@ -11617,3 +11617,12 @@ msgstr "das Theme konnte seinen Zustand nicht in der Datenbank speichern, daher 
 #. translators: %s: path
 msgid "%s cannot be read: open it on the server and delete the lines from \"# BEGIN SFX Security Headers\" to \"# END SFX Security Headers\"."
 msgstr "%s ist nicht lesbar: Öffne die Datei auf dem Server und lösche die Zeilen von „# BEGIN SFX Security Headers“ bis „# END SFX Security Headers“."
+
+msgid "Shown for information: the risk grading covers only the six protective headers (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy); the others and headers sent in addition are compared for delivery, not judged."
+msgstr "Nur zur Information: Als Risiko bewertet werden nur die sechs schützenden Header (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy); die übrigen und zusätzlich gesendete Header werden auf Auslieferung verglichen, nicht bewertet."
+
+msgid "X-Frame-Options is not needed there: the Content-Security-Policy's frame-ancestors 'none' or 'self' protects against framing."
+msgstr "X-Frame-Options ist dort nicht nötig: frame-ancestors 'none' oder 'self' der Content-Security-Policy schützt vor dem Einbetten."
+
+msgid "Not red: the risk grading covers only the six protective headers (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy), and X-Frame-Options is covered by a Content-Security-Policy with frame-ancestors 'none' or 'self'; the others and headers sent in addition are compared for delivery, not judged."
+msgstr "Nicht rot: Als Risiko bewertet werden nur die sechs schützenden Header (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy), und X-Frame-Options wird durch eine Content-Security-Policy mit frame-ancestors 'none' oder 'self' ersetzt; die übrigen und zusätzlich gesendete Header werden auf Auslieferung verglichen, nicht bewertet."

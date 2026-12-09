@@ -405,7 +405,10 @@ final class HeaderChecks
         $parts = [];
         $page_red = false;
         $file_red = false;
-        $file_ok = array_filter($rows, static fn(array $r): bool => ($r['file']['result'] ?? '') !== 'ok') === [];
+        $not_judged = false;
+        $framing_by_csp = false;
+        // The headers "reach style.css" unless a file cell is red or unmeasured; a hint does not count.
+        $file_ok = array_filter($rows, static fn(array $r): bool => ($r['file']['result'] ?? '') === 'not_checked' || \SFX\HeaderDelivery::red((array) $r['file'])) === [];
         foreach (['page' => __('cached home page', 'sfxtheme'), 'file' => 'style.css'] as $col => $label) {
             if (isset($shared[$col])) {
                 $parts[] = $shared[$col];
@@ -424,8 +427,11 @@ final class HeaderChecks
                     $groups[sprintf(__('not checked — %s', 'sfxtheme'), $why((string) $cell['reason']))][] = $name;
                     continue;
                 }
-                $red = isset($labels[$result]);
-                $states[] = $red ? Status::RED : Status::GREEN;
+                $red = \SFX\HeaderDelivery::red($cell);
+                $states[] = $red ? Status::RED : Status::HINT;
+                $by_csp = !$red && $name === 'x-frame-options' && $result !== 'still_sent';
+                $not_judged = $not_judged || (!$red && !$by_csp);
+                $framing_by_csp = $framing_by_csp || $by_csp;
                 $page_red = $page_red || ($col === 'page' && $red);
                 $file_red = $file_red || ($col === 'file' && $red);
                 $groups[$labels[$result] ?? $result][] = $name;
@@ -440,6 +446,12 @@ final class HeaderChecks
             return $findings;
         }
         $summary = $prefix . implode('; ', $parts) . '.';
+        if ($not_judged) {
+            $summary .= ' ' . __('Shown for information: the risk grading covers only the six protective headers (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy); the others and headers sent in addition are compared for delivery, not judged.', 'sfxtheme');
+        }
+        if ($framing_by_csp) {
+            $summary .= ' ' . __('X-Frame-Options is not needed there: the Content-Security-Policy\'s frame-ancestors \'none\' or \'self\' protects against framing.', 'sfxtheme');
+        }
         $cache = (string) ($d['page_cache'] ?? '');
         if (!$page_red && $file_red) {
             $summary .= ' ' . __('style.css lacks headers the uncached page sends: the server does not add them to files. Remedy: in Security Header, switch on "Also deliver headers through the .htaccess" (it covers all files); with it on, check that mod_headers is active and that no other rule removes them.', 'sfxtheme');

@@ -1038,6 +1038,28 @@ assert_same(['delivery-summary'], array_keys($f), 'a column not checked joins th
 assert_same(Status::HINT, $f['delivery-summary']['status'] ?? null, 'no cache sign → cache not observed, Hinweis, not Grün');
 assert_true(strpos($f['delivery-summary']['label'], 'cached home page: not checked — cache not observed') !== false && strpos($f['delivery-summary']['label'], 'style.css: all arrive') !== false, 'and says why, beside style.css: ' . $f['delivery-summary']['label']);
 
+// conrizon.com 2026-12-09 (story's fifth change record): a hand-kept .htaccess sends the six protective
+// headers on the cached page and style.css; the PHP answer adds eight neutral ones. Before: Rot.
+$conrizon_six = ['strict-transport-security' => 'max-age=31536000', 'content-security-policy' => "default-src 'self'; frame-ancestors 'self'",
+    'x-frame-options' => 'SAMEORIGIN', 'x-content-type-options' => 'nosniff', 'referrer-policy' => 'strict-origin-when-cross-origin', 'permissions-policy' => 'camera=()'];
+$conrizon_php = $conrizon_six + ['cross-origin-embedder-policy' => 'unsafe-none', 'cross-origin-embedder-policy-report-only' => 'unsafe-none',
+    'cross-origin-opener-policy' => 'unsafe-none', 'cross-origin-opener-policy-report-only' => 'unsafe-none', 'cross-origin-resource-policy' => 'cross-origin',
+    'access-control-allow-methods' => 'GET, POST', 'access-control-allow-headers' => 'Content-Type', 'x-permitted-cross-domain-policies' => 'none'];
+foreach (['no cache sign' => [], 'cache hit' => ['cf-cache-status' => 'HIT']] as $case => $sign) {
+    [$d, $f] = delivery(['php' => $conrizon_php, 'cached' => $conrizon_six + $sign + ['content-type' => 'text/html'], 'css' => $conrizon_six + ['content-type' => 'text/css']]);
+    $label = $f['delivery-summary']['label'] ?? '';
+    assert_same(Status::HINT, $f['delivery-summary']['status'] ?? null, "conrizon ({$case}): only neutral headers missing → Hinweis, not Rot: {$label}");
+    assert_true(strpos($label, 'missing (8)') !== false, "conrizon ({$case}): the eight are still listed: {$label}");
+    assert_true(strpos($label, 'compared for delivery, not judged') !== false, "conrizon ({$case}): one sentence says why it is no risk");
+    assert_true(strpos($label, 'Remedy') === false, "conrizon ({$case}): no remedy for a hint");
+}
+[$d, $f] = delivery(['php' => $conrizon_php, 'cached' => array_diff_key($conrizon_six, ['x-frame-options' => 1]) + ['cf-cache-status' => 'HIT', 'content-type' => 'text/html'], 'css' => $conrizon_six + ['content-type' => 'text/css']]);
+assert_same(Status::HINT, $f['delivery-summary']['status'] ?? null, "XFO missing, CSP frame-ancestors 'self' arrives → Hinweis");
+assert_true(strpos($f['delivery-summary']['label'], 'frame-ancestors') !== false, 'and says that CSP covers framing');
+[$d, $f] = delivery(['php' => $conrizon_php, 'cached' => array_diff_key($conrizon_six, ['strict-transport-security' => 1]) + ['cf-cache-status' => 'HIT', 'content-type' => 'text/html'], 'css' => $conrizon_six + ['content-type' => 'text/css']]);
+assert_same(Status::RED, $f['delivery-summary']['status'] ?? null, 'a protective header missing on the cached page stays Rot');
+assert_true(strpos($f['delivery-summary']['label'], 'answers from PHP before the theme') !== false, 'style.css carries the six → the via-php cause, despite the neutral hint there');
+
 [$d, $f] = delivery(['busted' => new WP_Error('http_request_failed', 'Operation timed out after 10001 milliseconds')]);
 assert_same(['unknown', 'error'], [$d['state'], $d['reason']], 'cache-busted answer timed out → delivery Nicht prüfbar');
 assert_same(['delivery'], array_keys($f), 'one finding, no still_sent rows');
