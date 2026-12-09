@@ -921,7 +921,7 @@ Measured on conrizon.com (read only, curl, 2026-12-09): `/` answers 302 → `/de
 - **Open questions:** none.
 - **Recovery after the update:** a stored `200` copy of the old feed answer stays until the page cache is purged; the theme does not purge caches. The Site Check says so in its Grün label (above), and the release notes tell the site owner to purge the page cache once after updating.
 - **Dependent artifacts:** `docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md` D24 → its example is narrowed by this record (row above), cross-referenced here, text unchanged; `docs/superpowers/stories/2026-12-08-site-check-htaccess-template-safety-story.md` AC-6 → kept unchanged (it does not name truncation); `CHANGELOG.md` → updated in this change (purge note); tests `tests/site-check-outside-checks-test.php`, `tests/site-check-probe-test.php` or their successors → updated in this change.
-- **Reviews already run:** Gate A cycles of this spec reviewed the old rules → this amendment gets its own Gate A, since `.claude/review-gates.md` runs Gate A on a spec whose security is not `none`.
+- **Reviews already run:** Gate A cycles of this spec reviewed the old rules → this amendment gets its own Gate A, since `.claude/review-gates.md` runs Gate A on a spec whose security is not `none`; closed as cycle sc9feed2 (passes 1–2, every pass-1 finding fixed, pass 2 clean).
 
 ## Open for the plan
 

@@ -82,7 +82,7 @@
 - **Scope boundary:** in: which delivery results are red in the Site Check and in the Security Header page's check table and texts; out: the browser part's grading, what is measured and how, the block itself.
 - **Open questions:** none.
 - **Dependent artifacts:** docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md → updated in this change; docs/superpowers/plans/2026-12-08-security-headers-with-page-cache.md → open — permitted by CLAUDE.md §4 "Local choices" (its tasks are done; this narrowing is built and reviewed in its own Gate B cycle).
-- **Reviews already run:** spec Gate A cycles shpc7k2m and amhc5p8r (closed) reviewed the earlier red rule → the amended spec gets its own Gate A cycle, since `.claude/review-gates.md` runs Gate A on a spec at risk `high`.
+- **Reviews already run:** spec Gate A cycles shpc7k2m and amhc5p8r (closed) reviewed the earlier red rule → the amended spec gets its own Gate A cycle, since `.claude/review-gates.md` runs Gate A on a spec at risk `high`; closed as cycle am9red4k (passes 1–2, every pass-1 finding fixed, pass 2 clean).
 
 ## 1. Problem statement
 
