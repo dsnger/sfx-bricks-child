@@ -47,6 +47,9 @@ const Controller_CRON = 'sfx_security_header_reconcile_daily';
 function reset_left(): void
 {
     $p = new ReflectionProperty(General::class, 'htaccess_left');
+    if (PHP_VERSION_ID < 80100) {
+        $p->setAccessible(true); // required on 8.0 (CI's floor), deprecated from 8.5
+    }
     $p->setValue(null, null);
 }
 
