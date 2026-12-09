@@ -388,6 +388,17 @@ Delivery results, kept separate from the existing policy grading:
 | A request failed, timed out, or left the host | "not checked" with the reason |
 | Every header present once with the PHP answer's value | green |
 
+**What is red** (narrowed 2026-12-09, story's fifth change record, D27): a result above is red only
+when it lowers protection — one of the six protective headers (Strict-Transport-Security,
+Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy,
+Permissions-Policy: the ones the browser part grades) is missing, differs or comes twice. X-Frame-
+Options does not count when the same answer carries exactly one Content-Security-Policy with a
+`frame-ancestors` directive, since framing is protected either way. Every other deviation — any
+result of the other module headers, and "still sent" of any header — is a hint, shown with its
+label and one sentence: these headers protect nothing by their presence, or the extra header adds
+protection, so the difference does not weaken the site. The same rule decides red in the Site Check
+and in the Security Header page's table and cause texts.
+
 **Expected set.** On the Security Header page: the header list and values the module's settings
 give (the same function that builds the block), checked over the union of all header names the
 module knows, so a disabled header is "expected absent". In Site Check (which does not read
@@ -548,6 +559,11 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
   answer vs. PHP answer), with cause text that does not claim more certainty than it has.
 - D18 Origin proof by a stored random token echoed as a response header only by this site's PHP.
 - D19 Supported server: Apache 2.4; LiteSpeed gets the same block and check without a promise, red with "ask your host" when the headers do not arrive (orchestrator, msg_78d290abe1b4).
+- D27 (story's fifth change record, orchestrator after Daniel's complaint 2026-12-09) Delivery red
+  only for the six protective headers missing, differing or sent twice; one function in
+  `SFX\HeaderDelivery` decides it per cell and both the Site Check and the Security Header page use
+  it. A stored check from before the change, which has no such mark, keeps the earlier rule until
+  the next check.
 - D20 Block editing lives in a root shared class `SFX\HtaccessBlock`, so purge and module-disable
   cleanup need no new module edge.
 - D22 Removal checks by status only (no origin token), so it works with the module disabled and after a theme switch.
