@@ -2,14 +2,14 @@
 # This file is distributed under the same license as the Smilefx Bricks Child Theme theme.
 msgid ""
 msgstr ""
-"Project-Id-Version: Smilefx Bricks Child Theme 0.45.0\n"
+"Project-Id-Version: Smilefx Bricks Child Theme 0.45.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/sfx-bricks-child\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-09T13:28:54+00:00\n"
+"POT-Creation-Date: 2026-12-09T18:03:57+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: sfxtheme\n"
@@ -693,7 +693,7 @@ msgstr ""
 
 #: inc/ContactInfos/PostType.php:817
 #: inc/CustomScriptsManager/PostType.php:772
-#: inc/SiteCheck/AdminPage.php:577
+#: inc/SiteCheck/AdminPage.php:579
 #: inc/SocialMediaAccounts/PostType.php:437
 msgid "Private"
 msgstr ""
@@ -803,8 +803,8 @@ msgstr ""
 #: inc/Redirects/AdminPage.php:176
 #: inc/Redirects/AdminPage.php:585
 #: inc/SecurityHeader/Controller.php:160
-#: inc/SiteCheck/AdminPage.php:307
-#: inc/SiteCheck/AdminPage.php:322
+#: inc/SiteCheck/AdminPage.php:309
+#: inc/SiteCheck/AdminPage.php:324
 #: inc/SiteCheck/OutsideEndpoints.php:97
 #: inc/SiteCheck/Runs.php:578
 msgid "You are not allowed to do this."
@@ -817,7 +817,7 @@ msgstr ""
 #: inc/ContactInfos/Schema/SettingsPage.php:89
 #: inc/PasswordProtected/Settings.php:293
 #: inc/Redirects/Settings.php:215
-#: inc/SiteCheck/AdminPage.php:330
+#: inc/SiteCheck/AdminPage.php:332
 msgid "Settings saved."
 msgstr ""
 
@@ -984,7 +984,7 @@ msgstr ""
 #: inc/CustomDashboard/Settings.php:804
 #: inc/Redirects/AdminPage.php:963
 #: inc/SiteCheck/AdminPage.php:99
-#: inc/SiteCheck/AdminPage.php:368
+#: inc/SiteCheck/AdminPage.php:370
 #: inc/ThemeSettingsOverview/OverviewRenderer.php:113
 msgid "Settings"
 msgstr ""
@@ -1038,7 +1038,7 @@ msgid "Locations and contact points are published unless left out here."
 msgstr ""
 
 #: inc/ContactInfos/Schema/SettingsPage.php:241
-#: inc/SiteCheck/AdminPage.php:566
+#: inc/SiteCheck/AdminPage.php:568
 msgid "Save settings"
 msgstr ""
 
@@ -2780,7 +2780,7 @@ msgstr ""
 
 #: inc/CustomScriptsManager/PostType.php:321
 #: inc/CustomScriptsManager/PostType.php:751
-#: inc/SecurityHeader/StatusPanel.php:299
+#: inc/SecurityHeader/StatusPanel.php:327
 msgid "Header"
 msgstr ""
 
@@ -3066,7 +3066,7 @@ msgid "The baseline as plain class CSS. Copy it into the custom CSS of a new Bri
 msgstr ""
 
 #: inc/EditorProse/AdminPage.php:128
-#: inc/SiteCheck/AdminPage.php:218
+#: inc/SiteCheck/AdminPage.php:220
 msgid "Copied"
 msgstr ""
 
@@ -3247,12 +3247,12 @@ msgid "the .htaccess was being changed at that moment"
 msgstr ""
 
 #: inc/GeneralThemeOptions/Controller.php:136
-#: inc/SecurityHeader/StatusPanel.php:45
+#: inc/SecurityHeader/StatusPanel.php:44
 msgid "the .htaccess is not writable"
 msgstr ""
 
 #: inc/GeneralThemeOptions/Controller.php:137
-#: inc/SecurityHeader/StatusPanel.php:57
+#: inc/SecurityHeader/StatusPanel.php:56
 msgid "the .htaccess cannot be read"
 msgstr ""
 
@@ -3483,8 +3483,8 @@ msgstr ""
 #: inc/GeneralThemeOptions/Settings.php:386
 #: inc/GeneralThemeOptions/Settings.php:388
 #: inc/PasswordProtected/AdminPage.php:159
-#: inc/SiteCheck/AdminPage.php:216
-#: inc/SiteCheck/AdminPage.php:494
+#: inc/SiteCheck/AdminPage.php:218
+#: inc/SiteCheck/AdminPage.php:496
 msgid "Copy"
 msgstr ""
 
@@ -6633,7 +6633,7 @@ msgid "%1$s must be between %2$d and %3$d. It was set to %4$d."
 msgstr ""
 
 #: inc/Redirects/Settings.php:180
-#: inc/SiteCheck/AdminPage.php:310
+#: inc/SiteCheck/AdminPage.php:312
 msgid "This action requires a form submission."
 msgstr ""
 
@@ -6847,308 +6847,308 @@ msgstr ""
 msgid "comparison: no usable answer (HTTP %d)"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:22
+#: inc/SecurityHeader/StatusPanel.php:21
 msgid "Not available on multisite: the theme never writes server files there. Add the lines below by hand."
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:26
+#: inc/SecurityHeader/StatusPanel.php:25
 msgid "Your server runs nginx, which does not read the .htaccess. Add the lines below to the nginx configuration."
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:29
+#: inc/SecurityHeader/StatusPanel.php:28
 msgid "The web server could not be recognised. Add the lines below to its configuration."
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:39
+#: inc/SecurityHeader/StatusPanel.php:38
 msgid "the .htaccess was being changed at that moment; it is retried automatically"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:40
+#: inc/SecurityHeader/StatusPanel.php:39
 msgid "the settings could not be read from the database; it is retried automatically"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:41
+#: inc/SecurityHeader/StatusPanel.php:40
 msgid "multisite: the theme does not write server files; delete the lines from \"# BEGIN SFX Security Headers\" to \"# END SFX Security Headers\" by hand"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:42
+#: inc/SecurityHeader/StatusPanel.php:41
 msgid "the theme's marker lines in the .htaccess are damaged"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:43
+#: inc/SecurityHeader/StatusPanel.php:42
 msgid "this server does not read the .htaccess"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:44
+#: inc/SecurityHeader/StatusPanel.php:43
 msgid "a setting holds a value that cannot be written as server configuration"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:46
+#: inc/SecurityHeader/StatusPanel.php:45
 msgid "the site could not be checked safely, so nothing was written"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:47
+#: inc/SecurityHeader/StatusPanel.php:46
 msgid "writing the .htaccess failed and writing its previous content back failed too: restore the .htaccess from a backup now"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:48
+#: inc/SecurityHeader/StatusPanel.php:47
 msgid "writing the .htaccess failed; its previous content was written back"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:49
+#: inc/SecurityHeader/StatusPanel.php:48
 msgid "the site stopped answering after the change, so it was undone"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:50
+#: inc/SecurityHeader/StatusPanel.php:49
 msgid "the theme's check of the site failed after the change, so it was undone"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:51
+#: inc/SecurityHeader/StatusPanel.php:50
 msgid "the check after the change failed and undoing it failed"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:52
+#: inc/SecurityHeader/StatusPanel.php:51
 msgid "not checked — run Check now"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:53
+#: inc/SecurityHeader/StatusPanel.php:52
 msgid "paused — the server does not accept the lines: after the last change the site stopped answering, so it was undone. The theme tries again only when you press Try again or change a setting"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:54
+#: inc/SecurityHeader/StatusPanel.php:53
 msgid "paused — after the last change the theme's check of the site failed (see the last reconcile), so it was undone. The theme tries again only when you press Try again or change a setting"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:55
+#: inc/SecurityHeader/StatusPanel.php:54
 msgid "paused — after the last change the check of the site failed, and undoing it failed: check the .htaccess now. The theme tries again only when you press Try again or change a setting"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:56
+#: inc/SecurityHeader/StatusPanel.php:55
 msgid "paused — a change of the .htaccess was interrupted before its outcome was stored. Run Check now; the theme tries again only when you press Try again or change a setting"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:58
+#: inc/SecurityHeader/StatusPanel.php:57
 msgid "the theme could not store its state in the database, so nothing was written; it is retried automatically"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:59
+#: inc/SecurityHeader/StatusPanel.php:58
 msgid "the theme's lines are still in the .htaccess although they are switched off"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:60
+#: inc/SecurityHeader/StatusPanel.php:59
 msgid "the theme's lines are not in the .htaccess yet"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:61
+#: inc/SecurityHeader/StatusPanel.php:60
 msgid "the answers did not come from this site's PHP (a CDN or proxy answered)"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:62
+#: inc/SecurityHeader/StatusPanel.php:61
 msgid "the home page redirects to another address"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:63
+#: inc/SecurityHeader/StatusPanel.php:62
 msgid "the home page redirects too often"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:64
+#: inc/SecurityHeader/StatusPanel.php:63
 msgid "the request timed out"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:65
-#: inc/SecurityHeader/StatusPanel.php:69
-#: inc/SiteCheck/Checks/HeaderChecks.php:54
+#: inc/SecurityHeader/StatusPanel.php:64
+#: inc/SecurityHeader/StatusPanel.php:68
+#: inc/SiteCheck/Checks/HeaderChecks.php:84
 msgid "the request failed"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:66
-#: inc/SiteCheck/Checks/HeaderChecks.php:363
+#: inc/SecurityHeader/StatusPanel.php:65
+#: inc/SiteCheck/Checks/HeaderChecks.php:386
 msgid "cache not observed: the page answer showed no sign of a page cache"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:67
+#: inc/SecurityHeader/StatusPanel.php:66
 msgid "the comparison request gave no usable answer"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:68
-#: inc/SiteCheck/Checks/HeaderChecks.php:362
+#: inc/SecurityHeader/StatusPanel.php:67
+#: inc/SiteCheck/Checks/HeaderChecks.php:385
 msgid "every address answers with a page, so the answer proves nothing"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:70
-#: inc/SiteCheck/Checks/HeaderChecks.php:356
+#: inc/SecurityHeader/StatusPanel.php:69
+#: inc/SiteCheck/Checks/HeaderChecks.php:379
 msgid "the answer was a redirect"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:71
-#: inc/SiteCheck/Checks/HeaderChecks.php:357
+#: inc/SecurityHeader/StatusPanel.php:70
+#: inc/SiteCheck/Checks/HeaderChecks.php:380
 msgid "the answer was not successful"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:72
+#: inc/SecurityHeader/StatusPanel.php:71
 msgid "a bot challenge answered"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:73
+#: inc/SecurityHeader/StatusPanel.php:72
 msgid "the answer was empty"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:74
-#: inc/SiteCheck/Checks/HeaderChecks.php:365
+#: inc/SecurityHeader/StatusPanel.php:73
+#: inc/SiteCheck/Checks/HeaderChecks.php:388
 msgid "the uncached answer sends it twice, so there is nothing to compare"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:75
+#: inc/SecurityHeader/StatusPanel.php:74
 msgid "the settings changed twice while the theme was checking the site; it is retried automatically"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:76
-#: inc/SiteCheck/Checks/HeaderChecks.php:360
+#: inc/SecurityHeader/StatusPanel.php:75
+#: inc/SiteCheck/Checks/HeaderChecks.php:383
 msgid "style.css did not answer with a stylesheet"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:77
+#: inc/SecurityHeader/StatusPanel.php:76
 msgid "the value was too long to compare"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:94
+#: inc/SecurityHeader/StatusPanel.php:93
 msgid "unknown"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:97
+#: inc/SecurityHeader/StatusPanel.php:96
 msgid "Delivery to cached pages and files"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:99
+#: inc/SecurityHeader/StatusPanel.php:98
 #: inc/SiteCheck/AdminPage.php:117
 msgid "Server"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:100
+#: inc/SecurityHeader/StatusPanel.php:99
 msgid ".htaccess"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:100
+#: inc/SecurityHeader/StatusPanel.php:99
 msgid "writable"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:100
+#: inc/SecurityHeader/StatusPanel.php:99
 msgid "not writable"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:101
+#: inc/SecurityHeader/StatusPanel.php:100
 msgid "Switch"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:101
+#: inc/SecurityHeader/StatusPanel.php:100
 msgid "on"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:101
+#: inc/SecurityHeader/StatusPanel.php:100
 msgid "off"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:102
+#: inc/SecurityHeader/StatusPanel.php:101
 msgid "Theme's lines"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:103
+#: inc/SecurityHeader/StatusPanel.php:102
 msgid "Last sync"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:104
+#: inc/SecurityHeader/StatusPanel.php:103
 msgid "Page cache found"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:104
+#: inc/SecurityHeader/StatusPanel.php:103
 msgid "none recognised"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:113
-#: inc/SiteCheck/AdminPage.php:186
+#: inc/SecurityHeader/StatusPanel.php:112
+#: inc/SiteCheck/AdminPage.php:188
 #: inc/SiteCheck/DashboardBox.php:66
 msgid "Check now"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:135
+#: inc/SecurityHeader/StatusPanel.php:134
 msgid "Try again"
 msgstr ""
 
 #. translators: %s: line numbers
-#: inc/SecurityHeader/StatusPanel.php:145
+#: inc/SecurityHeader/StatusPanel.php:144
 msgid "Marker lines damaged (lines %s): nothing is written. Keep exactly one \"# BEGIN SFX Security Headers\" line followed by one \"# END SFX Security Headers\" line, or delete both with the lines between them."
 msgstr ""
 
 #. translators: %s: path of the .htaccess
-#: inc/SecurityHeader/StatusPanel.php:154
+#: inc/SecurityHeader/StatusPanel.php:153
 msgid "Not checked — run Check now. If the site misbehaves, delete the lines from \"# BEGIN SFX Security Headers\" to \"# END SFX Security Headers\" in %s."
 msgstr ""
 
 #. translators: %s: reason
-#: inc/SecurityHeader/StatusPanel.php:164
+#: inc/SecurityHeader/StatusPanel.php:163
 msgid "Outdated: %s"
 msgstr ""
 
 #. translators: %s: setting names
-#: inc/SecurityHeader/StatusPanel.php:171
+#: inc/SecurityHeader/StatusPanel.php:170
 msgid "Fix these settings: %s"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:179
+#: inc/SecurityHeader/StatusPanel.php:178
 msgid "Current"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:183
+#: inc/SecurityHeader/StatusPanel.php:182
 msgid "None (switch off)"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:190
+#: inc/SecurityHeader/StatusPanel.php:189
 msgid "Not yet"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:195
+#: inc/SecurityHeader/StatusPanel.php:194
 msgid "written and checked"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:196
+#: inc/SecurityHeader/StatusPanel.php:195
 msgid "current, nothing to change"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:197
+#: inc/SecurityHeader/StatusPanel.php:196
 msgid "removed"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:198
+#: inc/SecurityHeader/StatusPanel.php:197
 msgid "not written"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:199
+#: inc/SecurityHeader/StatusPanel.php:198
 msgid "failed"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:200
+#: inc/SecurityHeader/StatusPanel.php:199
 msgid "undone"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:201
+#: inc/SecurityHeader/StatusPanel.php:200
 msgid "written, not checked"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:208
+#: inc/SecurityHeader/StatusPanel.php:207
 msgid "seen: %s"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:211
+#: inc/SecurityHeader/StatusPanel.php:210
 msgid "after undoing: %s"
 msgstr ""
 
 #. translators: %s: date and time
-#: inc/SecurityHeader/StatusPanel.php:218
+#: inc/SecurityHeader/StatusPanel.php:217
 msgid "Then, %s: the .htaccess was being changed at that moment; it is retried automatically"
 msgstr ""
 
 #. translators: %s: path of the .htaccess
-#: inc/SecurityHeader/StatusPanel.php:225
+#: inc/SecurityHeader/StatusPanel.php:224
 msgid "Delete the lines from \"# BEGIN SFX Security Headers\" to \"# END SFX Security Headers\" in %s by hand."
 msgstr ""
 
@@ -7157,114 +7157,128 @@ msgid "None of the headers arrived on style.css: the server may not apply the li
 msgstr ""
 
 #. translators: %s: list of headers with their result
-#: inc/SecurityHeader/StatusPanel.php:244
+#: inc/SecurityHeader/StatusPanel.php:246
 msgid "After the write, on style.css: %s"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:250
+#: inc/SecurityHeader/StatusPanel.php:255
 msgid "Purge your page cache and CDN so stored pages pick up the new headers."
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:260
+#: inc/SecurityHeader/StatusPanel.php:265
 msgid "Your .htaccess also sets these headers outside the theme's block. They may add to or replace the theme's values on pages from the page cache and on files; the check below shows what arrives."
 msgstr ""
 
 #. translators: 1: line number, 2: header name or "not recognised"
-#: inc/SecurityHeader/StatusPanel.php:264
+#: inc/SecurityHeader/StatusPanel.php:269
 msgid "Line %1$d: %2$s"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:266
+#: inc/SecurityHeader/StatusPanel.php:271
 msgid "not recognised"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:275
+#: inc/SecurityHeader/StatusPanel.php:280
 msgid "Not checked yet. Check now measures what arrives on a cached page and on a file."
 msgstr ""
 
 #. translators: 1: date, 2: URL
-#: inc/SecurityHeader/StatusPanel.php:281
+#: inc/SecurityHeader/StatusPanel.php:286
 msgid "Last check: %1$s, %2$s"
 msgstr ""
 
 #. translators: %s: reason
-#: inc/SecurityHeader/StatusPanel.php:288
+#: inc/SecurityHeader/StatusPanel.php:293
 msgid "Not checked: %s"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:299
+#: inc/SecurityHeader/StatusPanel.php:315
+#: inc/SecurityHeader/StatusPanel.php:327
 msgid "Cached page"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:313
+#. translators: 1: column (Cached page or style.css), 2: reason
+#: inc/SecurityHeader/StatusPanel.php:321
+msgid "%1$s: not checked — %2$s"
+msgstr ""
+
+#: inc/SecurityHeader/StatusPanel.php:345
 msgid "not checked: %s"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:327
+#: inc/SecurityHeader/StatusPanel.php:347
+msgid "(neutral)"
+msgstr ""
+
+#: inc/SecurityHeader/StatusPanel.php:364
 msgid "Switch on \"Also deliver headers through the .htaccess\": it covers all files."
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:328
+#: inc/SecurityHeader/StatusPanel.php:365
 msgid "The theme's lines do not take effect on files here: check that mod_headers is active (on LiteSpeed ask your host) and that no other rule removes them."
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:330
-#: inc/SecurityHeader/StatusPanel.php:343
+#: inc/SecurityHeader/StatusPanel.php:367
+#: inc/SecurityHeader/StatusPanel.php:380
 msgid "LiteSpeed: not promised for this feature — ask your host."
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:335
+#: inc/SecurityHeader/StatusPanel.php:372
 msgid "The page cache answers from PHP before the theme (e.g. WP Fastest Cache \"via php\", often behind a proxy where its rewrite rules do not match), or a proxy/CDN keeps older answers. The theme cannot add headers there. Remedy: make the cache's rewrite rules work (for WP Fastest Cache behind a proxy, Apache must see the request as HTTPS), purge proxy/CDN caches, or set the headers in the server or proxy configuration."
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:337
+#: inc/SecurityHeader/StatusPanel.php:374
 msgid "Switch on \"Also deliver headers through the .htaccess\": it covers pages the cache serves as files and all files."
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:339
+#: inc/SecurityHeader/StatusPanel.php:376
 msgid "Possible causes: the theme's lines do not take effect on this server, or the page cache answers from PHP before the theme, or a proxy/CDN keeps older answers. Possible remedies: check that mod_headers is active, make the cache's rewrite rules work, purge proxy/CDN caches, or set the headers in the server or proxy configuration."
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:351
+#: inc/SecurityHeader/StatusPanel.php:387
+msgid "Not red: the risk grading covers only the six protective headers (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy), and X-Frame-Options counts as covered when a Content-Security-Policy with frame-ancestors 'none' or 'self' arrives; the others and headers sent in addition are compared for delivery, not judged."
+msgstr ""
+
+#: inc/SecurityHeader/StatusPanel.php:394
 msgid "arrives"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:352
-#: inc/SiteCheck/Checks/HeaderChecks.php:398
-#: inc/SiteCheck/Checks/HeaderChecks.php:528
+#: inc/SecurityHeader/StatusPanel.php:395
+#: inc/SiteCheck/Checks/HeaderChecks.php:422
+#: inc/SiteCheck/Checks/HeaderChecks.php:624
 msgid "missing"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:353
+#: inc/SecurityHeader/StatusPanel.php:396
 msgid "differs (outdated, or another rule changes it)"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:354
+#: inc/SecurityHeader/StatusPanel.php:397
 msgid "still sent although switched off"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:355
-#: inc/SiteCheck/Checks/HeaderChecks.php:401
+#: inc/SecurityHeader/StatusPanel.php:398
+#: inc/SiteCheck/Checks/HeaderChecks.php:425
 msgid "conflict (sent twice)"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:356
+#: inc/SecurityHeader/StatusPanel.php:399
 msgid "not checked"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:366
+#: inc/SecurityHeader/StatusPanel.php:409
 msgid "Apache: add these lines at the top of the .htaccess by hand."
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:369
+#: inc/SecurityHeader/StatusPanel.php:412
 msgid "Left out, fix these settings first: %s"
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:376
+#: inc/SecurityHeader/StatusPanel.php:419
 msgid "nginx: add these lines to the location blocks that serve files (images, CSS, JS) and, if your page cache serves HTML files directly through nginx, to that location. Not to the PHP location: PHP already sends these headers there. nginx does not inherit add_header into a location that has its own add_header lines; repeat them there. If such a location already has an add_header line for one of these names, replace it instead of adding a second one."
 msgstr ""
 
-#: inc/SecurityHeader/StatusPanel.php:379
+#: inc/SecurityHeader/StatusPanel.php:422
 msgid "Left out because nginx cannot take the value literally: %s"
 msgstr ""
 
@@ -7315,7 +7329,7 @@ msgid "in progress"
 msgstr ""
 
 #: inc/SiteCheck/AdminPage.php:123
-#: inc/SiteCheck/AdminPage.php:220
+#: inc/SiteCheck/AdminPage.php:222
 msgid "not saved"
 msgstr ""
 
@@ -7441,186 +7455,194 @@ msgstr ""
 msgid "Probably already blocked. For certainty, run the check with the uploads test ticked."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:168
-msgid "By hand: look at the setting named above in wp-admin, or ask the host."
+#: inc/SiteCheck/AdminPage.php:166
+msgid "WordPress' own version was not found in what was read. What is left is named in the findings above; a version in the Server or X-Powered-By header comes from the host."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:169
-msgid "By hand: open the address named above in a private browser window. \"Not found\" or \"forbidden\" means it is closed; if you see the file's content, it is open."
+#: inc/SiteCheck/AdminPage.php:167
+msgid "No login name was found publicly. A user whose display name equals the login would show it once they publish: give them a nickname under Users and choose it as the public name."
 msgstr ""
 
 #: inc/SiteCheck/AdminPage.php:170
-msgid "By hand: open the address named above in a private browser window and compare it with what the check expects (see \"Why\" below)."
+msgid "By hand: look at the setting named above in wp-admin, or ask the host."
 msgstr ""
 
 #: inc/SiteCheck/AdminPage.php:171
-msgid "By hand: open the home page, press F12, choose Network, reload, click the first request and read its Response Headers: Strict-Transport-Security with a max-age above 0; X-Content-Type-Options: nosniff; X-Frame-Options: DENY or SAMEORIGIN, or a Content-Security-Policy with frame-ancestors 'none' or 'self'; Referrer-Policy: no-referrer, same-origin, strict-origin or strict-origin-when-cross-origin; and whether Content-Security-Policy and Permissions-Policy are present."
+msgid "By hand: open the address named above in a private browser window. \"Not found\" or \"forbidden\" means it is closed; if you see the file's content, it is open."
 msgstr ""
 
 #: inc/SiteCheck/AdminPage.php:172
-msgid "By hand: open /robots.txt in a browser. \"Disallow: /\" under \"User-agent: *\" blocks the site, except where an \"Allow:\" line in the same group opens a part again; \"not found\" means there is none."
+msgid "By hand: open the address named above in a private browser window and compare it with what the check expects (see \"Why\" below)."
 msgstr ""
 
 #: inc/SiteCheck/AdminPage.php:173
-msgid "By hand: open the home page, view its source (Ctrl+U or Cmd+Option+U) and search for \"generator\"; then do the same for /feed/."
+msgid "By hand: open the home page, press F12, choose Network, reload, click the first request and read its Response Headers: Strict-Transport-Security with a max-age above 0; X-Content-Type-Options: nosniff; X-Frame-Options: DENY or SAMEORIGIN, or a Content-Security-Policy with frame-ancestors 'none' or 'self'; Referrer-Policy: no-referrer, same-origin, strict-origin or strict-origin-when-cross-origin; and whether Content-Security-Policy and Permissions-Policy are present."
 msgstr ""
 
 #: inc/SiteCheck/AdminPage.php:174
-msgid "By hand: open /wp-sitemap.xml, or the sitemap address your SEO plugin names, in a browser."
+msgid "By hand: open /robots.txt in a browser. \"Disallow: /\" under \"User-agent: *\" blocks the site, except where an \"Allow:\" line in the same group opens a part again; \"not found\" means there is none."
 msgstr ""
 
 #: inc/SiteCheck/AdminPage.php:175
-msgid "By hand: open the sitemap in a browser and look through its sub-sitemaps for types that should not be found (templates, attachments, author pages)."
+msgid "By hand: open the home page, view its source (Ctrl+U or Cmd+Option+U) and search for \"generator\"; then do the same for /feed/."
 msgstr ""
 
 #: inc/SiteCheck/AdminPage.php:176
-msgid "By hand: in a private window open /wp-json/wp/v2/users and /?author=1, then compare the names and slugs shown with the login names under Users. Only an exact match is a visible login name."
+msgid "By hand: open /wp-sitemap.xml, or the sitemap address your SEO plugin names, in a browser."
+msgstr ""
+
+#: inc/SiteCheck/AdminPage.php:177
+msgid "By hand: open the sitemap in a browser and look through its sub-sitemaps for types that should not be found (templates, attachments, author pages)."
 msgstr ""
 
 #: inc/SiteCheck/AdminPage.php:178
-msgid "Not checked yet."
-msgstr ""
-
-#: inc/SiteCheck/AdminPage.php:179
-msgid "The check looks for exposed files, risky settings and launch mistakes, and shows what to fix first."
+msgid "By hand: in a private window open /wp-json/wp/v2/users and /?author=1, then compare the names and slugs shown with the login names under Users. Only an exact match is a visible login name."
 msgstr ""
 
 #: inc/SiteCheck/AdminPage.php:180
+msgid "Not checked yet."
+msgstr ""
+
+#: inc/SiteCheck/AdminPage.php:181
+msgid "The check looks for exposed files, risky settings and launch mistakes, and shows what to fix first."
+msgstr ""
+
+#: inc/SiteCheck/AdminPage.php:182
 msgid "Nothing to fix."
 msgstr ""
 
 #. translators: 1: date, 2: user, 3: site profile
-#: inc/SiteCheck/AdminPage.php:182
+#: inc/SiteCheck/AdminPage.php:184
 msgid "Last check: %1$s by %2$s, profile %3$s."
 msgstr ""
 
 #. translators: %1$s: site profile
-#: inc/SiteCheck/AdminPage.php:184
+#: inc/SiteCheck/AdminPage.php:186
 msgid "The next check uses the profile %1$s."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:185
+#: inc/SiteCheck/AdminPage.php:187
 msgid "Change"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:187
+#: inc/SiteCheck/AdminPage.php:189
 msgid "Include the uploads test (briefly creates a test file)"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:188
+#: inc/SiteCheck/AdminPage.php:190
 msgid "Clear the page cache and the server cache before \"Check now\". Otherwise the check may see old pages and old headers."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:189
+#: inc/SiteCheck/AdminPage.php:191
 msgid "Checking … keep this tab open until the results are saved."
 msgstr ""
 
 #. translators: 1: checks done, 2: checks in this run
-#: inc/SiteCheck/AdminPage.php:191
+#: inc/SiteCheck/AdminPage.php:193
 msgid "%1$s of %2$s checks done"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:192
+#: inc/SiteCheck/AdminPage.php:194
 msgid "Saving the results …"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:193
+#: inc/SiteCheck/AdminPage.php:195
 msgid "Done. The results are saved."
 msgstr ""
 
 #. translators: %1$s: error message
-#: inc/SiteCheck/AdminPage.php:195
+#: inc/SiteCheck/AdminPage.php:197
 msgid "The check could not start: %1$s"
 msgstr ""
 
 #. translators: %1$s: error message
-#: inc/SiteCheck/AdminPage.php:197
+#: inc/SiteCheck/AdminPage.php:199
 msgid "Not saved: %1$s The last saved check still counts; the results below are not saved."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:198
+#: inc/SiteCheck/AdminPage.php:200
 msgid "Save status unknown: no answer arrived. Reload the page to see what was stored."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:199
+#: inc/SiteCheck/AdminPage.php:201
 msgid "The check could not start."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:200
+#: inc/SiteCheck/AdminPage.php:202
 msgid "Not saved."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:201
+#: inc/SiteCheck/AdminPage.php:203
 msgid "Save status unknown."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:202
+#: inc/SiteCheck/AdminPage.php:204
 msgid "Save again"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:203
+#: inc/SiteCheck/AdminPage.php:205
 msgid "Check again"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:204
+#: inc/SiteCheck/AdminPage.php:206
 msgid "Reload page"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:205
+#: inc/SiteCheck/AdminPage.php:207
 #: inc/SiteCheck/Runs.php:433
 msgid "Request failed."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:206
+#: inc/SiteCheck/AdminPage.php:208
 msgid "No answer within 60 seconds."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:207
+#: inc/SiteCheck/AdminPage.php:209
 msgid "Checked by hand"
 msgstr ""
 
 #. translators: 1: user, 2: date
-#: inc/SiteCheck/AdminPage.php:209
-#: inc/SiteCheck/AdminPage.php:595
+#: inc/SiteCheck/AdminPage.php:211
+#: inc/SiteCheck/AdminPage.php:597
 msgid "done by %1$s on %2$s"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:210
+#: inc/SiteCheck/AdminPage.php:212
 msgid "Reset results"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:211
+#: inc/SiteCheck/AdminPage.php:213
 msgid "Delete all check results and the ticks under \"Checked by hand\"? The settings stay."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:212
+#: inc/SiteCheck/AdminPage.php:214
 msgid "Results reset. The site counts as not checked."
 msgstr ""
 
 #. translators: %1$s: error message
-#: inc/SiteCheck/AdminPage.php:214
+#: inc/SiteCheck/AdminPage.php:216
 msgid "Could not reset: %1$s"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:215
+#: inc/SiteCheck/AdminPage.php:217
 msgid "No answer to the reset: the results may already be deleted. Reload the page to see what is stored."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:217
+#: inc/SiteCheck/AdminPage.php:219
 msgid "The results changed: reload the page to update this template."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:219
+#: inc/SiteCheck/AdminPage.php:221
 msgid "Copying is not possible here – the text is selected, copy it with Ctrl+C or Cmd+C."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:221
+#: inc/SiteCheck/AdminPage.php:223
 msgid "Areas of the security check"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:279
-#: inc/SiteCheck/AdminPage.php:280
-#: inc/SiteCheck/AdminPage.php:327
+#: inc/SiteCheck/AdminPage.php:281
+#: inc/SiteCheck/AdminPage.php:282
+#: inc/SiteCheck/AdminPage.php:329
 #: inc/SiteCheck/Controller.php:47
 #: inc/SiteCheck/DashboardBox.php:33
 #: inc/SiteCheck/DashboardBox.php:44
@@ -7628,55 +7650,55 @@ msgstr ""
 msgid "Sicherheits-Check"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:331
-#: inc/SiteCheck/Probe.php:517
+#: inc/SiteCheck/AdminPage.php:333
+#: inc/SiteCheck/Probe.php:523
 #: inc/SiteCheck/Runs.php:585
 msgid "Busy, please try again."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:332
+#: inc/SiteCheck/AdminPage.php:334
 msgid "The settings could not be saved. Nothing was changed."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:378
+#: inc/SiteCheck/AdminPage.php:380
 msgid "The test files of the uploads probe could not be checked: the security check is busy right now. Reload the page to try again."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:382
+#: inc/SiteCheck/AdminPage.php:384
 msgid "The record of the uploads probe's test files could not be updated; the cleanup tries again on the next page load."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:389
+#: inc/SiteCheck/AdminPage.php:391
 msgid "Test files of the uploads probe need a look. They were not deleted:"
 msgstr ""
 
 #. translators: %s: server path
-#: inc/SiteCheck/AdminPage.php:393
+#: inc/SiteCheck/AdminPage.php:395
 msgid "%s — content differs from the test file or could not be deleted"
 msgstr ""
 
 #. translators: %s: server path
-#: inc/SiteCheck/AdminPage.php:400
+#: inc/SiteCheck/AdminPage.php:402
 msgid "%s — not created by a recorded test run"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:420
+#: inc/SiteCheck/AdminPage.php:422
 msgid "Template for .htaccess"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:422
+#: inc/SiteCheck/AdminPage.php:424
 msgid "The security check never writes these files. To use a block:"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:424
+#: inc/SiteCheck/AdminPage.php:426
 msgid "Download the current .htaccess of that folder (file manager or SFTP) and keep it as a backup, or note that none exists."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:425
+#: inc/SiteCheck/AdminPage.php:427
 msgid "Root folder blocks: insert them above # BEGIN WordPress, or at the top of the file when that line is missing. The uploads block: insert it at the top of the .htaccess in the uploads folder; create that file if it does not exist."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:426
+#: inc/SiteCheck/AdminPage.php:428
 #: inc/SiteCheck/Catalogue.php:52
 #: inc/SiteCheck/Catalogue.php:63
 #: inc/SiteCheck/Catalogue.php:74
@@ -7692,139 +7714,139 @@ msgstr ""
 msgid "Run the check again."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:427
+#: inc/SiteCheck/AdminPage.php:429
 msgid "If the site shows a 500 error, put the backup back, or delete the file if you created it."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:432
+#: inc/SiteCheck/AdminPage.php:434
 msgid "Add one block at a time, and only into the file named above its group. A host can forbid some directives (AllowOverride), which shows as a 500 error. Conflicts with other rules cannot be ruled out."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:434
+#: inc/SiteCheck/AdminPage.php:436
 msgid "This server looks like nginx. An Apache rule does nothing for files nginx serves itself; give the nginx text to the host."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:437
+#: inc/SiteCheck/AdminPage.php:439
 msgid "No check saved yet. Blocks are offered once a saved check finds a problem they answer."
 msgstr ""
 
 #. translators: %s: date and time of the saved check
-#: inc/SiteCheck/AdminPage.php:440
+#: inc/SiteCheck/AdminPage.php:442
 msgid "Based on the check of %s. Blocks are offered only for problems that check found (red or yellow); the others are folded away."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:455
+#: inc/SiteCheck/AdminPage.php:457
 msgid "nginx server configuration (for the host)"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:457
+#: inc/SiteCheck/AdminPage.php:459
 msgid "File: .htaccess in the uploads folder"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:457
+#: inc/SiteCheck/AdminPage.php:459
 msgid "File: .htaccess in the root folder"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:458
+#: inc/SiteCheck/AdminPage.php:460
 msgid "File: the folder this file belongs in could not be determined on this site; ask the host where it is."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:460
+#: inc/SiteCheck/AdminPage.php:462
 msgid "File:"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:463
+#: inc/SiteCheck/AdminPage.php:465
 msgid "Only into this file."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:465
+#: inc/SiteCheck/AdminPage.php:467
 msgid "Where: at the top of this folder's own .htaccess; create the file if it does not exist."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:466
+#: inc/SiteCheck/AdminPage.php:468
 msgid "Where: above # BEGIN WordPress, or at the top of the file when that line is missing."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:498
+#: inc/SiteCheck/AdminPage.php:500
 msgid "Only into the .htaccess of the uploads folder. In the root .htaccess this block takes the whole site down. Open to show it."
 msgstr ""
 
 #. translators: %s: server path of the uploads folder's .htaccess
-#: inc/SiteCheck/AdminPage.php:501
+#: inc/SiteCheck/AdminPage.php:503
 msgid "Only into %s. In the root .htaccess this block takes the whole site down. Open to show it."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:510
+#: inc/SiteCheck/AdminPage.php:512
 msgid "Show the block anyway"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:532
+#: inc/SiteCheck/AdminPage.php:534
 msgid "A check always uses the saved settings."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:535
+#: inc/SiteCheck/AdminPage.php:537
 msgid "Site profile"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:542
+#: inc/SiteCheck/AdminPage.php:544
 msgid "Sitemap entries that are intended"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:549
+#: inc/SiteCheck/AdminPage.php:551
 msgid "Stored, currently not offered"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:550
+#: inc/SiteCheck/AdminPage.php:552
 msgid "These entries still silence their type. Untick and save to remove them."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:558
+#: inc/SiteCheck/AdminPage.php:560
 msgid "Fallback theme"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:559
+#: inc/SiteCheck/AdminPage.php:561
 msgid "None"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:575
+#: inc/SiteCheck/AdminPage.php:577
 msgid "Live"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:576
+#: inc/SiteCheck/AdminPage.php:578
 msgid "Staging"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:585
+#: inc/SiteCheck/AdminPage.php:587
 msgid "Contact form sent as a guest, and the e-mail arrived."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:586
+#: inc/SiteCheck/AdminPage.php:588
 msgid "A backup exists outside the server, and a restore has been tested."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:587
+#: inc/SiteCheck/AdminPage.php:589
 msgid "All administrators use two-factor sign-in."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:588
+#: inc/SiteCheck/AdminPage.php:590
 msgid "Unused accounts and test accounts removed."
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:626
+#: inc/SiteCheck/AdminPage.php:628
 msgid "Attachment pages"
 msgstr ""
 
-#: inc/SiteCheck/AdminPage.php:627
+#: inc/SiteCheck/AdminPage.php:629
 msgid "Author sitemap"
 msgstr ""
 
 #. translators: %s: post type name
-#: inc/SiteCheck/AdminPage.php:637
+#: inc/SiteCheck/AdminPage.php:639
 msgid "Post type: %s"
 msgstr ""
 
 #. translators: %s: taxonomy name
-#: inc/SiteCheck/AdminPage.php:641
+#: inc/SiteCheck/AdminPage.php:643
 msgid "Taxonomy: %s"
 msgstr ""
 
@@ -8774,75 +8796,75 @@ msgstr ""
 msgid "No application passwords exist."
 msgstr ""
 
-#: inc/SiteCheck/Checks/AccountOutside.php:280
+#: inc/SiteCheck/Checks/AccountOutside.php:283
 msgid "REST API user list"
 msgstr ""
 
-#: inc/SiteCheck/Checks/AccountOutside.php:281
+#: inc/SiteCheck/Checks/AccountOutside.php:284
 msgid "author sitemap"
 msgstr ""
 
-#: inc/SiteCheck/Checks/AccountOutside.php:282
+#: inc/SiteCheck/Checks/AccountOutside.php:285
 msgid "feed"
 msgstr ""
 
-#: inc/SiteCheck/Checks/AccountOutside.php:283
+#: inc/SiteCheck/Checks/AccountOutside.php:286
 msgid "oEmbed"
 msgstr ""
 
-#: inc/SiteCheck/Checks/AccountOutside.php:284
+#: inc/SiteCheck/Checks/AccountOutside.php:287
 msgid "?author=1 redirect"
 msgstr ""
 
 #. translators: 1: user ID, 2: where it was found
-#: inc/SiteCheck/Checks/AccountOutside.php:290
+#: inc/SiteCheck/Checks/AccountOutside.php:293
 msgid "User #%1$d: the login name is visible to guests (%2$s)"
 msgstr ""
 
-#: inc/SiteCheck/Checks/AccountOutside.php:295
+#: inc/SiteCheck/Checks/AccountOutside.php:298
 msgid "no reliable answer"
 msgstr ""
 
 #. translators: %d: user ID
-#: inc/SiteCheck/Checks/AccountOutside.php:300
+#: inc/SiteCheck/Checks/AccountOutside.php:303
 msgid "User #%d: the display name equals the login name; not found publicly"
 msgstr ""
 
-#: inc/SiteCheck/Checks/AccountOutside.php:303
+#: inc/SiteCheck/Checks/AccountOutside.php:306
 msgid "Your browser fetched the public sources without login; the server compared what they show with the real login names, which never leave the server. ?author=1 is fetched by Loopback."
 msgstr ""
 
-#: inc/SiteCheck/Checks/AccountOutside.php:369
+#: inc/SiteCheck/Checks/AccountOutside.php:372
 msgid "Loopback: one anonymous system.listMethods call to xmlrpc.php; no pingback."
 msgstr ""
 
-#: inc/SiteCheck/Checks/AccountOutside.php:376
+#: inc/SiteCheck/Checks/AccountOutside.php:379
 msgid "XML-RPC answers anonymous requests although \"Disable XMLRPC\" is on in WP Optimizer: something serves it anyway"
 msgstr ""
 
-#: inc/SiteCheck/Checks/AccountOutside.php:377
+#: inc/SiteCheck/Checks/AccountOutside.php:380
 msgid "XML-RPC answers anonymous requests"
 msgstr ""
 
 #. translators: %d: HTTP status code
-#: inc/SiteCheck/Checks/AccountOutside.php:381
+#: inc/SiteCheck/Checks/AccountOutside.php:384
 msgid "XML-RPC is blocked (status %d)"
 msgstr ""
 
 #. translators: %s: the XML-RPC address the check called
-#: inc/SiteCheck/Checks/AccountOutside.php:386
+#: inc/SiteCheck/Checks/AccountOutside.php:389
 msgid "The server answers 503 (unavailable): usually the host blocks XML-RPC. Open %s in a browser; an error page instead of \"XML-RPC server accepts POST requests only\" means it is blocked."
 msgstr ""
 
-#: inc/SiteCheck/Checks/AccountOutside.php:391
+#: inc/SiteCheck/Checks/AccountOutside.php:394
 msgid "XML-RPC answered with an error; whether it is usable is unclear"
 msgstr ""
 
-#: inc/SiteCheck/Checks/AccountOutside.php:395
+#: inc/SiteCheck/Checks/AccountOutside.php:398
 msgid "no recognisable answer; \"Disable XMLRPC\" is on in WP Optimizer, but only a real call shows whether it works"
 msgstr ""
 
-#: inc/SiteCheck/Checks/AccountOutside.php:396
+#: inc/SiteCheck/Checks/AccountOutside.php:399
 msgid "no recognisable answer"
 msgstr ""
 
@@ -9073,8 +9095,8 @@ msgid "robots.txt could not be fetched"
 msgstr ""
 
 #: inc/SiteCheck/Checks/CrawlChecks.php:79
-#: inc/SiteCheck/Checks/HeaderChecks.php:57
-#: inc/SiteCheck/Checks/HeaderChecks.php:358
+#: inc/SiteCheck/Checks/HeaderChecks.php:87
+#: inc/SiteCheck/Checks/HeaderChecks.php:381
 msgid "a security service answered with a challenge page"
 msgstr ""
 
@@ -9358,202 +9380,261 @@ msgstr ""
 msgid "Scan limit reached after %1$d entries (limit %2$d entries or %3$s seconds); %4$d folders not checked completely: %5$s"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:50
+#: inc/SiteCheck/Checks/HeaderChecks.php:80
 msgid "not fetched"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:54
+#: inc/SiteCheck/Checks/HeaderChecks.php:84
 msgid "no answer within 10 seconds"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:60
+#: inc/SiteCheck/Checks/HeaderChecks.php:90
 msgid "the feed redirects; redirects are not followed"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:60
+#: inc/SiteCheck/Checks/HeaderChecks.php:90
 msgid "the home page redirects; redirects are not followed"
 msgstr ""
 
 #. translators: %d: HTTP status code
-#: inc/SiteCheck/Checks/HeaderChecks.php:65
+#: inc/SiteCheck/Checks/HeaderChecks.php:95
 msgid "the feed answered with status %d"
 msgstr ""
 
 #. translators: %d: HTTP status code
-#: inc/SiteCheck/Checks/HeaderChecks.php:67
+#: inc/SiteCheck/Checks/HeaderChecks.php:97
 msgid "the home page answered with status %d"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:86
-#: inc/SiteCheck/Checks/HeaderChecks.php:359
-#: inc/SiteCheck/Checks/HeaderChecks.php:623
+#: inc/SiteCheck/Checks/HeaderChecks.php:117
+#: inc/SiteCheck/Checks/HeaderChecks.php:382
+#: inc/SiteCheck/Checks/HeaderChecks.php:738
 msgid "empty answer"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:354
+#: inc/SiteCheck/Checks/HeaderChecks.php:377
 msgid "the home page redirects off-site or too often"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:355
+#: inc/SiteCheck/Checks/HeaderChecks.php:378
 msgid "the request failed or the time for this check ran out"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:361
+#: inc/SiteCheck/Checks/HeaderChecks.php:384
 msgid "the comparison address gave no usable answer"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:364
-#: inc/SiteCheck/Checks/HeaderChecks.php:521
+#: inc/SiteCheck/Checks/HeaderChecks.php:387
+#: inc/SiteCheck/Checks/HeaderChecks.php:617
 msgid "too long to read completely; not judged"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:368
+#: inc/SiteCheck/Checks/HeaderChecks.php:391
 msgid "Delivery (server-side)"
 msgstr ""
 
 #. translators: %s: reason
-#: inc/SiteCheck/Checks/HeaderChecks.php:372
-#: inc/SiteCheck/Checks/HeaderChecks.php:392
-#: inc/SiteCheck/Checks/HeaderChecks.php:424
+#: inc/SiteCheck/Checks/HeaderChecks.php:395
+#: inc/SiteCheck/Checks/HeaderChecks.php:416
+#: inc/SiteCheck/Checks/HeaderChecks.php:452
 msgid "not checked — %s"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:378
+#: inc/SiteCheck/Checks/HeaderChecks.php:401
 msgid "the uncached home page sends none of the module's headers, so there is nothing to compare"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:384
-#: inc/SiteCheck/Checks/HeaderChecks.php:409
+#: inc/SiteCheck/Checks/HeaderChecks.php:407
+#: inc/SiteCheck/Checks/HeaderChecks.php:437
+#: inc/SiteCheck/Checks/HeaderChecks.php:522
 msgid "cached home page"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:399
+#: inc/SiteCheck/Checks/HeaderChecks.php:423
 msgid "differs from the uncached answer (outdated, or another rule changes it)"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:400
+#: inc/SiteCheck/Checks/HeaderChecks.php:424
 msgid "sent, although the uncached answer does not send it"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:437
+#: inc/SiteCheck/Checks/HeaderChecks.php:471
 msgid "all arrive"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:445
+#: inc/SiteCheck/Checks/HeaderChecks.php:478
+msgid "Shown for information: the risk grading covers only the six protective headers (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy); the others and headers sent in addition are compared for delivery, not judged."
+msgstr ""
+
+#: inc/SiteCheck/Checks/HeaderChecks.php:481
+#: inc/SiteCheck/Checks/HeaderChecks.php:556
+msgid "X-Frame-Options is not needed there: the Content-Security-Policy's frame-ancestors 'none' or 'self' protects against framing."
+msgstr ""
+
+#: inc/SiteCheck/Checks/HeaderChecks.php:485
 msgid "style.css lacks headers the uncached page sends: the server does not add them to files. Remedy: in Security Header, switch on \"Also deliver headers through the .htaccess\" (it covers all files); with it on, check that mod_headers is active and that no other rule removes them."
 msgstr ""
 
 #. translators: %s: name of the page cache plugin
-#: inc/SiteCheck/Checks/HeaderChecks.php:448
-#: inc/SiteCheck/Checks/HeaderChecks.php:458
+#: inc/SiteCheck/Checks/HeaderChecks.php:488
+#: inc/SiteCheck/Checks/HeaderChecks.php:498
 msgid "Page cache found: %s."
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:453
+#: inc/SiteCheck/Checks/HeaderChecks.php:493
 msgid "The headers reach style.css but not the cached home page: the page cache answers from PHP before the theme (e.g. WP Fastest Cache \"via php\", often behind a proxy where its rewrite rules do not match), or a proxy/CDN keeps older answers."
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:454
+#: inc/SiteCheck/Checks/HeaderChecks.php:494
 msgid "Possible causes: the page cache serves stored pages without these headers, or answers from PHP before the theme, or a proxy/CDN keeps older answers."
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:455
+#: inc/SiteCheck/Checks/HeaderChecks.php:495
 msgid "Remedy: in Security Header, switch on \"Also deliver headers through the .htaccess\" (it covers pages the cache serves as files and all files); make the cache's rewrite rules work; purge proxy/CDN caches; or set the headers in the server or proxy configuration."
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:469
+#: inc/SiteCheck/Checks/HeaderChecks.php:523
+msgid "the cached home page"
+msgstr ""
+
+#. translators: 1: where (the cached home page or style.css), 2: reason
+#: inc/SiteCheck/Checks/HeaderChecks.php:534
+msgid "%1$s not checked — %2$s"
+msgstr ""
+
+#: inc/SiteCheck/Checks/HeaderChecks.php:539
+msgid "and"
+msgstr ""
+
+#. translators: %s: where, e.g. "the cached home page and style.css"
+#: inc/SiteCheck/Checks/HeaderChecks.php:543
+msgid "the protective headers arrive on %s"
+msgstr ""
+
+#. translators: 1: number of protective headers, 2: where
+#: inc/SiteCheck/Checks/HeaderChecks.php:546
+msgid "the protective headers the site sends (%1$d of 6) arrive on %2$s"
+msgstr ""
+
+#. translators: %s: where
+#: inc/SiteCheck/Checks/HeaderChecks.php:548
+msgid "delivery matches the uncached answer on %s"
+msgstr ""
+
+#. translators: %d: number of headers
+#: inc/SiteCheck/Checks/HeaderChecks.php:553
+msgid "Other headers of the module that do not arrive there or differ: %d; only the six protective headers are graded."
+msgstr ""
+
+#: inc/SiteCheck/Checks/HeaderChecks.php:564
 msgid "Judged by content, on the home page as your browser received it. Delivery to the cached home page and to style.css is measured from the server and compared with the uncached answer."
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:472
+#: inc/SiteCheck/Checks/HeaderChecks.php:567
 msgid "Home page"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:503
+#: inc/SiteCheck/Checks/HeaderChecks.php:599
 msgid "set (X-Frame-Options or CSP frame-ancestors)"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:503
+#: inc/SiteCheck/Checks/HeaderChecks.php:599
 msgid "set"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:506
+#: inc/SiteCheck/Checks/HeaderChecks.php:602
 msgid "missing (a Report-Only policy does not protect)"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:509
-msgid "only mixed-content rules such as the module default upgrade-insecure-requests; a stricter policy is optional, see the steps below"
+#: inc/SiteCheck/Checks/HeaderChecks.php:605
+msgid "only mixed-content rules such as the module default upgrade-insecure-requests; a stricter policy is optional"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:513
+#: inc/SiteCheck/Checks/HeaderChecks.php:609
 msgid "present, but without a positive max-age"
 msgstr ""
 
 #. translators: %s: the header value that protects little
-#: inc/SiteCheck/Checks/HeaderChecks.php:515
+#: inc/SiteCheck/Checks/HeaderChecks.php:611
 msgid "present, protects little (%s)"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:518
+#: inc/SiteCheck/Checks/HeaderChecks.php:614
 msgid "set — its content is not judged in detail"
 msgstr ""
 
 #. translators: %s: the value that is not recognised
-#: inc/SiteCheck/Checks/HeaderChecks.php:525
+#: inc/SiteCheck/Checks/HeaderChecks.php:621
 msgid "present, but not recognised: %s"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:607
+#: inc/SiteCheck/Checks/HeaderChecks.php:635
+msgid "The headers are set in Security Header. The delivery finding above names why they do not arrive on cached pages or files, or why it could not be measured, and what to do."
+msgstr ""
+
+#: inc/SiteCheck/Checks/HeaderChecks.php:636
+msgid "The protective headers are set. The findings above name what could still be improved; change it in Security Header if you want to."
+msgstr ""
+
+#: inc/SiteCheck/Checks/HeaderChecks.php:719
 msgid "the two fetches did not agree"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:637
+#: inc/SiteCheck/Checks/HeaderChecks.php:752
 msgid "too large to read completely, no version in the part read"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:644
+#: inc/SiteCheck/Checks/HeaderChecks.php:763
 msgid "the answer is not a feed"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:644
+#: inc/SiteCheck/Checks/HeaderChecks.php:763
 msgid "the answer is not an HTML page"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:677
+#: inc/SiteCheck/Checks/HeaderChecks.php:796
 msgid "The home page and the main feed as your browser received them. Only WordPress' own generator tags count; asset ?ver= parameters are not checked."
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:681
+#: inc/SiteCheck/Checks/HeaderChecks.php:800
 msgid "generator element of the feed"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:681
+#: inc/SiteCheck/Checks/HeaderChecks.php:800
 msgid "generator meta tag of the home page"
 msgstr ""
 
 #. translators: %s: where the version was found
-#: inc/SiteCheck/Checks/HeaderChecks.php:685
+#: inc/SiteCheck/Checks/HeaderChecks.php:804
 msgid "shows the installed WordPress version (%s)"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:688
+#: inc/SiteCheck/Checks/HeaderChecks.php:807
 msgid "WordPress version not found in the sources checked"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:694
+#: inc/SiteCheck/Checks/HeaderChecks.php:813
 msgid "the WordPress version is removed by this theme's WP Optimizer; no version in the part read"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:695
+#: inc/SiteCheck/Checks/HeaderChecks.php:814
 msgid "According to the WordPress setting no version tag is printed; the page is too large to read completely, and no version was in the part read"
 msgstr ""
 
-#: inc/SiteCheck/Checks/HeaderChecks.php:698
+#: inc/SiteCheck/Checks/HeaderChecks.php:817
 msgid "feed not present"
 msgstr ""
 
+#: inc/SiteCheck/Checks/HeaderChecks.php:821
+msgid "feed switched off by this theme's WP Optimizer"
+msgstr ""
+
+#: inc/SiteCheck/Checks/HeaderChecks.php:822
+msgid "feed switched off by this theme's WP Optimizer. A page cache still serves a stored copy of that answer with status 200; purge the page cache once."
+msgstr ""
+
 #. translators: 1: header name, 2: header value
-#: inc/SiteCheck/Checks/HeaderChecks.php:706
+#: inc/SiteCheck/Checks/HeaderChecks.php:830
 msgid "%1$s reveals a version: %2$s"
 msgstr ""
 
@@ -9627,20 +9708,20 @@ msgstr ""
 msgid "The site address and the WordPress address differ, so the web folder is not established."
 msgstr ""
 
-#: inc/SiteCheck/Observations.php:460
+#: inc/SiteCheck/Observations.php:469
 msgid "Skipped:"
 msgstr ""
 
-#: inc/SiteCheck/Observations.php:481
+#: inc/SiteCheck/Observations.php:490
 msgid "the comparison address also answered normally, so this answer proves nothing"
 msgstr ""
 
-#: inc/SiteCheck/Observations.php:482
+#: inc/SiteCheck/Observations.php:491
 msgid "the comparison address gave no usable answer, so this answer proves nothing"
 msgstr ""
 
 #. translators: %d: number of fetches per check
-#: inc/SiteCheck/Observations.php:488
+#: inc/SiteCheck/Observations.php:497
 msgid "not checked from outside: a run fetches at most %d addresses per check"
 msgstr ""
 
@@ -9658,80 +9739,80 @@ msgid "This run is no longer current. Start the check again."
 msgstr ""
 
 #. translators: %s: server path(s) of the test file
-#: inc/SiteCheck/Probe.php:301
+#: inc/SiteCheck/Probe.php:307
 msgid "Test file could not be deleted: %s"
 msgstr ""
 
 #. translators: %s: server path(s) of the files
-#: inc/SiteCheck/Probe.php:309
+#: inc/SiteCheck/Probe.php:315
 msgid "Files in the test folder that no test run recorded were kept, not deleted; check them: %s"
 msgstr ""
 
-#: inc/SiteCheck/Probe.php:317
+#: inc/SiteCheck/Probe.php:323
 msgid "Covers .php files in the uploads folder only."
 msgstr ""
 
-#: inc/SiteCheck/Probe.php:510
-msgid "Indication: the server blocks .php addresses in the uploads folder (HTTP 403 for a file that does not exist). The active test with a real file gives certainty."
-msgstr ""
-
-#: inc/SiteCheck/Probe.php:515
-msgid "Not requested: the active test was not ticked for this run."
-msgstr ""
-
 #: inc/SiteCheck/Probe.php:516
-msgid "The uploads folder cannot be tested from here."
-msgstr ""
-
-#: inc/SiteCheck/Probe.php:518
-msgid "This run is no longer current (a newer check or a data purge); nothing was created."
-msgstr ""
-
-#: inc/SiteCheck/Probe.php:519
-msgid "The test file could not be created."
-msgstr ""
-
-#: inc/SiteCheck/Probe.php:520
-msgid "The test file could not be recorded, so it was not fetched."
+msgid "Probably blocked: the server answers 403 for a .php file in the uploads folder that does not exist. The active test gives certainty."
 msgstr ""
 
 #: inc/SiteCheck/Probe.php:521
-msgid "The test file could not be written completely, so it was not fetched."
+msgid "Not requested: the active test was not ticked for this run."
 msgstr ""
 
 #: inc/SiteCheck/Probe.php:522
+msgid "The uploads folder cannot be tested from here."
+msgstr ""
+
+#: inc/SiteCheck/Probe.php:524
+msgid "This run is no longer current (a newer check or a data purge); nothing was created."
+msgstr ""
+
+#: inc/SiteCheck/Probe.php:525
+msgid "The test file could not be created."
+msgstr ""
+
+#: inc/SiteCheck/Probe.php:526
+msgid "The test file could not be recorded, so it was not fetched."
+msgstr ""
+
+#: inc/SiteCheck/Probe.php:527
+msgid "The test file could not be written completely, so it was not fetched."
+msgstr ""
+
+#: inc/SiteCheck/Probe.php:528
 msgid "The test file's record was gone before the fetch had finished (the theme data was probably deleted meanwhile)."
 msgstr ""
 
 #. translators: %s: error kind, e.g. timeout
-#: inc/SiteCheck/Probe.php:525
+#: inc/SiteCheck/Probe.php:531
 msgid "The test file could not be fetched (%s)."
 msgstr ""
 
-#: inc/SiteCheck/Probe.php:529
+#: inc/SiteCheck/Probe.php:535
 msgid "No result."
 msgstr ""
 
-#: inc/SiteCheck/Probe.php:534
+#: inc/SiteCheck/Probe.php:540
 msgid "PHP runs in the uploads folder."
 msgstr ""
 
-#: inc/SiteCheck/Probe.php:537
+#: inc/SiteCheck/Probe.php:543
 msgid "The source code is delivered, but not executed."
 msgstr ""
 
 #. translators: %s: redirect target
-#: inc/SiteCheck/Probe.php:542
+#: inc/SiteCheck/Probe.php:548
 msgid "Redirects to %s; not followed."
 msgstr ""
 
 #. translators: %d: HTTP status
-#: inc/SiteCheck/Probe.php:561
+#: inc/SiteCheck/Probe.php:567
 msgid "Blocked (HTTP %d)."
 msgstr ""
 
 #. translators: %d: HTTP status
-#: inc/SiteCheck/Probe.php:568
+#: inc/SiteCheck/Probe.php:574
 msgid "No reliable answer (HTTP %d)."
 msgstr ""
 
@@ -10618,19 +10699,19 @@ msgstr ""
 msgid "Request blocked by WP Optimize."
 msgstr ""
 
-#: inc/WPOptimizer/Controller.php:632
+#: inc/WPOptimizer/Controller.php:633
 msgid "Feed disabled by WP Optimize."
 msgstr ""
 
-#: inc/WPOptimizer/Controller.php:804
+#: inc/WPOptimizer/Controller.php:805
 msgid "XML-RPC is disabled on this site."
 msgstr ""
 
-#: inc/WPOptimizer/Controller.php:1000
+#: inc/WPOptimizer/Controller.php:1001
 msgid "Invalid login."
 msgstr ""
 
-#: inc/WPOptimizer/Controller.php:1011
+#: inc/WPOptimizer/Controller.php:1012
 msgid "Display name must differ from username for security reasons."
 msgstr ""
 
