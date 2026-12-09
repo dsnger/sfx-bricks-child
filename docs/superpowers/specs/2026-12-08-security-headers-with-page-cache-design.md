@@ -516,9 +516,12 @@ Cause text for a red cached-page result (Daniel's decision A asks for cause and 
   ("interrupted") and checked in the stored row; when it cannot be stored, nothing is written. A good
   after-check ends it; a rollback replaces it with its reason; a successful Check now that completes
   an unchecked write ends an "interrupted" pause. So a run that dies, or cannot store its outcome,
-  leaves no automatic retry (AC-15). A `.htaccess` that cannot be read counts as "not readable",
-  never as "no block": nothing is written, the purge and module-disable cleanup keep the state and
-  the retry. The purge and disable cleanup hold the theme's lock from reading the file to deleting
+  leaves no automatic retry (AC-15). Try again and saved settings keep an existing pause until the
+  attempt succeeds (block current, written and checked, or removed with the module's headers off);
+  a failed attempt leaves the pause from before. A `.htaccess` that cannot be read counts as "not
+  readable", never as "no block": the file counts as absent only when its folder can be listed and
+  holds no entry of that name, so a dangling link or an unreachable folder is "not readable".
+  Nothing is written then, and the purge and module-disable cleanup keep the state and the retry. The purge and disable cleanup hold the theme's lock from reading the file to deleting
   the state, so a running reconcile's state is never deleted under it. A redirect's Location is
   resolved against the full URL it came from (path-relative included), the same way on the module
   page and in the Site Check. The panel's server diagnosis for files appears only for a measured

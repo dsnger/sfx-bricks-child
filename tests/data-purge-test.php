@@ -480,6 +480,27 @@ if (!is_readable($path)) {
 }
 chmod($path, 0644);
 
+// Gate B pass 6: a name the stat cannot reach is no proof of absence either.
+test_reset();
+$path = purge_site_with_block();
+unlink($path);
+symlink($path . '-gone', $path); // a dangling link: is_file() is false, the entry is there
+$GLOBALS['test_options'] = [$state_option => []];
+$report = DataPurge::run();
+assert_same('not_readable', $report['htaccess_failed'], 'Case 11w: a dangling link is not read as no block');
+assert_true(array_key_exists($state_option, $GLOBALS['test_options']), 'Case 11x: the state and retry are kept');
+assert_true(is_link($path) && !file_exists($path . '-gone'), 'Case 11y: nothing is written through the link');
+unlink($path);
+$path = purge_site_with_block();
+chmod(dirname($path), 0600); // listable, but the file inside cannot be reached
+if (!is_file($path)) {
+    $GLOBALS['test_options'] = [$state_option => []];
+    $report = DataPurge::run();
+    assert_same('not_readable', $report['htaccess_failed'], 'Case 11z: an unreachable file is not read as no block');
+    assert_true(array_key_exists($state_option, $GLOBALS['test_options']), 'Case 11aa: the state and retry are kept');
+}
+chmod(dirname($path), 0755);
+
 // ------------------------------------------------------------- epilogue
 
 global $failures;

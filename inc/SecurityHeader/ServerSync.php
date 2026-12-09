@@ -228,7 +228,7 @@ final class ServerSync
             if (in_array($trigger, ['admin', 'cron', 'check_now'], true)) {
                 return self::state(); // the automatic triggers; Check now goes on to measure only
             }
-            self::set('paused', null); // the attempt below pauses again if the site fails again
+            // Try again and saved settings keep the pause until an attempt succeeds (AC-15).
         }
         try {
             $intent = self::intent();
@@ -248,10 +248,11 @@ final class ServerSync
         }
         if (!$intent) {
             if ($read['block'] === null) {
-                return self::state();
+                return $resumed ? self::set('paused', null) : self::state();
             }
+            $r = self::remove_locked($path, $trigger);
 
-            return self::remove_locked($path, $trigger);
+            return $resumed && ($r['last']['result'] ?? '') === 'removed' ? self::set('paused', null) : $r;
         }
         if (!in_array(self::server(), ['apache', 'litespeed'], true)) {
             if (self::server() === 'unknown' && PHP_SAPI === 'cli' && empty($_SERVER['SERVER_SOFTWARE'])) {
@@ -271,9 +272,11 @@ final class ServerSync
             $url = Origin::canonical_url()['url'] ?? ((string) (self::state()['url'] ?? '') ?: home_url('/'));
             $now = self::probe($url);
             if ($now['ok']) {
-                return self::record(['result' => 'current', 'reason' => '', 'hash' => $hash, 'url' => $url, 'trigger' => $trigger]);
+                self::record(['result' => 'current', 'reason' => '', 'hash' => $hash, 'url' => $url, 'trigger' => $trigger]);
+
+                return self::set('paused', null);
             }
-            self::arm(); // if the removal's outcome cannot be stored, the pause stays
+            // The old pause is still stored: if the removal's outcome cannot be stored, it stays.
             // The checked removal of D22: a removal that breaks a site answering before is put back.
             $out = HtaccessBlock::remove_checked($path, self::MARKER, [$url, get_stylesheet_uri()], !empty(self::state()['created_file']));
             $reason = $out['ok'] ? self::failure($now) : 'rollback_failed';
@@ -333,14 +336,15 @@ final class ServerSync
             }
         }
         $hash = ServerRules::hash($lines);
+        $held = self::state()['paused'] ?? null; // a pause from before this attempt
         if (!self::arm()) {
             return self::record(['result' => 'failed', 'reason' => 'state_unwritable', 'url' => $url, 'trigger' => $trigger]);
         }
         self::record(['result' => 'write_started', 'reason' => '', 'hash' => $hash, 'url' => $url, 'trigger' => $trigger]);
         $w = HtaccessBlock::put($path, self::MARKER, $lines);
         if (!$w['ok']) {
-            // Unchanged or written back: nothing to hold. A failed write-back keeps the site in doubt.
-            self::set('paused', $w['reason'] === 'restore_failed' ? ['time' => time(), 'reason' => 'rollback_failed'] : null);
+            // Unchanged or written back: the pause from before (if any) stands. A failed write-back keeps the site in doubt.
+            self::set('paused', $w['reason'] === 'restore_failed' ? ['time' => time(), 'reason' => 'rollback_failed'] : $held);
 
             return self::record(['result' => 'failed', 'reason' => $w['reason'], 'url' => $url, 'trigger' => $trigger]);
         }

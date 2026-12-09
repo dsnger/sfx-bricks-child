@@ -99,7 +99,7 @@ final class HtaccessBlock
     public static function read(string $path, string $marker): array
     {
         $exists = is_file($path);
-        $bytes = $exists ? @file_get_contents($path) : '';
+        $bytes = $exists ? @file_get_contents($path) : (self::absent($path) ? '' : false);
         if ($bytes === false) {
             // A file that cannot be read is no proof that the block is absent.
             return ['exists' => true, 'bytes' => '', 'markers' => 'unreadable', 'damaged_lines' => [], 'block' => null, 'eol' => "\n"];
@@ -107,6 +107,14 @@ final class HtaccessBlock
         $p = self::parse($bytes, $marker);
 
         return ['exists' => $exists, 'bytes' => $bytes, 'markers' => $p['markers'], 'damaged_lines' => $p['damaged_lines'], 'block' => $p['block'], 'eol' => $p['eol']];
+    }
+
+    /** True only when the folder can be listed and holds no entry of that name: a failed stat (unreachable folder, dangling link) is no proof. */
+    private static function absent(string $path): bool
+    {
+        $list = @scandir(dirname($path));
+
+        return $list !== false && !in_array(basename($path), $list, true);
     }
 
     /** @param list<string> $lines the block's lines, without the marker lines */
@@ -188,6 +196,9 @@ final class HtaccessBlock
             for ($attempt = 0; $attempt < self::ATTEMPTS; $attempt++) {
                 clearstatcache(true, $path);
                 $exists = is_file($path);
+                if (!$exists && !self::absent($path)) {
+                    return ['reason' => 'not_readable'] + $result;
+                }
                 if ($exists ? !is_writable($path) : !is_writable(dirname($path))) {
                     return ['reason' => 'not_writable'] + $result;
                 }

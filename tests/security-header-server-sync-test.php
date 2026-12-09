@@ -167,8 +167,28 @@ HtaccessBlock::$writer = static function ($fh, string $bytes, bool $restore = fa
 ServerSync::reconcile('admin');
 HtaccessBlock::$writer = null;
 check(ServerSync::paused() && ServerSync::outdated() === 'paused_rollback_failed', 'failed undo after a write → paused, reason says the undo failed');
-// Try again with the failed block still in place checks the site again; still failing → the block goes, paused again.
 $stuck = file_get_contents($htaccess);
+// Gate B pass 6: Try again keeps the pause it started with until it succeeds, so an outcome that cannot be stored
+// leaves no automatic attempt behind.
+$GLOBALS['site'] = site(['broken' => true, 'hook' => static function (): void {
+    $GLOBALS['frozen'] = [ServerSync::STATE]; // from the first request on, nothing is stored
+}]);
+ServerSync::reconcile('retry');
+$GLOBALS['frozen'] = [];
+check(ServerSync::paused() && file_get_contents($htaccess) === $foreign, 'Try again whose outcome cannot be stored → block out, still paused');
+$GLOBALS['site'] = site();
+ServerSync::reconcile('cron');
+check(file_get_contents($htaccess) === $foreign, 'and the next cron run makes no attempt');
+// Try again whose write fails leaves the file as it was and keeps the pause.
+HtaccessBlock::$writer = static function ($fh, string $bytes, bool $restore = false) {
+    return $restore ? fwrite($fh, $bytes) : false;
+};
+$state = ServerSync::reconcile('retry');
+HtaccessBlock::$writer = null;
+check($state['last']['result'] === 'failed' && ServerSync::paused() && file_get_contents($htaccess) === $foreign, 'Try again whose write fails → still paused: ' . json_encode($state['last']));
+file_put_contents($htaccess, $stuck);
+$GLOBALS['site'] = site(['broken' => true]);
+// Try again with the failed block still in place checks the site again; still failing → the block goes, paused again.
 $state = ServerSync::reconcile('retry');
 check($state['last']['result'] === 'rolled_back' && ServerSync::paused() && file_get_contents($htaccess) === $foreign, 'Try again on a still failing site: checked, block taken out, paused again');
 check(($state['last']['seen_after_rollback'] ?? null) !== null && ($state['paused']['reason'] ?? '') === 'site_failed', 'the removal is checked after, and a 500 is named a server error');
