@@ -8895,8 +8895,8 @@ msgstr "Beitragstyp: %s"
 msgid "present, but without a positive max-age"
 msgstr "vorhanden, aber ohne positives max-age"
 
-msgid "only mixed-content rules such as the module default upgrade-insecure-requests; a stricter policy is optional, see the steps below"
-msgstr "nur Mixed-Content-Regeln wie der Modul-Standard upgrade-insecure-requests; eine strengere Policy ist optional, siehe die Schritte unten"
+msgid "only mixed-content rules such as the module default upgrade-insecure-requests; a stricter policy is optional"
+msgstr "nur Mixed-Content-Regeln wie der Modul-Standard upgrade-insecure-requests; eine strengere Policy ist optional"
 
 msgid "Privileged accounts"
 msgstr "Konten mit erweiterten Rechten"
@@ -11665,3 +11665,9 @@ msgstr "%1$s: nicht geprüft – %2$s"
 
 msgid "(neutral)"
 msgstr "(neutral)"
+
+msgid "the protective headers the site sends (%1$d of 6) arrive on %2$s"
+msgstr "die schützenden Header, die die Seite sendet (%1$d von 6), kommen auf %2$s an"
+
+msgid "delivery matches the uncached answer on %s"
+msgstr "die Auslieferung auf %s entspricht der ungecachten Antwort"

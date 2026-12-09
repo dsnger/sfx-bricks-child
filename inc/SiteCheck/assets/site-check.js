@@ -756,8 +756,10 @@
       // A graded row always shows its count, "0 findings" included; an ungraded one shows none.
       row.count.textContent = graded && status !== 'checking' ? format(findings === 1 ? strings.findingOne : strings.findingMany, [findings]) : '';
       row.tag.textContent = tagText;
-      // The next step shows on rows to act on; elsewhere the title says enough.
-      row.hint.hidden = !(status === 'red' || status === 'yellow');
+      // The next step shows on rows to act on; elsewhere the title says enough. A result's own
+      // guidance replaces the recommendation there too (D28).
+      var guided = status !== 'green' && graded && typeof graded.guidance === 'string' && graded.guidance !== '';
+      row.hint.hidden = !(status === 'red' || status === 'yellow') || guided;
       if (row.key !== key) {
         row.key = key;
         fillResult(row, graded);

@@ -1006,7 +1006,7 @@ function delivery(array $o = []): array
 assert_same('ok', $d['state'], 'delivery measured: ' . json_encode($d));
 assert_same(['delivery-summary'], array_keys($f), 'one delivery finding, not one per header');
 assert_same(Status::GREEN, $f['delivery-summary']['status'], 'cached page and style.css carry the header → Grün');
-assert_same('Delivery (server-side): the protective headers arrive on the cached home page and style.css.', $f['delivery-summary']['label'], 'all arrive: one short line');
+assert_same('Delivery (server-side): the protective headers the site sends (1 of 6) arrive on the cached home page and style.css.', $f['delivery-summary']['label'], 'all that are sent arrive: one short line naming how many');
 assert_true(strpos($f['delivery-summary']['label'], 'Remedy') === false, 'no remedy when nothing is missing');
 $methods = array_column($GLOBALS['stub']['requests'] ?? [], 'url');
 
@@ -1058,7 +1058,7 @@ assert_true(isset($s['security_headers:framing'], $s['security_headers:strict-tr
 [$d, $f] = delivery(['cached' => null]);
 assert_same(['delivery-summary'], array_keys($f), 'a column not checked joins the one finding');
 assert_same(Status::GREEN, $f['delivery-summary']['status'] ?? null, 'no cache sign and nothing red → Grün (D28; was Hinweis)');
-assert_same('Delivery (server-side): the protective headers arrive on style.css; cached home page not checked — cache not observed: the page answer showed no sign of a page cache.', $f['delivery-summary']['label'], 'one line: where they arrive, which column was not checked and why');
+assert_same('Delivery (server-side): the protective headers the site sends (1 of 6) arrive on style.css; cached home page not checked — cache not observed: the page answer showed no sign of a page cache.', $f['delivery-summary']['label'], 'one line: where they arrive, which column was not checked and why');
 
 // conrizon.com 2026-12-09 (story's fifth change record): a hand-kept .htaccess sends the six protective
 // headers on the cached page and style.css; the PHP answer adds eight neutral ones. Before: Rot.
@@ -1099,6 +1099,17 @@ stub_reset();
 assert_same([Status::GREEN, false], [$r['status'], isset($r['guidance'])], 'conrizon: all six set and arriving → Grün, no guidance field');
 [, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => array_diff_key($conrizon_six, ['permissions-policy' => 1])]]);
 assert_true(!isset($r['guidance']), 'a browser finding Gelb (Permissions-Policy missing) → the normal steps stay');
+
+// Gate B gblook5r: an unreadable browser header keeps the normal steps (no "headers are set").
+stub_reset(['route_fn' => delivery_site(['php' => $conrizon_php, 'cached' => $conrizon_six + ['content-type' => 'text/html'], 'css' => $conrizon_six + ['content-type' => 'text/css']])]);
+[, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => $conrizon_six, 'headers_cut' => ['content-security-policy']]]);
+stub_reset();
+assert_true(!isset($r['guidance']), 'a cut browser CSP (Nicht prüfbar) → no reassuring guidance: ' . json_encode($r['guidance'] ?? null));
+// The short line says only what was compared.
+[$d, $f] = delivery(['php' => ['cross-origin-opener-policy' => 'unsafe-none'], 'cached' => ['cross-origin-opener-policy' => 'unsafe-none', 'cf-cache-status' => 'HIT', 'content-type' => 'text/html'], 'css' => ['cross-origin-opener-policy' => 'unsafe-none', 'content-type' => 'text/css']]);
+assert_true(strpos($f['delivery-summary']['label'], 'protective headers arrive') === false && strpos($f['delivery-summary']['label'], 'delivery matches the uncached answer') !== false, 'no protective header sent → no claim that they arrive: ' . $f['delivery-summary']['label']);
+[$d, $f] = delivery(['php' => ['x-frame-options' => 'SAMEORIGIN', 'strict-transport-security' => 'max-age=1']]);
+assert_true(strpos($f['delivery-summary']['label'], 'the protective headers the site sends (2 of 6) arrive') !== false, 'two of six → says two: ' . $f['delivery-summary']['label']);
 
 [$d, $f] = delivery(['busted' => new WP_Error('http_request_failed', 'Operation timed out after 10001 milliseconds')]);
 assert_same(['unknown', 'error'], [$d['state'], $d['reason']], 'cache-busted answer timed out → delivery Nicht prüfbar');

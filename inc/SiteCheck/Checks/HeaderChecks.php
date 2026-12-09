@@ -500,7 +500,7 @@ final class HeaderChecks
         }
         $status = Status::worst($states, Status::GREEN);
         if ($status === Status::GREEN) {
-            $summary = $prefix . self::delivery_green_line($rows, $why, count($other), $framing_by_csp);
+            $summary = $prefix . self::delivery_green_line($rows, (array) ($d['expected'] ?? []), $why, count($other), $framing_by_csp);
         }
         // Marked long: the header list plus cause and remedy run past the usual stored-text limit.
         $findings[] = Observations::finding('security_headers', 'delivery-summary', $status, $summary) + ['long' => true];
@@ -513,10 +513,12 @@ final class HeaderChecks
      * headers arrive, which column was not checked and why, how many other module headers
      * differ — no names, no claim that the difference is harmless.
      */
-    private static function delivery_green_line(array $rows, callable $why, int $other, bool $framing_by_csp): string
+    private static function delivery_green_line(array $rows, array $expected, callable $why, int $other, bool $framing_by_csp): string
     {
         $arrive = [];
         $skipped = [];
+        // The protective headers the uncached answer sends; rows also hold unexpected, absent ones.
+        $compared = count(array_intersect($expected, \SFX\HeaderDelivery::PROTECTIVE));
         $named = ['page' => __('cached home page', 'sfxtheme'), 'file' => 'style.css'];
         foreach (['page' => __('the cached home page', 'sfxtheme'), 'file' => 'style.css'] as $col => $label) {
             $reason = '';
@@ -534,8 +536,16 @@ final class HeaderChecks
         }
         $parts = [];
         if ($arrive !== []) {
-            /* translators: %s: where, e.g. "the cached home page and style.css" */
-            $parts[] = sprintf(__('the protective headers arrive on %s', 'sfxtheme'), implode(' ' . __('and', 'sfxtheme') . ' ', $arrive));
+            $where = implode(' ' . __('and', 'sfxtheme') . ' ', $arrive);
+            // Say only what was compared: all six, some of them, or none (Gate B gblook5r).
+            $parts[] = $compared === count(\SFX\HeaderDelivery::PROTECTIVE)
+                /* translators: %s: where, e.g. "the cached home page and style.css" */
+                ? sprintf(__('the protective headers arrive on %s', 'sfxtheme'), $where)
+                : ($compared > 0
+                    /* translators: 1: number of protective headers, 2: where */
+                    ? sprintf(__('the protective headers the site sends (%1$d of 6) arrive on %2$s', 'sfxtheme'), $compared, $where)
+                    /* translators: %s: where */
+                    : sprintf(__('delivery matches the uncached answer on %s', 'sfxtheme'), $where));
         }
         $line = implode('; ', array_merge($parts, $skipped)) . '.';
         if ($other > 0) {
@@ -592,7 +602,7 @@ final class HeaderChecks
                     $line = [Status::YELLOW, __('missing (a Report-Only policy does not protect)', 'sfxtheme')];
                     break;
                 case 'upgrade_only':
-                    $line = [Status::HINT, __('only mixed-content rules such as the module default upgrade-insecure-requests; a stricter policy is optional, see the steps below', 'sfxtheme')];
+                    $line = [Status::HINT, __('only mixed-content rules such as the module default upgrade-insecure-requests; a stricter policy is optional', 'sfxtheme')];
                     break;
                 case 'weak':
                     $line = [Status::YELLOW, $key === 'strict-transport-security'
@@ -620,7 +630,7 @@ final class HeaderChecks
         // Guidance in mixed states (D28): no browser finding asks for a header, so the steps to
         // fill or switch on headers would ask for what is already set.
         $browser = array_column($findings, 'status');
-        if ($result['status'] !== Status::GREEN && array_intersect($browser, [Status::RED, Status::YELLOW]) === []) {
+        if ($result['status'] !== Status::GREEN && array_diff($browser, [Status::GREEN, Status::HINT]) === []) {
             $result['guidance'] = array_intersect(array_column($delivery, 'status'), [Status::RED, Status::UNKNOWN]) !== []
                 ? __('The headers are set in Security Header. The delivery finding above names why they do not arrive on cached pages or files, or why it could not be measured, and what to do.', 'sfxtheme')
                 : __('The protective headers are set. The findings above name what could still be improved; change it in Security Header if you want to.', 'sfxtheme');
