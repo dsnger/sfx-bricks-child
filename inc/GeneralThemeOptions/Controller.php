@@ -10,6 +10,12 @@ class Controller
 
   public const OPTION_NAME = 'sfx_general_options';
 
+  /** Daily retry of the Security Header block's removal while that module is disabled. */
+  public const HTACCESS_CLEANUP = 'sfx_general_options_htaccess_cleanup';
+
+  /** This request's failed removal, for the notice. */
+  private static ?array $htaccess_left = null;
+
   /**
    * Cache for style modules directory path.
    */
@@ -33,6 +39,10 @@ class Controller
 
     // Enqueue optional style modules
     add_action('wp_enqueue_scripts', [$this, 'enqueue_optional_styles'], 20);
+
+    // The Security Header module does not load while disabled; its .htaccess block is removed from here.
+    add_action(self::HTACCESS_CLEANUP, [self::class, 'cleanup_htaccess_by_cron']);
+    add_action('admin_notices', [self::class, 'htaccess_notice']);
   }
 
 
@@ -65,8 +75,116 @@ class Controller
 
     if (!$this->is_option_enabled('enable_security_header')) {
       \SFX\SecurityHeader\Settings::delete_all_options();
+      if (is_admin() && current_user_can('manage_options')) {
+        self::remove_htaccess_block();
+      }
     }
 
+  }
+
+  /**
+   * Removes the disabled module's .htaccess block while one is in the file
+   * (read from the file, not from an option); a failure schedules the daily
+   * retry and is shown in this request's notice.
+   */
+  private static function remove_htaccess_block(): void
+  {
+    $marker = \SFX\DataPurge::SECURITY_HEADER_MARKER;
+    if (\SFX\HtaccessBlock::read(\SFX\HtaccessBlock::path(), $marker)['markers'] === 'none') {
+      return;
+    }
+    $r = \SFX\DataPurge::remove_security_header_block();
+    if ($r['ok']) {
+      return;
+    }
+    self::$htaccess_left = $r;
+    if (!is_multisite() && wp_next_scheduled(self::HTACCESS_CLEANUP) === false) {
+      wp_schedule_event(time() + DAY_IN_SECONDS, 'daily', self::HTACCESS_CLEANUP);
+    }
+  }
+
+  /**
+   * The cron path: intent is read from the options rows inside the lock, so
+   * a module enabled again with its switch on keeps its block.
+   */
+  public static function cleanup_htaccess_by_cron(): void
+  {
+    \SFX\HtaccessBlock::locked(static function (): void {
+      try {
+        $general = \SFX\HtaccessBlock::fresh_option(self::OPTION_NAME);
+        $switch = \SFX\HtaccessBlock::fresh_option('sfx_security_header_htaccess');
+      } catch (\RuntimeException $e) {
+        return; // unknown intent: remove nothing, keep the event
+      }
+      if (is_array($general) && !empty($general['enable_security_header']) && !empty($switch)) {
+        wp_clear_scheduled_hook(self::HTACCESS_CLEANUP);
+
+        return;
+      }
+      $r = \SFX\DataPurge::remove_security_header_block();
+      if (!$r['present']) {
+        wp_clear_scheduled_hook(self::HTACCESS_CLEANUP);
+      }
+    });
+  }
+
+  /** Why the block could not be removed, as plain text. */
+  public static function htaccess_reason(string $code): string
+  {
+    $texts = [
+      'busy'            => __('the .htaccess was being changed at that moment', 'sfxtheme'),
+      'not_writable'    => __('the .htaccess is not writable', 'sfxtheme'),
+      'not_readable'    => __('the .htaccess cannot be read', 'sfxtheme'),
+      'multisite'       => __('on multisite the theme does not change server files', 'sfxtheme'),
+      'markers_damaged' => __('its marker lines are damaged', 'sfxtheme'),
+      'site_failed'     => __('the site stopped answering without them, so they were put back', 'sfxtheme'),
+      'rollback_failed' => __('the site stopped answering without them, and putting them back failed: check the .htaccess now', 'sfxtheme'),
+      'restore_failed'  => __('writing the file failed and writing its previous content back failed too: restore it from a backup now', 'sfxtheme'),
+      'short_write'     => __('writing the file failed; its previous content was written back', 'sfxtheme'),
+    ];
+
+    return $texts[$code] ?? $code;
+  }
+
+  /** The lines to delete by hand, or the damaged marker lines' numbers. */
+  public static function htaccess_lines(): string
+  {
+    $marker = \SFX\DataPurge::SECURITY_HEADER_MARKER;
+    $path = \SFX\HtaccessBlock::path();
+    $read = \SFX\HtaccessBlock::read($path, $marker);
+    if ($read['markers'] === 'unreadable') {
+      return sprintf(
+        /* translators: %s: path */
+        __('%s cannot be read: open it on the server and delete the lines from "# BEGIN SFX Security Headers" to "# END SFX Security Headers".', 'sfxtheme'),
+        $path
+      );
+    }
+    if ($read['block'] === null) {
+      return sprintf(
+        /* translators: 1: path, 2: line numbers */
+        __('In %1$s, lines %2$s: delete the lines "# BEGIN SFX Security Headers", "# END SFX Security Headers" and those between them.', 'sfxtheme'),
+        $path,
+        implode(', ', $read['damaged_lines'])
+      );
+    }
+
+    return $path . "\n" . implode("\n", array_merge(['# BEGIN ' . $marker], $read['block'], ['# END ' . $marker]));
+  }
+
+  public static function htaccess_notice(): void
+  {
+    if (self::$htaccess_left === null || !current_user_can('manage_options') || !\SFX\AccessControl::can_access_theme_settings()) {
+      return;
+    }
+    printf(
+      '<div class="notice notice-error"><p>%s</p><pre>%s</pre></div>',
+      esc_html(sprintf(
+        /* translators: %s: reason */
+        __('Security Header is disabled, but its lines in the .htaccess could not be removed: %s. Delete these lines by hand:', 'sfxtheme'),
+        self::htaccess_reason((string) self::$htaccess_left['reason'])
+      )),
+      esc_html(self::htaccess_lines())
+    );
   }
 
   public function handle_smooth_scroll(): void {

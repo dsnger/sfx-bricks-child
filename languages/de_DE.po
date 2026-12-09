@@ -11199,3 +11199,421 @@ msgstr "Der Uploads-Ordner enthält hier die PHP-Dateien der Website selbst; die
 
 msgid "Probably already blocked. For certainty, run the check with the uploads test ticked."
 msgstr "Wahrscheinlich schon gesperrt. Zur Gewissheit die Prüfung mit angehaktem Uploads-Test starten."
+
+msgid "The theme's lines in the .htaccess were not removed: the .htaccess was being changed at that moment. Run the purge again."
+msgstr "Die Zeilen des Themes in der .htaccess wurden nicht entfernt: Die .htaccess wurde in diesem Moment geändert. Starte das Löschen noch einmal."
+
+msgid "The theme's .htaccess block could not be removed: %s. Delete these lines by hand:"
+msgstr "Der .htaccess-Block des Themes ließ sich nicht entfernen: %s. Lösche diese Zeilen von Hand:"
+
+msgid "the home page redirects off-site or too often"
+msgstr "die Startseite leitet auf eine andere Adresse oder zu oft weiter"
+
+msgid "the request failed or the time for this check ran out"
+msgstr "die Anfrage ist fehlgeschlagen oder die Zeit für diese Prüfung war abgelaufen"
+
+msgid "the answer was a redirect"
+msgstr "die Antwort war eine Weiterleitung"
+
+msgid "the answer was not successful"
+msgstr "die Antwort war nicht erfolgreich"
+
+msgid "style.css did not answer with a stylesheet"
+msgstr "style.css hat nicht mit einem Stylesheet geantwortet"
+
+msgid "the comparison address gave no usable answer"
+msgstr "die Vergleichsadresse hat keine brauchbare Antwort gegeben"
+
+msgid "every address answers with a page, so the answer proves nothing"
+msgstr "jede Adresse antwortet mit einer Seite, die Antwort beweist also nichts"
+
+msgid "cache not observed: the page answer showed no sign of a page cache"
+msgstr "kein Cache beobachtet: Die Antwort der Seite zeigte kein Zeichen eines Seiten-Caches"
+
+msgid "Delivery (server-side)"
+msgstr "Auslieferung (vom Server geprüft)"
+
+msgid "not checked — %s"
+msgstr "nicht geprüft – %s"
+
+msgid "the uncached home page sends none of the module's headers, so there is nothing to compare"
+msgstr "die ungecachte Startseite sendet keinen der Header des Moduls, es gibt also nichts zu vergleichen"
+
+msgid "cached home page"
+msgstr "gecachte Startseite"
+
+msgid "arrives"
+msgstr "kommt an"
+
+msgid "all arrive"
+msgstr "alle kommen an"
+
+msgid "differs from the uncached answer (outdated, or another rule changes it)"
+msgstr "weicht von der ungecachten Antwort ab (veraltet, oder eine andere Regel ändert ihn)"
+
+msgid "sent, although the uncached answer does not send it"
+msgstr "wird gesendet, obwohl die ungecachte Antwort ihn nicht sendet"
+
+msgid "conflict (sent twice)"
+msgstr "Konflikt (doppelt gesendet)"
+
+msgid "The headers reach style.css but not the cached home page: the page cache answers from PHP before the theme (e.g. WP Fastest Cache \"via php\", often behind a proxy where its rewrite rules do not match), or a proxy/CDN keeps older answers."
+msgstr "Die Header kommen bei style.css an, aber nicht bei der gecachten Startseite: Der Seiten-Cache antwortet aus PHP vor dem Theme (z. B. WP Fastest Cache „via php“, oft hinter einem Proxy, bei dem seine Rewrite-Regeln nicht greifen), oder ein Proxy/CDN hält ältere Antworten vor."
+
+msgid "Possible causes: the page cache serves stored pages without these headers, or answers from PHP before the theme, or a proxy/CDN keeps older answers."
+msgstr "Mögliche Ursachen: Der Seiten-Cache liefert gespeicherte Seiten ohne diese Header aus, oder er antwortet aus PHP vor dem Theme, oder ein Proxy/CDN hält ältere Antworten vor."
+
+msgid "Remedy: in Security Header, switch on \"Also deliver headers through the .htaccess\" (it covers pages the cache serves as files and all files); make the cache's rewrite rules work; purge proxy/CDN caches; or set the headers in the server or proxy configuration."
+msgstr "Abhilfe: Schalte in Security Header „Header auch über die .htaccess ausliefern“ ein (das deckt Seiten ab, die der Cache als Dateien ausliefert, und alle Dateien); bring die Rewrite-Regeln des Caches zum Greifen; leere Proxy-/CDN-Caches; oder setze die Header in der Server- oder Proxy-Konfiguration."
+
+msgid "Page cache found: %s."
+msgstr "Gefundener Seiten-Cache: %s."
+
+msgid "Judged by content, on the home page as your browser received it. Delivery to the cached home page and to style.css is measured from the server and compared with the uncached answer."
+msgstr "Nach Inhalt bewertet, auf der Startseite, wie dein Browser sie erhalten hat. Die Auslieferung an die gecachte Startseite und an style.css wird vom Server aus gemessen und mit der ungecachten Antwort verglichen."
+
+msgid "Not available on multisite: the theme never writes server files there. Add the lines below by hand."
+msgstr "Auf Multisite nicht verfügbar: Das Theme schreibt dort nie in Serverdateien. Füge die Zeilen unten von Hand ein."
+
+msgid "Your server runs nginx, which does not read the .htaccess. Add the lines below to the nginx configuration."
+msgstr "Dein Server läuft mit nginx, und nginx liest keine .htaccess. Füge die Zeilen unten in die nginx-Konfiguration ein."
+
+msgid "The web server could not be recognised. Add the lines below to its configuration."
+msgstr "Der Webserver ließ sich nicht erkennen. Füge die Zeilen unten in seine Konfiguration ein."
+
+msgid "the .htaccess was being changed at that moment; it is retried automatically"
+msgstr "die .htaccess wurde in diesem Moment geändert; es wird automatisch erneut versucht"
+
+msgid "the settings could not be read from the database; it is retried automatically"
+msgstr "die Einstellungen ließen sich nicht aus der Datenbank lesen; es wird automatisch erneut versucht"
+
+msgid "multisite: the theme does not write server files; delete the lines from \"# BEGIN SFX Security Headers\" to \"# END SFX Security Headers\" by hand"
+msgstr "Multisite: Das Theme schreibt keine Serverdateien; lösche die Zeilen von „# BEGIN SFX Security Headers“ bis „# END SFX Security Headers“ von Hand"
+
+msgid "the theme's marker lines in the .htaccess are damaged"
+msgstr "die Markierungszeilen des Themes in der .htaccess sind beschädigt"
+
+msgid "this server does not read the .htaccess"
+msgstr "dieser Server liest keine .htaccess"
+
+msgid "a setting holds a value that cannot be written as server configuration"
+msgstr "eine Einstellung enthält einen Wert, der sich nicht als Serverkonfiguration schreiben lässt"
+
+msgid "the .htaccess is not writable"
+msgstr "die .htaccess ist nicht beschreibbar"
+
+msgid "the site could not be checked safely, so nothing was written"
+msgstr "die Website ließ sich nicht sicher prüfen, daher wurde nichts geschrieben"
+
+msgid "writing the .htaccess failed; its previous content was written back"
+msgstr "das Schreiben der .htaccess ist fehlgeschlagen; ihr vorheriger Inhalt wurde zurückgeschrieben"
+
+msgid "the site stopped answering after the change, so it was undone"
+msgstr "die Website hat nach der Änderung nicht mehr geantwortet, daher wurde sie rückgängig gemacht"
+
+msgid "the check after the change failed and undoing it failed"
+msgstr "die Prüfung nach der Änderung ist fehlgeschlagen, und das Rückgängigmachen ebenfalls"
+
+msgid "not checked — run Check now"
+msgstr "nicht geprüft – starte „Jetzt prüfen“"
+
+msgid "the theme's lines are still in the .htaccess although they are switched off"
+msgstr "die Zeilen des Themes stehen noch in der .htaccess, obwohl sie ausgeschaltet sind"
+
+msgid "the theme's lines are not in the .htaccess yet"
+msgstr "die Zeilen des Themes stehen noch nicht in der .htaccess"
+
+msgid "the answers did not come from this site's PHP (a CDN or proxy answered)"
+msgstr "die Antworten kamen nicht vom PHP dieser Website (ein CDN oder Proxy hat geantwortet)"
+
+msgid "the home page redirects to another address"
+msgstr "die Startseite leitet auf eine andere Adresse weiter"
+
+msgid "the home page redirects too often"
+msgstr "die Startseite leitet zu oft weiter"
+
+msgid "the request timed out"
+msgstr "die Anfrage hat zu lange gedauert"
+
+msgid "the comparison request gave no usable answer"
+msgstr "die Vergleichsanfrage hat keine brauchbare Antwort gegeben"
+
+msgid "a bot challenge answered"
+msgstr "eine Bot-Abfrage hat geantwortet"
+
+msgid "the answer was empty"
+msgstr "die Antwort war leer"
+
+msgid "the value was too long to compare"
+msgstr "der Wert war zu lang zum Vergleichen"
+
+msgid "unknown"
+msgstr "unbekannt"
+
+msgid "Delivery to cached pages and files"
+msgstr "Auslieferung an gecachte Seiten und Dateien"
+
+msgid ".htaccess"
+msgstr ".htaccess"
+
+msgid "writable"
+msgstr "beschreibbar"
+
+msgid "not writable"
+msgstr "nicht beschreibbar"
+
+msgid "Switch"
+msgstr "Schalter"
+
+msgid "on"
+msgstr "an"
+
+msgid "off"
+msgstr "aus"
+
+msgid "Theme's lines"
+msgstr "Zeilen des Themes"
+
+msgid "Last sync"
+msgstr "Letzter Abgleich"
+
+msgid "Page cache found"
+msgstr "Gefundener Seiten-Cache"
+
+msgid "none recognised"
+msgstr "keiner erkannt"
+
+msgid "Marker lines damaged (lines %s): nothing is written. Keep exactly one \"# BEGIN SFX Security Headers\" line followed by one \"# END SFX Security Headers\" line, or delete both with the lines between them."
+msgstr "Markierungszeilen beschädigt (Zeilen %s): Es wird nichts geschrieben. Behalte genau eine Zeile „# BEGIN SFX Security Headers“, gefolgt von einer Zeile „# END SFX Security Headers“, oder lösche beide samt den Zeilen dazwischen."
+
+msgid "Not checked — run Check now. If the site misbehaves, delete the lines from \"# BEGIN SFX Security Headers\" to \"# END SFX Security Headers\" in %s."
+msgstr "Nicht geprüft – starte „Jetzt prüfen“. Wenn sich die Website falsch verhält, lösche in %s die Zeilen von „# BEGIN SFX Security Headers“ bis „# END SFX Security Headers“."
+
+msgid "Outdated: %s"
+msgstr "Veraltet: %s"
+
+msgid "Fix these settings: %s"
+msgstr "Korrigiere diese Einstellungen: %s"
+
+msgid "Current"
+msgstr "Aktuell"
+
+msgid "None (switch off)"
+msgstr "Keine (Schalter aus)"
+
+msgid "Not yet"
+msgstr "Noch nicht"
+
+msgid "written and checked"
+msgstr "geschrieben und geprüft"
+
+msgid "current, nothing to change"
+msgstr "aktuell, nichts zu ändern"
+
+msgid "removed"
+msgstr "entfernt"
+
+msgid "not written"
+msgstr "nicht geschrieben"
+
+msgid "failed"
+msgstr "fehlgeschlagen"
+
+msgid "undone"
+msgstr "rückgängig gemacht"
+
+msgid "written, not checked"
+msgstr "geschrieben, nicht geprüft"
+
+msgid "seen: %s"
+msgstr "gesehen: %s"
+
+msgid "Delete the lines from \"# BEGIN SFX Security Headers\" to \"# END SFX Security Headers\" in %s by hand."
+msgstr "Lösche in %s von Hand die Zeilen von „# BEGIN SFX Security Headers“ bis „# END SFX Security Headers“."
+
+msgid "None of the headers arrived on style.css: the server may not apply the lines (mod_headers missing, or LiteSpeed)."
+msgstr "Keiner der Header kam bei style.css an: Der Server wendet die Zeilen möglicherweise nicht an (mod_headers fehlt, oder LiteSpeed)."
+
+msgid "Purge your page cache and CDN so stored pages pick up the new headers."
+msgstr "Leere deinen Seiten-Cache und dein CDN, damit gespeicherte Seiten die neuen Header bekommen."
+
+msgid "Your .htaccess also sets these headers outside the theme's block. They may add to or replace the theme's values on pages from the page cache and on files; the check below shows what arrives."
+msgstr "Deine .htaccess setzt diese Header auch außerhalb des Theme-Blocks. Sie können die Werte des Themes auf Seiten aus dem Seiten-Cache und auf Dateien ergänzen oder ersetzen; die Prüfung unten zeigt, was ankommt."
+
+msgid "Line %1$d: %2$s"
+msgstr "Zeile %1$d: %2$s"
+
+msgid "not recognised"
+msgstr "nicht erkannt"
+
+msgid "Not checked yet. Check now measures what arrives on a cached page and on a file."
+msgstr "Noch nicht geprüft. „Jetzt prüfen“ misst, was auf einer gecachten Seite und auf einer Datei ankommt."
+
+msgid "Last check: %1$s, %2$s"
+msgstr "Letzte Prüfung: %1$s, %2$s"
+
+msgid "Not checked: %s"
+msgstr "Nicht geprüft: %s"
+
+msgid "differs (outdated, or another rule changes it)"
+msgstr "weicht ab (veraltet, oder eine andere Regel ändert ihn)"
+
+msgid "still sent although switched off"
+msgstr "wird noch gesendet, obwohl ausgeschaltet"
+
+msgid "Cached page"
+msgstr "Gecachte Seite"
+
+msgid "not checked: %s"
+msgstr "nicht geprüft: %s"
+
+msgid "The page cache answers from PHP before the theme (e.g. WP Fastest Cache \"via php\", often behind a proxy where its rewrite rules do not match), or a proxy/CDN keeps older answers. The theme cannot add headers there. Remedy: make the cache's rewrite rules work (for WP Fastest Cache behind a proxy, Apache must see the request as HTTPS), purge proxy/CDN caches, or set the headers in the server or proxy configuration."
+msgstr "Der Seiten-Cache antwortet aus PHP vor dem Theme (z. B. WP Fastest Cache „via php“, oft hinter einem Proxy, bei dem seine Rewrite-Regeln nicht greifen), oder ein Proxy/CDN hält ältere Antworten vor. Dort kann das Theme keine Header hinzufügen. Abhilfe: Bring die Rewrite-Regeln des Caches zum Greifen (für WP Fastest Cache hinter einem Proxy muss Apache die Anfrage als HTTPS sehen), leere Proxy-/CDN-Caches, oder setze die Header in der Server- oder Proxy-Konfiguration."
+
+msgid "Switch on \"Also deliver headers through the .htaccess\": it covers pages the cache serves as files and all files."
+msgstr "Schalte „Header auch über die .htaccess ausliefern“ ein: Das deckt Seiten ab, die der Cache als Dateien ausliefert, und alle Dateien."
+
+msgid "Possible causes: the theme's lines do not take effect on this server, or the page cache answers from PHP before the theme, or a proxy/CDN keeps older answers. Possible remedies: check that mod_headers is active, make the cache's rewrite rules work, purge proxy/CDN caches, or set the headers in the server or proxy configuration."
+msgstr "Mögliche Ursachen: Die Zeilen des Themes wirken auf diesem Server nicht, oder der Seiten-Cache antwortet aus PHP vor dem Theme, oder ein Proxy/CDN hält ältere Antworten vor. Mögliche Abhilfen: Prüfe, ob mod_headers aktiv ist, bring die Rewrite-Regeln des Caches zum Greifen, leere Proxy-/CDN-Caches, oder setze die Header in der Server- oder Proxy-Konfiguration."
+
+msgid "LiteSpeed: not promised for this feature — ask your host."
+msgstr "LiteSpeed: Für diese Funktion nicht zugesagt – frag deinen Hoster."
+
+msgid "Apache: add these lines at the top of the .htaccess by hand."
+msgstr "Apache: Füge diese Zeilen von Hand ganz oben in die .htaccess ein."
+
+msgid "Left out, fix these settings first: %s"
+msgstr "Weggelassen, korrigiere zuerst diese Einstellungen: %s"
+
+msgid "nginx: add these lines to the location blocks that serve files (images, CSS, JS) and, if your page cache serves HTML files directly through nginx, to that location. Not to the PHP location: PHP already sends these headers there. nginx does not inherit add_header into a location that has its own add_header lines; repeat them there. If such a location already has an add_header line for one of these names, replace it instead of adding a second one."
+msgstr "nginx: Füge diese Zeilen in die location-Blöcke ein, die Dateien ausliefern (Bilder, CSS, JS), und, falls dein Seiten-Cache HTML-Dateien direkt über nginx ausliefert, in diese location. Nicht in die PHP-location: Dort sendet PHP diese Header schon. nginx vererbt add_header nicht in eine location, die eigene add_header-Zeilen hat; wiederhole sie dort. Hat eine solche location schon eine add_header-Zeile für einen dieser Namen, ersetze sie, statt eine zweite hinzuzufügen."
+
+msgid "Left out because nginx cannot take the value literally: %s"
+msgstr "Weggelassen, weil nginx den Wert nicht wörtlich übernehmen kann: %s"
+
+msgid "Server headers outdated: pages from the page cache and files still send the previous security headers — %s"
+msgstr "Server-Header veraltet: Seiten aus dem Seiten-Cache und Dateien senden noch die bisherigen Sicherheits-Header – %s"
+
+msgid "Pages from the page cache and files"
+msgstr "Seiten aus dem Seiten-Cache und Dateien"
+
+msgid "Also deliver headers through the .htaccess (pages from a page cache and files)"
+msgstr "Header auch über die .htaccess ausliefern (Seiten aus einem Seiten-Cache und Dateien)"
+
+msgid "A page cache serves stored pages as files, and images, CSS and JS are files too: those answers never pass through PHP, so they lack these headers. Switched on, the theme adds its own marked lines at the top of the .htaccess for files only; every other line stays exactly as it is. It checks the site before and after the change and undoes the change if the site stops answering. Switching off, disabling the module or switching the theme removes the lines; after a theme switch the theme cannot report a failed removal."
+msgstr "Ein Seiten-Cache liefert gespeicherte Seiten als Dateien aus, und Bilder, CSS und JS sind ebenfalls Dateien: Diese Antworten laufen nie durch PHP, deshalb fehlen ihnen diese Header. Eingeschaltet fügt das Theme ganz oben in der .htaccess eigene, markierte Zeilen nur für Dateien ein; jede andere Zeile bleibt genau so, wie sie ist. Es prüft die Website vor und nach der Änderung und macht die Änderung rückgängig, wenn die Website nicht mehr antwortet. Ausschalten, das Modul deaktivieren oder das Theme wechseln entfernt die Zeilen; nach einem Theme-Wechsel kann das Theme ein fehlgeschlagenes Entfernen nicht mehr melden."
+
+msgid "the .htaccess was being changed at that moment"
+msgstr "die .htaccess wurde in diesem Moment geändert"
+
+msgid "on multisite the theme does not change server files"
+msgstr "auf Multisite ändert das Theme keine Serverdateien"
+
+msgid "its marker lines are damaged"
+msgstr "ihre Markierungszeilen sind beschädigt"
+
+msgid "the site stopped answering without them, so they were put back"
+msgstr "die Website hat ohne sie nicht mehr geantwortet, daher wurden sie wieder eingesetzt"
+
+msgid "writing the file failed; its previous content was written back"
+msgstr "das Schreiben der Datei ist fehlgeschlagen; ihr vorheriger Inhalt wurde zurückgeschrieben"
+
+msgid "In %1$s, lines %2$s: delete the lines \"# BEGIN SFX Security Headers\", \"# END SFX Security Headers\" and those between them."
+msgstr "In %1$s, Zeilen %2$s: Lösche die Zeilen „# BEGIN SFX Security Headers“, „# END SFX Security Headers“ und die Zeilen dazwischen."
+
+msgid "Security Header is disabled, but its lines in the .htaccess could not be removed: %s. Delete these lines by hand:"
+msgstr "Security Header ist deaktiviert, aber seine Zeilen in der .htaccess ließen sich nicht entfernen: %s. Lösche diese Zeilen von Hand:"
+
+msgid "paused — the server does not accept the lines: after the last change the site stopped answering, so it was undone. The theme tries again only when you press Try again or change a setting"
+msgstr "angehalten – der Server verträgt die Zeilen nicht: Nach der letzten Änderung hat die Website nicht mehr geantwortet, deshalb wurde sie rückgängig gemacht. Das Theme versucht es erst wieder, wenn du „Erneut versuchen“ drückst oder eine Einstellung änderst"
+
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+msgid "writing the .htaccess failed and writing its previous content back failed too: restore the .htaccess from a backup now"
+msgstr "das Schreiben der .htaccess ist fehlgeschlagen und das Zurückschreiben ihres vorherigen Inhalts ebenfalls: Stelle die .htaccess jetzt aus einer Sicherung wieder her"
+
+msgid "writing the file failed and writing its previous content back failed too: restore it from a backup now"
+msgstr "das Schreiben der Datei ist fehlgeschlagen und das Zurückschreiben ihres vorherigen Inhalts ebenfalls: Stelle sie jetzt aus einer Sicherung wieder her"
+
+msgid "paused — after the last change the check of the site failed, and undoing it failed: check the .htaccess now. The theme tries again only when you press Try again or change a setting"
+msgstr "angehalten – nach der letzten Änderung ist die Prüfung der Website fehlgeschlagen, und das Rückgängigmachen ebenfalls: Prüfe jetzt die .htaccess. Das Theme versucht es erst wieder, wenn du „Erneut versuchen“ drückst oder eine Einstellung änderst"
+
+msgid "the site stopped answering without them, and putting them back failed: check the .htaccess now"
+msgstr "die Website hat ohne sie nicht mehr geantwortet, und das Zurücklegen ist fehlgeschlagen: Prüfe jetzt die .htaccess"
+
+msgid "paused — after the last change the theme's check of the site failed (see the last reconcile), so it was undone. The theme tries again only when you press Try again or change a setting"
+msgstr "angehalten – nach der letzten Änderung ist die Prüfung der Website durch das Theme fehlgeschlagen (siehe letzter Abgleich), deshalb wurde sie rückgängig gemacht. Das Theme versucht es erst wieder, wenn du „Erneut versuchen“ drückst oder eine Einstellung änderst"
+
+msgid "the theme's check of the site failed after the change, so it was undone"
+msgstr "die Prüfung der Website durch das Theme ist nach der Änderung fehlgeschlagen, deshalb wurde sie rückgängig gemacht"
+
+msgid "after undoing: %s"
+msgstr "nach dem Rückgängigmachen: %s"
+
+msgid "Then, %s: the .htaccess was being changed at that moment; it is retried automatically"
+msgstr "Danach, %s: die .htaccess wurde gerade geändert; es wird automatisch erneut versucht"
+
+msgid "The theme's .htaccess block was removed, but: %s."
+msgstr "Der .htaccess-Block des Themes wurde entfernt, aber: %s."
+
+msgid "the uncached answer sends it twice, so there is nothing to compare"
+msgstr "die ungecachte Antwort sendet ihn doppelt, deshalb gibt es nichts zu vergleichen"
+
+msgid "style.css lacks headers the uncached page sends: the server does not add them to files. Remedy: in Security Header, switch on \"Also deliver headers through the .htaccess\" (it covers all files); with it on, check that mod_headers is active and that no other rule removes them."
+msgstr "style.css fehlen Header, die die ungecachte Seite sendet: Der Server setzt sie nicht für Dateien. Abhilfe: Schalte unter Security Header „Header auch über die .htaccess ausliefern“ ein (das deckt alle Dateien ab); ist es an, prüfe, ob mod_headers aktiv ist und keine andere Regel sie entfernt."
+
+msgid "the settings changed twice while the theme was checking the site; it is retried automatically"
+msgstr "die Einstellungen haben sich zweimal geändert, während das Theme die Website geprüft hat; es wird automatisch erneut versucht"
+
+msgid "not checked"
+msgstr "nicht geprüft"
+
+msgid "After the write, on style.css: %s"
+msgstr "Nach dem Schreiben, auf style.css: %s"
+
+msgid "Switch on \"Also deliver headers through the .htaccess\": it covers all files."
+msgstr "Schalte „Header auch über die .htaccess ausliefern“ ein: Das deckt alle Dateien ab."
+
+msgid "The theme's lines do not take effect on files here: check that mod_headers is active (on LiteSpeed ask your host) and that no other rule removes them."
+msgstr "Die Zeilen des Themes wirken hier nicht auf Dateien: Prüfe, ob mod_headers aktiv ist (bei LiteSpeed frag deinen Hoster) und keine andere Regel sie entfernt."
+
+msgid "page: %1$s (HTTP %2$d)"
+msgstr "Seite: %1$s (HTTP %2$d)"
+
+msgid "page: not from this site's PHP (HTTP %d)"
+msgstr "Seite: nicht vom PHP dieser Website (HTTP %d)"
+
+msgid "style.css: %1$s (HTTP %2$d)"
+msgstr "style.css: %1$s (HTTP %2$d)"
+
+msgid "every address answers with a page"
+msgstr "jede Adresse antwortet mit einer Seite"
+
+msgid "comparison: no usable answer (HTTP %d)"
+msgstr "Vergleich: keine brauchbare Antwort (HTTP %d)"
+
+msgid "removing the block failed (%s)"
+msgstr "das Entfernen des Blocks ist fehlgeschlagen (%s)"
+
+msgid "removing the block broke the site, so it was put back"
+msgstr "das Entfernen des Blocks hat die Website gestört, deshalb wurde er zurückgelegt"
+
+msgid "the site answers without the block"
+msgstr "die Website antwortet ohne den Block"
+
+msgid "not checked: the site did not answer before"
+msgstr "nicht geprüft: die Website hat schon vorher nicht geantwortet"
+
+msgid "paused — a change of the .htaccess was interrupted before its outcome was stored. Run Check now; the theme tries again only when you press Try again or change a setting"
+msgstr "angehalten – eine Änderung der .htaccess wurde unterbrochen, bevor ihr Ergebnis gespeichert war. Führe „Jetzt prüfen“ aus; das Theme versucht es erst wieder, wenn du „Erneut versuchen“ drückst oder eine Einstellung änderst"
+
+msgid "the .htaccess cannot be read"
+msgstr "die .htaccess ist nicht lesbar"
+
+msgid "the theme could not store its state in the database, so nothing was written; it is retried automatically"
+msgstr "das Theme konnte seinen Zustand nicht in der Datenbank speichern, daher wurde nichts geschrieben; es wird automatisch erneut versucht"
+
+#. translators: %s: path
+msgid "%s cannot be read: open it on the server and delete the lines from \"# BEGIN SFX Security Headers\" to \"# END SFX Security Headers\"."
+msgstr "%s ist nicht lesbar: Öffne die Datei auf dem Server und lösche die Zeilen von „# BEGIN SFX Security Headers“ bis „# END SFX Security Headers“."

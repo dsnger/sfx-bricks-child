@@ -61,6 +61,24 @@ references an entry here must still be able to find it.
       `PICKER_LIMIT` 200); only more than 200 untitled posts of one type would hide some.
 
 ## Next
+- [ ] **Security Header: back off the admin reconcile when loopbacks time out** (ponytail pre-review
+      of the page-cache header delivery, should-fix 4) — on a host where loopback requests time out,
+      `cannot_check` is retried every 5 minutes and that admin request blocks for 10–30 s while it
+      holds the `.htaccess` lock. A longer throttle (e.g. 1 hour) for an unchanged `cannot_check`
+      would change the spec's retry rule (D13), so it needs an owner decision.
+- [ ] **Loopback checks: bound the transfer, not only the kept bytes** (PR #134 Greptile P2, Gate B cycle pr134cap
+      pass 1 quality #1; orchestrator decision msg_e8d62391d862) — `limit_response_size` in `wp_remote_get()` only caps
+      what WordPress keeps: its cURL and fsockopen transports still read the whole response (WordPress 6.1–6.9
+      Requests). So `SecurityHeader\Origin::fetch()`, `HtaccessBlock::all_ok()` and `SiteCheck\Fetch::remote()` still
+      wait for a large page or stylesheet to finish, the first two inside the `.htaccess` lock. A real bound needs its
+      own request path beside the WordPress HTTP API (stop after the prefix, keep status and headers).
+- [ ] **Security headers with page cache: align the spec lifecycle paragraph with D26** (Gate B cycle gbhc8m3q
+      pass 7 quality #1, MINOR) — [the spec](docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md)'s
+      lifecycle paragraph (around line 307) still says Try again and a settings change clear the pause right before
+      their attempt; since pass 6 the pause stays until the attempt succeeds (D26). Docs only; the code is right.
+- [ ] **General Theme Options: throttle the block removal while the module is disabled** (ponytail
+      pre-review, nice-to-have 5) — a removal that keeps rolling back (`site_failed`) repeats four
+      loopbacks and two writes on every admin page load; rely on the daily cleanup after a failure.
 - [ ] **Site-check uploads guard: case aliases of the web root** (Gate B cycle gbhtx5r2wq risk pass 3,
       MAJOR, accepted at the cap) — `Template::uploads_withheld()` compares `realpath()` results by
       string; on a case-insensitive filesystem an uploads dir spelled `/SRV/www` for the web root
@@ -73,6 +91,18 @@ references an entry here must still be able to find it.
 - [ ] **Site-check: passive uploads indicator should say why it gave no evidence** (Gate A cycle
       htac7q2m pass 2, MINOR 2) — every non-differential outcome keeps "Nicht angefordert"; a timeout,
       a refused location or an inconclusive pair could each name its own reason.
+- [x] **Security headers with page cache: delivery evidence on the module page (Gate A spec cycle shpc7k2m pass 5 #1, AC-9)** —
+      an empty `style.css` answer or a catch-all/maintenance page answering 200 must give "not checked"
+      on the module page and in the after-write check, not a verdict. To be settled in the plan of
+      [the spec](docs/superpowers/specs/2026-12-08-security-headers-with-page-cache-design.md) and reviewed by its Gate A
+      (orchestrator msg_693cd647028e). Done: plan P2, `HeaderDelivery::usable()` and `catch_all()` for the module page,
+      the after-write classification and Site Check (`tests/header-delivery-test.php`, `tests/security-header-server-sync-test.php`).
+- [x] **Security headers with page cache: shared challenge detector (Gate A spec cycle shpc7k2m pass 5 #2)** —
+      `SiteCheck\Observations::challenge()` becomes a root shared class under `inc/` that Site Check delegates to
+      (behaviour unchanged) and Security Header uses; AGENTS.md § Architecture root-service list updated in the
+      same PR. Settled in the plan (orchestrator msg_693cd647028e). Done: `inc/Challenge.php`
+      (`tests/challenge-test.php`), AGENTS.md § Architecture lists it.
+
 
 - [x] **Updater token encryption: record the WordPress 6.1 sources** (Gate A cycle encr6t4kq2 pass 2 #2,
       MINOR) — the spec's Sources note cites `wp_salt` from the current reference and the

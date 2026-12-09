@@ -4,9 +4,18 @@ declare(strict_types=1);
 
 namespace SFX\SecurityHeader;
 
+use SFX\HtaccessBlock;
+
 
 class Controller
 {
+    public const CRON = 'sfx_security_header_reconcile_daily';
+    public const THROTTLE = 'sfx_security_header_reconcile_throttle';
+    public const CHECK_ACTION = 'sfx_security_header_check';
+    public const RETRY_ACTION = 'sfx_security_header_retry';
+
+    private static bool $shutdown_queued = false;
+
 
     /**
      * Initialize the controller by registering all hooks
@@ -25,6 +34,142 @@ class Controller
         
         // Method 3: Fallback for frontend pages (template_redirect)
         add_action('template_redirect', [self::class, 'send_security_headers'], 1);
+
+        // Origin proof for the theme's own checks of the server block (D18)
+        add_action('send_headers', [Origin::class, 'echo_header'], 1);
+
+        // The server block follows the settings (AC-5, AC-6)
+        add_action('updated_option', [self::class, 'note_option'], 10, 3);
+        add_action('added_option', [self::class, 'note_option'], 10, 1);
+        add_action('admin_init', [self::class, 'reconcile_in_admin']);
+        add_action(self::CRON, [self::class, 'reconcile_by_cron']);
+        add_action('switch_theme', [self::class, 'remove_on_theme_switch']);
+        add_action('admin_notices', [self::class, 'outdated_notice']);
+        add_action('admin_post_' . self::CHECK_ACTION, [self::class, 'handle_check']);
+        add_action('admin_post_' . self::RETRY_ACTION, [self::class, 'handle_retry']);
+    }
+
+    /** A module option changed: reconcile once, at the end of this request. */
+    public static function note_option($option, $old = null, $new = null): void
+    {
+        if (self::$shutdown_queued || !in_array($option, array_merge(Settings::OPTIONS, [ServerSync::SWITCH, 'sfx_general_options']), true)) {
+            return;
+        }
+        // General Theme Options holds every module's switch: only this module's switch counts,
+        // so saving another module never ends a pause (AC-15).
+        if ($option === 'sfx_general_options' && is_array($old) && is_array($new)
+            && !empty($old['enable_security_header']) === !empty($new['enable_security_header'])) {
+            return;
+        }
+        self::$shutdown_queued = true;
+        add_action('shutdown', [self::class, 'reconcile_at_shutdown']);
+    }
+
+    public static function reconcile_at_shutdown(): void
+    {
+        if (self::may_write()) {
+            ServerSync::reconcile('settings');
+            self::sync_cron();
+        }
+    }
+
+    /** Drift and retry: at most every 5 minutes, for administrators. */
+    public static function reconcile_in_admin(): void
+    {
+        if (!current_user_can('manage_options') || get_transient(self::THROTTLE) !== false) {
+            return;
+        }
+        set_transient(self::THROTTLE, 1, 5 * MINUTE_IN_SECONDS);
+        ServerSync::reconcile('admin');
+        self::sync_cron();
+    }
+
+    public static function reconcile_by_cron(): void
+    {
+        ServerSync::reconcile('cron');
+        self::sync_cron();
+    }
+
+    /** One attempt: after the switch the theme's code no longer runs here. */
+    public static function remove_on_theme_switch(): void
+    {
+        ServerSync::remove('theme_switch');
+        wp_clear_scheduled_hook(self::CRON);
+    }
+
+    /** Daily retry while the switch is on or a block of ours is in the file. */
+    public static function sync_cron(): void
+    {
+        $wanted = !is_multisite()
+            && (!empty(get_option(ServerSync::SWITCH, false)) || HtaccessBlock::read(ServerSync::path(), ServerSync::MARKER)['markers'] !== 'none');
+        $next = wp_next_scheduled(self::CRON);
+        if ($wanted && $next === false) {
+            wp_schedule_event(time() + DAY_IN_SECONDS, 'daily', self::CRON);
+        } elseif (!$wanted && $next !== false) {
+            wp_clear_scheduled_hook(self::CRON);
+        }
+    }
+
+    public static function outdated_notice(): void
+    {
+        if (!current_user_can('manage_options') || !\SFX\AccessControl::can_access_theme_settings()) {
+            return;
+        }
+        $why = ServerSync::outdated();
+        if ($why === null) {
+            return;
+        }
+        if (ServerSync::paused()) {
+            echo '<div class="notice notice-error"><p>' . esc_html(sprintf(
+                /* translators: %s: why the server block could not be updated */
+                __('Server headers outdated: pages from the page cache and files still send the previous security headers — %s', 'sfxtheme'),
+                StatusPanel::reason($why)
+            )) . '</p>';
+            StatusPanel::retry_button();
+            echo '<p><a href="' . esc_url(admin_url('admin.php?page=' . AdminPage::$menu_slug)) . '">' . esc_html__('Open Security Header', 'sfxtheme') . '</a></p></div>';
+
+            return;
+        }
+        printf(
+            '<div class="notice notice-warning"><p>%s <a href="%s">%s</a></p></div>',
+            esc_html(sprintf(
+                /* translators: %s: why the server block could not be updated */
+                __('Server headers outdated: pages from the page cache and files still send the previous security headers — %s', 'sfxtheme'),
+                StatusPanel::reason($why)
+            )),
+            esc_url(admin_url('admin.php?page=' . AdminPage::$menu_slug)),
+            esc_html__('Open Security Header', 'sfxtheme')
+        );
+    }
+
+    /** Check now: reconcile and measure under one lock hold, then back to the page. */
+    public static function handle_check(): void
+    {
+        self::admin_action(self::CHECK_ACTION, static fn () => ServerSync::reconcile_and_check());
+    }
+
+    /** Try again after a rollback (AC-15): the one automatic-free attempt besides a settings change. */
+    public static function handle_retry(): void
+    {
+        self::admin_action(self::RETRY_ACTION, static fn () => ServerSync::reconcile('retry'));
+    }
+
+    private static function admin_action(string $action, callable $run): void
+    {
+        if (!current_user_can('manage_options') || !\SFX\AccessControl::can_access_theme_settings()) {
+            wp_die(esc_html__('You are not allowed to do this.', 'sfxtheme'), '', ['response' => 403]);
+        }
+        check_admin_referer($action);
+        $run();
+        self::sync_cron();
+        wp_safe_redirect(admin_url('admin.php?page=' . AdminPage::$menu_slug));
+        exit;
+    }
+
+    /** Never in a frontend request (AC-4). */
+    private static function may_write(): bool
+    {
+        return (is_admin() && current_user_can('manage_options')) || wp_doing_cron() || (defined('WP_CLI') && WP_CLI);
     }
 
     /**
@@ -55,64 +200,16 @@ class Controller
     }
 
     /**
-     * Build headers array (shared by both methods)
+     * The visitor's headers (HeaderSet, shared with the server block), minus
+     * the CSP for a user working in the Bricks builder.
      */
     private static function build_headers_array(): array
     {
-        $headers = [];
-        
-        // HSTS
-        if (! (bool) get_option('sfx_disable_hsts_header', false)) {
-            $headers['Strict-Transport-Security'] = self::get_hsts_header();
+        $headers = HeaderSet::visitor();
+        if (self::is_bricks_builder()) {
+            unset($headers['Content-Security-Policy'], $headers['Content-Security-Policy-Report-Only']);
         }
-        
-        // CSP — not in the Bricks builder: it evaluates strings as code, which a strict policy blocks
-        if (! (bool) get_option('sfx_disable_csp_header', false) && ! self::is_bricks_builder()) {
-            $headers['Content-Security-Policy'] = self::get_csp_header();
-            
-            // CSP Report Only - add if report URI is set
-            $report_uri = get_option('sfx_csp_report_uri', '');
-            if (!empty($report_uri)) {
-                $headers['Content-Security-Policy-Report-Only'] = self::get_csp_header();
-            }
-        }
-        
-        // Permissions Policy
-        $permissions_policy = get_option('sfx_permissions_policy', '');
-        if ((bool) get_option('sfx_restrict_sensitive_browser_features', false)) {
-            $permissions_policy = self::restrict_sensitive_browser_features($permissions_policy);
-        }
-        if (!empty($permissions_policy)) {
-            $headers['Permissions-Policy'] = $permissions_policy;
-        }
-        
-        // X-Frame-Options
-        if (! (bool) get_option('sfx_disable_x_frame_options_header', false)) {
-            $headers['X-Frame-Options'] = self::get_x_frame_options_header();
-        }
-        
-        // X-Content-Type-Options
-        if (! (bool) get_option('sfx_disable_x_content_type_options_header', false)) {
-            $headers['X-Content-Type-Options'] = 'nosniff';
-        }
-        
-        // Cross-Origin headers
-        $headers['Cross-Origin-Embedder-Policy'] = "unsafe-none; report-to='default'";
-        $headers['Cross-Origin-Embedder-Policy-Report-Only'] = "unsafe-none; report-to='default'";
-        $headers['Cross-Origin-Opener-Policy'] = 'unsafe-none';
-        $headers['Cross-Origin-Opener-Policy-Report-Only'] = "unsafe-none; report-to='default'";
-        $headers['Cross-Origin-Resource-Policy'] = 'cross-origin';
-        
-        // Access-Control headers
-        $headers['Access-Control-Allow-Methods'] = 'GET,POST';
-        $headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization';
-        
-        // Referrer Policy
-        $headers['Referrer-Policy'] = 'strict-origin-when-cross-origin';
-        
-        // X-Permitted-Cross-Domain-Policies
-        $headers['X-Permitted-Cross-Domain-Policies'] = 'none';
-        
+
         return $headers;
     }
 
@@ -129,74 +226,6 @@ class Controller
     {
         return function_exists('bricks_is_builder') && bricks_is_builder()
             && class_exists('\\Bricks\\Capabilities') && \Bricks\Capabilities::current_user_can_use_builder();
-    }
-
-    private static function get_hsts_header(): string
-    {
-        $max_age = get_option('sfx_hsts_max_age', '63072000');
-        $include_subdomains = (bool) get_option('sfx_hsts_include_subdomains', false);
-        $preload = (bool) get_option('sfx_hsts_preload', false);
-        $tokens = ["max-age={$max_age}"];
-        if ($include_subdomains) {
-            $tokens[] = 'includeSubDomains';
-        }
-        if ($preload) {
-            $tokens[] = 'preload';
-        }
-        return implode('; ', $tokens);
-    }
-
-    private static function get_csp_header(): string
-    {
-        $csp = get_option('sfx_csp', 'upgrade-insecure-requests;');
-        $report_uri = get_option('sfx_csp_report_uri', '');
-        if (!empty($report_uri)) {
-            $csp .= ' report-uri ' . esc_url_raw($report_uri) . ';';
-            $csp .= ' report-to ' . esc_url_raw($report_uri) . ';';
-        }
-        return $csp;
-    }
-
-    private static function get_x_frame_options_header(): string
-    {
-        $x_frame = get_option('sfx_x_frame_options', 'SAMEORIGIN');
-        if ($x_frame === 'ALLOW-FROM') {
-            $url = get_option('sfx_x_frame_options_allow_from_url', '');
-            if (!empty($url)) {
-                return 'ALLOW-FROM ' . esc_url_raw($url);
-            }
-        }
-        return $x_frame ?: 'SAMEORIGIN';
-    }
-
-    private static function restrict_sensitive_browser_features(string $policy): string
-    {
-        $restricted = [
-            'geolocation' => 'geolocation=()',
-            'camera' => 'camera=()',
-            'microphone' => 'microphone=()',
-        ];
-
-        $directives = [];
-        $seen = [];
-        foreach (array_filter(array_map('trim', explode(',', $policy))) as $directive) {
-            $name = trim(explode('=', $directive, 2)[0]);
-            if (isset($restricted[$name])) {
-                $directives[] = $restricted[$name];
-                $seen[$name] = true;
-                continue;
-            }
-
-            $directives[] = $directive;
-        }
-
-        foreach ($restricted as $name => $directive) {
-            if (empty($seen[$name])) {
-                $directives[] = $directive;
-            }
-        }
-
-        return implode(', ', $directives);
     }
 
     public static function get_feature_config(): array

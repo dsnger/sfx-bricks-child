@@ -115,6 +115,11 @@ function home_url($path = '')
     return join_url($GLOBALS['stub']['home'], $path);
 }
 
+function get_stylesheet_uri()
+{
+    return join_url($GLOBALS['stub']['home'], '/wp-content/themes/sfx-bricks-child/style.css');
+}
+
 function site_url($path = '')
 {
     return join_url($GLOBALS['stub']['siteurl'], $path);
@@ -205,7 +210,8 @@ function http_answer(string $method, string $url, array $args)
     if (!empty($GLOBALS['stub']['untrusted_cert']) && ($args['sslverify'] ?? true) !== false && str_starts_with($url, 'https://')) {
         return new WP_Error('http_request_failed', 'cURL error 60: SSL certificate problem: self-signed certificate');
     }
-    $route = $GLOBALS['stub']['routes'][$method . ' ' . $url] ?? $GLOBALS['stub']['routes'][$url] ?? null;
+    $route = $GLOBALS['stub']['routes'][$method . ' ' . $url] ?? $GLOBALS['stub']['routes'][$url]
+        ?? (isset($GLOBALS['stub']['route_fn']) ? ($GLOBALS['stub']['route_fn'])($url) : null);
     if ($route instanceof WP_Error) {
         return $route;
     }
@@ -278,6 +284,9 @@ function get_taxonomies($args = [], $output = 'names')
 
 // WordPress' HTML tag processor, pinned in tests/support (CI has no WordPress core).
 require_once __DIR__ . '/support/html-api.php';
+require_once __DIR__ . '/../inc/Challenge.php';
+require_once __DIR__ . '/../inc/HeaderDelivery.php';
+require_once __DIR__ . '/../inc/PageCache.php';
 
 foreach (['Status', 'ThemeSwitches', 'Evidence', 'Finding', 'Locations', 'Options', 'RunContext', 'Catalogue', 'Robots', 'Settings', 'Access', 'OutsideEndpoints', 'Fetch', 'Observations', 'Probe', 'Runs'] as $class) {
     require_once __DIR__ . '/../inc/SiteCheck/' . $class . '.php';
@@ -289,6 +298,7 @@ foreach (['ServerChecks', 'FileChecks', 'ConfigChecks', 'AccountChecks', 'Cleanu
 use SFX\SiteCheck\Catalogue;
 use SFX\SiteCheck\Checks\AccountOutside;
 use SFX\SiteCheck\Checks\FileChecks;
+use SFX\SiteCheck\Checks\HeaderChecks;
 use SFX\SiteCheck\Checks\OutsideChecks;
 use SFX\SiteCheck\Evidence;
 use SFX\SiteCheck\Fetch;
@@ -379,6 +389,38 @@ function browse(array $plan, callable $answer, array $comparison = [404, 'Not fo
         $list[] = obs($plan['comparison'], $comparison[0], $comparison[1], $comparison[2] ?? []);
     }
     return $list;
+}
+
+/**
+ * A site for the server-side delivery part: PHP answers (cache-busted) with
+ * $o['php'] headers, the plain page with $o['cached'] (default: PHP's headers
+ * plus a cache hit; null: PHP's headers, no cache sign), style.css with the
+ * PHP headers as a stylesheet, the comparison URL with 404 (or 200 with
+ * catch_all). $o['busted'] replaces the cache-busted answer (e.g. a WP_Error).
+ */
+function delivery_site(array $o = []): callable
+{
+    $php = ($o['php'] ?? ['x-frame-options' => 'SAMEORIGIN']) + ['content-type' => 'text/html'];
+    $cached = array_key_exists('cached', $o) ? ($o['cached'] ?? $php) : $php + ['cf-cache-status' => 'HIT'];
+
+    return static function (string $url) use ($o, $php, $cached) {
+        $p = parse_url($url);
+        $plain = $p['scheme'] . '://' . $p['host'] . (isset($p['port']) ? ':' . $p['port'] : '') . ($p['path'] ?? '/');
+        if (isset($o['redirects'][$plain]) && !isset($p['query'])) {
+            return ['status' => 301, 'headers' => ['location' => $o['redirects'][$plain]], 'body' => ''];
+        }
+        if (strpos($url, 'sfx-site-check-missing-') !== false) {
+            return !empty($o['catch_all']) ? ['status' => 200, 'headers' => $php, 'body' => '<html>page</html>'] : ['status' => 404, 'body' => 'Not found'];
+        }
+        if (substr($p['path'] ?? '', -10) === '/style.css') {
+            return ['status' => 200, 'headers' => $o['css'] ?? (array_diff_key($php, ['content-type' => 1]) + ['content-type' => 'text/css']), 'body' => 'body{}'];
+        }
+        if (strpos($p['query'] ?? '', 'sfxcb=') !== false) {
+            return $o['busted'] ?? ['status' => 200, 'headers' => $php, 'body' => '<html>php</html>'];
+        }
+
+        return ['status' => $o['plain_status'] ?? 200, 'headers' => ($o['plain_headers'] ?? []) + $cached, 'body' => '<html>cached</html>'];
+    };
 }
 
 function run_browser(string $id, RunContext $c, callable $answer, array $comparison = [404, 'Not found']): array
@@ -891,10 +933,14 @@ foreach (['block-all-mixed-content', 'upgrade-insecure-requests; block-all-mixed
     [, $r] = run_browser('security_headers', ctx(), $headers_answer(['content-security-policy' => $mixed]));
     assert_same(Status::HINT, statuses($r)['security_headers:content-security-policy'], "only mixed-content rules ({$mixed}) → Hinweis, named as such");
 }
-[, $r] = run_browser('security_headers', ctx(), $headers_answer([
+$all_set = [
     'strict-transport-security' => 'max-age=31536000', 'content-security-policy' => "default-src 'self'; frame-ancestors 'none'",
     'x-content-type-options' => 'nosniff', 'referrer-policy' => 'strict-origin-when-cross-origin', 'permissions-policy' => 'camera=()',
-]));
+];
+// The server-side delivery part sees a site whose cache serves the same headers.
+stub_reset(['route_fn' => delivery_site(['php' => $all_set])]);
+[, $r] = run_browser('security_headers', ctx(), $headers_answer($all_set));
+stub_reset();
 $s = statuses($r);
 assert_same(Status::GREEN, $s['security_headers:framing'], 'frame-ancestors counts for framing');
 assert_same(Status::GREEN, $s['security_headers:content-security-policy'], 'owner ruling 2026-10-12: an enforcing CSP is Grün (content not judged in detail)');
@@ -906,6 +952,122 @@ assert_same(Status::GREEN, $s['security_headers:framing'], 'X-Frame-Options coun
 assert_same(Status::YELLOW, $s['security_headers:strict-transport-security'], 'max-age=0 does not count');
 [, $r] = run_browser('security_headers', ctx(), static fn($u) => [0, '', ['type' => 'opaqueredirect', 'redirect' => true]]);
 assert_same(Status::UNKNOWN, $r['status'], 'home page redirect → Nicht prüfbar');
+
+// ---------------------------------------------------------------- security_headers: server-side delivery (AC-9)
+
+// headers_all beside the scalar headers
+stub_reset(['routes' => ['https://ex.test/' => ['status' => 200, 'body' => 'x', 'headers' => [
+    'content-type' => 'text/html', 'x-frame-options' => ['DENY', 'DENY'], 'content-security-policy' => str_repeat('a', 9 * 1024),
+]]]]);
+$r = Fetch::loopback('GET', 'https://ex.test/', null, false, ['x-frame-options', 'content-security-policy', 'referrer-policy']);
+assert_same(['DENY', 'DENY'], $r['headers_all']['x-frame-options'], 'headers_all keeps two identical fields as two entries');
+assert_same('text/html', $r['headers']['content-type'], 'the scalar headers are unchanged');
+assert_same(8192, strlen($r['headers_all']['content-security-policy'][0]), 'a 9 KB value is cut at 8 KB');
+assert_same(['content-security-policy'], $r['headers_cut'], 'and named in headers_cut');
+assert_true(!isset($r['headers_all']['referrer-policy']), 'an absent header is not listed');
+assert_true(!isset(Fetch::loopback('GET', 'https://ex.test/')['headers_all']), 'without a list nothing is added');
+
+$css = HeaderChecks::delivery_response(['status' => 200, 'redirect' => false, 'error' => '', 'body' => 'body{}', 'headers' => ['content-type' => 'text/css'], 'challenge' => false]);
+assert_same('', \SFX\HeaderDelivery::usable($css, 'file'), 'a text/css answer is usable evidence for style.css');
+stub_reset(['routes' => ['https://ex.test/' => ['status' => 403, 'body' => '', 'headers' => ['cf-mitigated' => 'challenge']]]]);
+$challenged = HeaderChecks::delivery_response(Fetch::loopback('GET', 'https://ex.test/', null, false, ['x-frame-options']));
+assert_same(true, $challenged['challenge'], 'a header-only challenge is detected');
+assert_true(\SFX\HeaderDelivery::usable($challenged, 'page') !== '', 'and is no evidence');
+
+/** Delivery findings of one security_headers run on a site answered by delivery_site($o). */
+function delivery(array $o = []): array
+{
+    stub_reset(['route_fn' => delivery_site($o)]);
+    [$facts, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => ['x-frame-options' => 'SAMEORIGIN']]]);
+    stub_reset();
+    $out = [];
+    foreach ($r['findings'] as $f) {
+        if (strpos($f['id'], 'security_headers:delivery') === 0) {
+            $out[substr($f['id'], strlen('security_headers:'))] = $f;
+        }
+    }
+
+    return [$facts['delivery'], $out, $r];
+}
+
+[$d, $f] = delivery();
+assert_same('ok', $d['state'], 'delivery measured: ' . json_encode($d));
+assert_same(['delivery-summary'], array_keys($f), 'one delivery finding, not one per header');
+assert_same(Status::GREEN, $f['delivery-summary']['status'], 'cached page and style.css carry the header → Grün');
+assert_true(strpos($f['delivery-summary']['label'], 'cached home page: all arrive; style.css: all arrive') !== false, 'all arrive, said once: ' . $f['delivery-summary']['label']);
+assert_true(strpos($f['delivery-summary']['label'], 'Remedy') === false, 'no remedy when nothing is missing');
+$methods = array_column($GLOBALS['stub']['requests'] ?? [], 'url');
+
+[$d, $f] = delivery(['cached' => ['content-type' => 'text/html', 'cf-cache-status' => 'HIT']]);
+assert_same(['delivery-summary'], array_keys($f), 'missing headers and cause in one finding');
+assert_same(Status::RED, $f['delivery-summary']['status'], 'missing on the cached page → Rot');
+assert_true(strpos($f['delivery-summary']['label'], 'cached home page: missing (1): x-frame-options; style.css: all arrive') !== false, 'the summary lists what is missing where: ' . $f['delivery-summary']['label']);
+assert_true(strpos($f['delivery-summary']['label'], 'Also deliver headers through the .htaccess') !== false, 'the remedy names the switch');
+assert_true(strpos($f['delivery-summary']['label'], 'answers from PHP before the theme') !== false, 'style.css fine, page not → the via-php cause text');
+
+[$d, $f] = delivery(['css' => ['content-type' => 'text/css']]);
+assert_true(strpos($f['delivery-summary']['label'] ?? '', 'style.css lacks headers') !== false, 'page fine, style.css short → its own cause and remedy: ' . ($f['delivery-summary']['label'] ?? ''));
+
+[$d, $f] = delivery(['cached' => ['content-type' => 'text/html', 'cf-cache-status' => 'HIT', 'x-frame-options' => 'DENY']]);
+assert_same(Status::RED, $f['delivery-summary']['status'] ?? null, 'another value on the cached page → Rot (differs)');
+assert_true(strpos($f['delivery-summary']['label'], 'differs from the uncached answer') !== false, 'differs named');
+[$d, $f] = delivery(['cached' => ['content-type' => 'text/html', 'cf-cache-status' => 'HIT', 'x-frame-options' => ['SAMEORIGIN', 'SAMEORIGIN']]]);
+assert_true(strpos($f['delivery-summary']['label'] ?? '', 'conflict') !== false, 'sent twice → conflict');
+
+// The browser's per-header "missing" is not repeated when delivery measured the same cause.
+$php_two = ['x-frame-options' => 'SAMEORIGIN', 'strict-transport-security' => 'max-age=63072000'];
+stub_reset(['route_fn' => delivery_site(['php' => $php_two, 'cached' => ['content-type' => 'text/html', 'cf-cache-status' => 'HIT']])]);
+[, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => []]]);
+stub_reset();
+$s = statuses($r);
+assert_true(!isset($s['security_headers:strict-transport-security']), 'missing on the browser page for the cause delivery names → not repeated: ' . json_encode(array_keys($s)));
+assert_same(Status::YELLOW, $s['security_headers:framing'] ?? null, 'framing is judged from X-Frame-Options and CSP frame-ancestors together → its browser finding stays');
+assert_same(Status::YELLOW, $s['security_headers:permissions-policy'] ?? null, 'a header PHP does not send either stays its own finding');
+assert_same(Status::RED, $s['security_headers:delivery-summary'] ?? null, 'the delivery summary carries the missing ones');
+assert_true(strpos($r['findings'][array_search('security_headers:delivery-summary', array_column($r['findings'], 'id'), true)]['label'], 'missing (2): strict-transport-security, x-frame-options') !== false, 'both listed');
+// Delivery measured another address than the browser (the home page redirects): both findings stay.
+stub_reset(['route_fn' => delivery_site(['php' => $php_two, 'cached' => ['content-type' => 'text/html', 'cf-cache-status' => 'HIT'], 'redirects' => ['https://ex.test/' => '/de/']])]);
+[$facts, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => []]]);
+stub_reset();
+$s = statuses($r);
+assert_same('https://ex.test/de/', $facts['delivery']['url'] ?? null, 'delivery followed the redirect');
+assert_true(isset($s['security_headers:framing'], $s['security_headers:strict-transport-security']), 'another address → the browser findings stay: ' . json_encode(array_keys($s)));
+
+[$d, $f] = delivery(['cached' => null]);
+assert_same(['delivery-summary'], array_keys($f), 'a column not checked joins the one finding');
+assert_same(Status::HINT, $f['delivery-summary']['status'] ?? null, 'no cache sign → cache not observed, Hinweis, not Grün');
+assert_true(strpos($f['delivery-summary']['label'], 'cached home page: not checked — cache not observed') !== false && strpos($f['delivery-summary']['label'], 'style.css: all arrive') !== false, 'and says why, beside style.css: ' . $f['delivery-summary']['label']);
+
+[$d, $f] = delivery(['busted' => new WP_Error('http_request_failed', 'Operation timed out after 10001 milliseconds')]);
+assert_same(['unknown', 'error'], [$d['state'], $d['reason']], 'cache-busted answer timed out → delivery Nicht prüfbar');
+assert_same(['delivery'], array_keys($f), 'one finding, no still_sent rows');
+assert_same(Status::UNKNOWN, $f['delivery']['status'], 'Nicht prüfbar');
+
+foreach (['scheme change' => 'http://ex.test/de/', 'other port' => 'https://ex.test:8443/de/', 'other host' => 'https://cdn.test/de/'] as $case => $to) {
+    [$d, $f] = delivery(['redirects' => ['https://ex.test/' => $to]]);
+    assert_same(['unknown', 'redirects'], [$d['state'], $d['reason']], "{$case} in the home redirect → not checked");
+    assert_true(strpos($f['delivery']['label'], 'redirects off-site or too often') !== false, "{$case}: reason named");
+}
+[$d] = delivery(['redirects' => ['https://ex.test/' => '/de', 'https://ex.test/de' => 'https://ex.test/de/']]);
+assert_same(['ok', 'https://ex.test/de/'], [$d['state'], $d['url']], 'two same-origin hops followed');
+[$d] = delivery(['redirects' => ['https://ex.test/' => '/a', 'https://ex.test/a' => '/b', 'https://ex.test/b' => '/c']]);
+assert_same('redirects', $d['reason'] ?? null, 'three hops refused');
+
+[$d, $f] = delivery(['cached' => ['content-type' => 'text/html', 'cf-cache-status' => 'HIT'], 'plain_status' => 403, 'plain_headers' => ['cf-mitigated' => 'challenge']]);
+assert_same(['delivery-summary'], array_keys($f), 'challenge: still one finding');
+assert_same(Status::UNKNOWN, $f['delivery-summary']['status'] ?? null, 'challenge on the cached page → Nicht prüfbar, never missing');
+[$d, $f] = delivery(['cached' => ['content-type' => 'text/html', 'cf-cache-status' => 'HIT'], 'catch_all' => true]);
+assert_same(['delivery-summary'], array_keys($f), 'soft-404: one finding for both columns');
+assert_same(Status::UNKNOWN, $f['delivery-summary']['status'] ?? null, 'soft-404 site → Nicht prüfbar, never missing');
+assert_true(strpos($f['delivery-summary']['label'], 'every address answers with a page') !== false, 'soft-404 named');
+
+$tick = 0;
+Fetch::use_clock(static function () use (&$tick): float {
+    return $tick++ === 0 ? 0.0 : 1000.0;           // the budget starts, then is gone
+});
+[$d, $f] = delivery();
+Fetch::use_clock(null);
+assert_same('unknown', $d['state'], 'budget exhausted → delivery Nicht prüfbar');
 
 // ---------------------------------------------------------------- version_leaks, dir_listing
 
@@ -1743,7 +1905,9 @@ $good = ['strict-transport-security' => 'max-age=31536000', 'content-security-po
 assert_same(Status::UNKNOWN, $r['status'], 'security_headers: empty home page → Nicht prüfbar');
 [, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => $good]], [200, '<html></html>']);
 assert_same(Status::UNKNOWN, $r['status'], 'security_headers: soft-404 site → Nicht prüfbar');
+$GLOBALS['stub']['route_fn'] = delivery_site(['php' => $good]);   // the server-side part sees the same site, cached
 [, $r] = run_browser('security_headers', ctx(), static fn($u) => [200, '<html></html>', ['headers' => $good]]);
+unset($GLOBALS['stub']['route_fn']);
 assert_same(Status::GREEN, $r['status'], 'control: a reliable answer with good headers → graded Grün');
 
 // spec-5 / quality-3: whole header values up to 8 KB; a cut value is never Grün.

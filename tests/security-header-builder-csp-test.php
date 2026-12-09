@@ -22,6 +22,7 @@ function esc_url_raw($url)
     return $url;
 }
 
+require_once __DIR__ . '/../inc/SecurityHeader/HeaderSet.php';
 require_once __DIR__ . '/../inc/SecurityHeader/Controller.php';
 
 function assert_true($condition, string $message): void

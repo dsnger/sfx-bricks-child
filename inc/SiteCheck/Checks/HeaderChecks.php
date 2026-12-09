@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace SFX\SiteCheck\Checks;
 
+use SFX\HeaderDelivery;
 use SFX\SiteCheck\Evidence;
+use SFX\SiteCheck\Fetch;
 use SFX\SiteCheck\Observations;
 use SFX\SiteCheck\RunContext;
 use SFX\SiteCheck\Status;
@@ -32,7 +34,9 @@ final class HeaderChecks
 
     public static function observe(string $id, RunContext $ctx, array $plan, array $seen, array $comparison): array
     {
-        return $id === 'security_headers' ? self::security_header_facts($plan, $seen, $comparison) : self::version_facts($ctx, $plan, $seen, $comparison);
+        return $id === 'security_headers'
+            ? self::security_header_facts($plan, $seen, $comparison) + ['delivery' => self::delivery_facts($ctx)]
+            : self::version_facts($ctx, $plan, $seen, $comparison);
     }
 
     public static function grade(string $id, array $facts, RunContext $ctx): array
@@ -276,12 +280,197 @@ final class HeaderChecks
         return trim($value) === '' ? self::line('missing') : self::line('present');
     }
 
+    /** Cache signs HeaderDelivery reads besides the module's headers. */
+    private const CACHE_SIGNS = ['cf-cache-status', 'age', 'x-cache', 'x-cache-status'];
+
+    /**
+     * The server-side delivery part (spec "The check", AC-9): the canonical
+     * home URL (at most two redirects, each URL passing Fetch's guard), then
+     * through Fetch in one budget: the page cache-busted, plain once more to
+     * measure (the resolving request warmed it), style.css and the run's
+     * comparison URL. Graded by HeaderDelivery against the cache-busted
+     * answer ("consistent with the uncached answer"). Facts only, no bodies.
+     */
+    private static function delivery_facts(RunContext $ctx): array
+    {
+        $keep = array_merge(HeaderDelivery::KNOWN, self::CACHE_SIGNS);
+        $off_site = ['state' => 'unknown', 'reason' => 'redirects'];
+        $url = home_url('/');
+        for ($hop = 0; ; $hop++) {
+            $warm = Fetch::loopback('GET', $url, null, false, $keep);
+            if (!$warm['redirect']) {
+                break;
+            }
+            $next = self::absolute((string) $warm['location'], $url);
+            if ($hop === 2 || $next === '' || !Fetch::allowed_url($next)) {
+                return $off_site;
+            }
+            $url = $next;
+        }
+        $busted = self::delivery_response(Fetch::loopback('GET', $url . (strpos($url, '?') === false ? '?' : '&') . 'sfxcb=' . bin2hex(random_bytes(6)), null, false, $keep));
+        $expected = HeaderDelivery::expected_from($busted);
+        if ($expected === null) {
+            return ['state' => 'unknown', 'reason' => HeaderDelivery::usable($busted, 'page'), 'url' => $url];
+        }
+        $page = self::delivery_response(Fetch::loopback('GET', $url, null, false, $keep));
+        $file = self::delivery_response(Fetch::loopback('GET', get_stylesheet_uri(), null, false, $keep));
+        $comparison = self::delivery_response(Fetch::loopback('GET', OutsideChecks::comparison_url('security_headers', $ctx), null, false, $keep));
+        $graded = HeaderDelivery::classify($expected, $busted, $page, $file, $comparison);
+        $rows = [];
+        foreach ($graded['rows'] as $name => $row) {
+            if (isset($expected[$name]) || $row['page']['result'] !== 'ok' || $row['file']['result'] !== 'ok') {
+                $rows[$name] = $row;
+            }
+        }
+
+        return ['state' => 'ok', 'reason' => '', 'url' => $url, 'expected' => array_keys($expected), 'cache' => $graded['cache'], 'rows' => $rows, 'page_cache' => \SFX\PageCache::detect()['name']];
+    }
+
+    /** A Fetch answer in HeaderDelivery's response contract. */
+    public static function delivery_response(array $r): array
+    {
+        return [
+            'status'       => (int) $r['status'],
+            'redirect'     => (bool) $r['redirect'],
+            'error'        => (string) $r['error'],
+            'body'         => (string) $r['body'],
+            'content_type' => (string) ($r['headers']['content-type'] ?? ''),
+            'challenge'    => (bool) $r['challenge'],
+            'headers_all'  => (array) ($r['headers_all'] ?? []),
+            'cut'          => (array) ($r['headers_cut'] ?? []),
+        ];
+    }
+
+    /** A Location against the URL it came from; '' for a form this check does not follow. */
+    private static function absolute(string $location, string $base): string
+    {
+        return \SFX\HeaderDelivery::location($location, $base);
+    }
+
+    /** @return list<array{id:string,status:string,label:string}> */
+    private static function delivery_findings(array $d): array
+    {
+        $reasons = [
+            'redirects'          => __('the home page redirects off-site or too often', 'sfxtheme'),
+            'error'              => __('the request failed or the time for this check ran out', 'sfxtheme'),
+            'redirect'           => __('the answer was a redirect', 'sfxtheme'),
+            'status'             => __('the answer was not successful', 'sfxtheme'),
+            'challenge'          => __('a security service answered with a challenge page', 'sfxtheme'),
+            'empty'              => __('empty answer', 'sfxtheme'),
+            'not_css'            => __('style.css did not answer with a stylesheet', 'sfxtheme'),
+            'no_comparison'      => __('the comparison address gave no usable answer', 'sfxtheme'),
+            'soft_404'           => __('every address answers with a page, so the answer proves nothing', 'sfxtheme'),
+            'cache_not_observed' => __('cache not observed: the page answer showed no sign of a page cache', 'sfxtheme'),
+            'cut'                => __('too long to read completely; not judged', 'sfxtheme'),
+            'repeated'           => __('the uncached answer sends it twice, so there is nothing to compare', 'sfxtheme'),
+        ];
+        $why = static fn(string $code): string => $reasons[$code] ?? $code;
+        $prefix = __('Delivery (server-side)', 'sfxtheme') . ': ';
+        if (($d['state'] ?? '') !== 'ok') {
+            return [Observations::finding('security_headers', 'delivery', Status::UNKNOWN, $prefix . sprintf(
+                /* translators: %s: reason */
+                __('not checked — %s', 'sfxtheme'),
+                $why((string) ($d['reason'] ?? ''))
+            ))];
+        }
+        $rows = (array) ($d['rows'] ?? []);
+        if ($rows === []) {
+            return [Observations::finding('security_headers', 'delivery', Status::HINT, $prefix . __('the uncached home page sends none of the module\'s headers, so there is nothing to compare', 'sfxtheme'))];
+        }
+        $findings = [];
+        // A reason every row of a column shares is said once, not per header, inside the one finding.
+        $shared = [];
+        $states = [];
+        foreach (['page' => __('cached home page', 'sfxtheme'), 'file' => 'style.css'] as $col => $label) {
+            $cells = array_column($rows, $col);
+            $reasons_seen = array_unique(array_map(static fn(array $c): string => $c['result'] === 'not_checked' ? (string) $c['reason'] : '', $cells));
+            if (count($reasons_seen) === 1 && $reasons_seen[0] !== '') {
+                $code = $reasons_seen[0];
+                $states[] = $code === 'cache_not_observed' ? Status::HINT : Status::UNKNOWN;
+                $shared[$col] = $label . ': ' . sprintf(
+                    /* translators: %s: reason */
+                    __('not checked — %s', 'sfxtheme'),
+                    $why($code)
+                );
+            }
+        }
+        $labels = [
+            'missing'    => __('missing', 'sfxtheme'),
+            'differs'    => __('differs from the uncached answer (outdated, or another rule changes it)', 'sfxtheme'),
+            'still_sent' => __('sent, although the uncached answer does not send it', 'sfxtheme'),
+            'conflict'   => __('conflict (sent twice)', 'sfxtheme'),
+        ];
+        // One finding for both columns: per column the headers grouped by result, so a cause that
+        // hits every header is said once (orchestrator msg_9ad801415f33).
+        $parts = [];
+        $page_red = false;
+        $file_red = false;
+        $file_ok = array_filter($rows, static fn(array $r): bool => ($r['file']['result'] ?? '') !== 'ok') === [];
+        foreach (['page' => __('cached home page', 'sfxtheme'), 'file' => 'style.css'] as $col => $label) {
+            if (isset($shared[$col])) {
+                $parts[] = $shared[$col];
+                continue;
+            }
+            $groups = [];
+            foreach ($rows as $name => $row) {
+                $cell = (array) $row[$col];
+                $result = (string) $cell['result'];
+                if ($result === 'ok') {
+                    $states[] = Status::GREEN;
+                    continue;
+                }
+                if ($result === 'not_checked') {
+                    $states[] = $cell['reason'] === 'cache_not_observed' ? Status::HINT : Status::UNKNOWN;
+                    $groups[sprintf(__('not checked — %s', 'sfxtheme'), $why((string) $cell['reason']))][] = $name;
+                    continue;
+                }
+                $red = isset($labels[$result]);
+                $states[] = $red ? Status::RED : Status::GREEN;
+                $page_red = $page_red || ($col === 'page' && $red);
+                $file_red = $file_red || ($col === 'file' && $red);
+                $groups[$labels[$result] ?? $result][] = $name;
+            }
+            $text = [];
+            foreach ($groups as $what => $names) {
+                $text[] = sprintf('%1$s (%2$d): %3$s', $what, count($names), implode(', ', $names));
+            }
+            $parts[] = $label . ': ' . ($text === [] ? __('all arrive', 'sfxtheme') : implode('; ', $text));
+        }
+        if ($parts === []) {
+            return $findings;
+        }
+        $summary = $prefix . implode('; ', $parts) . '.';
+        $cache = (string) ($d['page_cache'] ?? '');
+        if (!$page_red && $file_red) {
+            $summary .= ' ' . __('style.css lacks headers the uncached page sends: the server does not add them to files. Remedy: in Security Header, switch on "Also deliver headers through the .htaccess" (it covers all files); with it on, check that mod_headers is active and that no other rule removes them.', 'sfxtheme');
+            if ($cache !== '') {
+                /* translators: %s: name of the page cache plugin */
+                $summary .= ' ' . sprintf(__('Page cache found: %s.', 'sfxtheme'), $cache);
+            }
+        }
+        if ($page_red) {
+            $summary .= ' ' . ($file_ok
+                ? __('The headers reach style.css but not the cached home page: the page cache answers from PHP before the theme (e.g. WP Fastest Cache "via php", often behind a proxy where its rewrite rules do not match), or a proxy/CDN keeps older answers.', 'sfxtheme')
+                : __('Possible causes: the page cache serves stored pages without these headers, or answers from PHP before the theme, or a proxy/CDN keeps older answers.', 'sfxtheme'));
+            $summary .= ' ' . __('Remedy: in Security Header, switch on "Also deliver headers through the .htaccess" (it covers pages the cache serves as files and all files); make the cache\'s rewrite rules work; purge proxy/CDN caches; or set the headers in the server or proxy configuration.', 'sfxtheme');
+            if ($cache !== '') {
+                /* translators: %s: name of the page cache plugin */
+                $summary .= ' ' . sprintf(__('Page cache found: %s.', 'sfxtheme'), $cache);
+            }
+        }
+        // Marked long: the header list plus cause and remedy run past the usual stored-text limit.
+        $findings[] = Observations::finding('security_headers', 'delivery-summary', Status::worst($states, Status::GREEN), $summary) + ['long' => true];
+
+        return $findings;
+    }
+
     private static function grade_security_headers(array $facts): array
     {
-        $note = __('Judged by content, on the home page as your browser received it.', 'sfxtheme');
+        $note = __('Judged by content, on the home page as your browser received it. Delivery to the cached home page and to style.css is measured from the server and compared with the uncached answer.', 'sfxtheme');
+        $delivery = self::delivery_findings((array) ($facts['delivery'] ?? ['state' => 'unknown', 'reason' => 'error']));
         if (($facts['state'] ?? '') !== 'ok') {
             $f = Observations::finding('security_headers', '/', Status::UNKNOWN, __('Home page', 'sfxtheme') . ': ' . (string) ($facts['reason'] ?? ''));
-            return Observations::result([$f], Status::UNKNOWN, 'browser', $note);
+            return Observations::result(array_merge([$f], $delivery), Status::UNKNOWN, 'browser', $note);
         }
 
         $names = [
@@ -292,10 +481,23 @@ final class HeaderChecks
             'referrer-policy'           => 'Referrer-Policy',
             'permissions-policy'        => 'Permissions-Policy',
         ];
+        // Headers the delivery part found missing on the cached home page at the address the
+        // browser graded: the browser's "missing" for them has that cause and is not repeated.
+        $delivered = (array) ($facts['delivery'] ?? []);
+        $same_url = ($delivered['state'] ?? '') === 'ok' && ($delivered['url'] ?? '') === home_url('/');
+        $same_cause = [];
+        foreach ($same_url ? (array) ($delivered['rows'] ?? []) : [] as $header => $row) {
+            if (($row['page']['result'] ?? '') === 'missing') {
+                $same_cause[$header] = true; // framing is judged from two headers: its finding always stays
+            }
+        }
         $findings = [];
         foreach ($names as $key => $name) {
             [$state, $detail] = array_pad((array) ($facts['lines'][$key] ?? ['missing']), 2, '');
             $detail = (string) $detail;
+            if ($state === 'missing' && isset($same_cause[$key])) {
+                continue;
+            }
             switch ($state) {
                 case 'ok':
                     $line = [Status::GREEN, $key === 'framing' ? __('set (X-Frame-Options or CSP frame-ancestors)', 'sfxtheme') : __('set', 'sfxtheme')];
@@ -328,7 +530,7 @@ final class HeaderChecks
             $findings[] = Observations::finding('security_headers', $key, $line[0], $name . ': ' . $line[1]);
         }
 
-        return Observations::result($findings, Status::GREEN, 'browser', $note);
+        return Observations::result(array_merge($findings, $delivery), Status::GREEN, 'browser', $note);
     }
 
     /**

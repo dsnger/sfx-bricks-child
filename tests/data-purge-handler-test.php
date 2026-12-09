@@ -15,6 +15,7 @@ declare(strict_types=1);
 require __DIR__ . '/support/data-purge-handler-stubs.php';
 require dirname(__DIR__) . '/inc/DataPurge.php';
 require dirname(__DIR__) . '/inc/GeneralThemeOptions/AdminPage.php';
+require dirname(__DIR__) . '/inc/GeneralThemeOptions/Controller.php';
 
 use SFX\GeneralThemeOptions\AdminPage;
 
@@ -288,6 +289,43 @@ foreach ([
     assert_same($expected, strpos($html, $network_sentence) !== false, "{$label}: the network-token sentence " . ($expected ? 'is shown' : 'is absent'));
     assert_same($expected_single, strpos($html, $single_sentence) !== false, "{$label}: the single-site token sentence " . ($expected_single ? 'is shown' : 'is absent'));
 }
+
+// ------- Case 18: the Security Header block's removal travels to its own notice
+
+test_gates_reset();
+$path = purge_site_with_block();
+$release = purge_hold_lock();
+run_handler();
+$release();
+assert_same(1, $GLOBALS['test_redirect_args']['sfx-htaccess-busy'] ?? null, 'Case 18a: a held .htaccess lock travels in the redirect');
+render_notice(array_map('strval', $GLOBALS['test_redirect_args']));
+$texts = implode("\n", array_column($GLOBALS['test_notices'], 'message'));
+assert_true(strpos($texts, 'the .htaccess was being changed at that moment. Run the purge again.') !== false, 'Case 18b: the notice names the .htaccess');
+assert_true(strpos($texts, 'Sicherheits-Check was busy') === false, 'Case 18c: not the Sicherheits-Check busy text');
+
+test_gates_reset();
+$path = purge_site_with_block();
+chmod($path, 0444);
+if (!is_writable($path)) {
+    run_handler();
+    assert_same('not_writable', $GLOBALS['test_redirect_args']['sfx-htaccess-failed'] ?? null, 'Case 18d: the failure reason travels in the redirect');
+    render_notice(array_map('strval', $GLOBALS['test_redirect_args']));
+    $texts = implode("\n", array_column($GLOBALS['test_notices'], 'message'));
+    assert_true(strpos($texts, 'could not be removed: the .htaccess is not writable. Delete these lines by hand:') !== false, 'Case 18e: the notice gives the reason');
+    assert_true(strpos($texts, '# BEGIN SFX Security Headers') !== false && strpos($texts, 'X-Frame-Options "SAMEORIGIN"') !== false, 'Case 18f: and the lines to delete');
+}
+chmod($path, 0644);
+file_put_contents($path, "# BEGIN WordPress\n# END WordPress\n");
+$GLOBALS['test_notices'] = [];
+render_notice(['sfx-purged' => '1', 'sfx-htaccess-failed' => 'not_writable']);
+assert_true(strpos(implode("\n", array_column($GLOBALS['test_notices'], 'message')), 'could not be removed') === false, 'Case 18h: reloaded after the block is gone → no failure notice with an empty line list');
+$GLOBALS['test_notices'] = [];
+render_notice(['sfx-purged' => '1', 'sfx-htaccess-failed' => 'rollback_failed']);
+assert_true(strpos(implode("\n", array_column($GLOBALS['test_notices'], 'message')), 'putting them back failed') !== false, 'Case 18i: block gone but put-back failed → said, even with no lines left');
+file_put_contents($path, "# BEGIN SFX Security Headers\nx\n# END SFX Security Headers\n");
+render_notice(['sfx-purged' => '1', 'sfx-htaccess-failed' => '<script>x</script>']);
+$texts = implode("\n", array_column($GLOBALS['test_notices'], 'message'));
+assert_true(strpos($texts, '<script>') === false, 'Case 18g: a crafted reason is reduced to a key before it is shown');
 
 // ------------------------------------------------------------- epilogue
 

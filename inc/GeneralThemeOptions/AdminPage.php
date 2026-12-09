@@ -75,6 +75,8 @@ class AdminPage
           'sfx-sc-refused'    => count($report['site_check_refused']),
           'sfx-sc-hooks-failed' => count($report['site_check_hooks_failed']),
           'sfx-purge-busy'    => $report['busy'] ? 1 : 0,
+          'sfx-htaccess-busy' => !empty($report['htaccess_busy']) ? 1 : 0,
+          'sfx-htaccess-failed' => (string) ($report['htaccess_failed'] ?? ''),
         ],
         admin_url('admin.php?page=' . self::$menu_slug)
       )
@@ -461,6 +463,34 @@ class AdminPage
           'type'        => !$tables_locked && !$tables_failed && $probes_failed === 0 && $probes_unregistered === 0 && $site_check_refused === 0 && $site_check_hooks_failed === 0 && ($removed_options + $removed_meta + $removed_transients + $removed_tables) > 0 ? 'success' : 'warning',
           'dismissible' => true,
         ]
+      );
+    }
+    // The Security Header block: its own notice, not the Sicherheits-Check busy text.
+    if (isset($_GET['sfx-purged']) && !empty($_GET['sfx-htaccess-busy'])) {
+      wp_admin_notice(
+        esc_html__('The theme\'s lines in the .htaccess were not removed: the .htaccess was being changed at that moment. Run the purge again.', 'sfxtheme'),
+        ['type' => 'warning', 'dismissible' => true]
+      );
+    } elseif (isset($_GET['sfx-purged']) && isset($_GET['sfx-htaccess-failed']) && sanitize_key(wp_unslash($_GET['sfx-htaccess-failed'])) !== ''
+      && \SFX\HtaccessBlock::read(\SFX\HtaccessBlock::path(), \SFX\DataPurge::SECURITY_HEADER_MARKER)['markers'] !== 'none') {
+      // A reload after the block was removed by hand has nothing left to show.
+      wp_admin_notice(
+        '<p>' . esc_html(sprintf(
+          /* translators: %s: reason */
+          __('The theme\'s .htaccess block could not be removed: %s. Delete these lines by hand:', 'sfxtheme'),
+          Controller::htaccess_reason(sanitize_key(wp_unslash($_GET['sfx-htaccess-failed'])))
+        )) . '</p><pre>' . esc_html(Controller::htaccess_lines()) . '</pre>',
+        ['type' => 'warning', 'dismissible' => true, 'paragraph_wrap' => false]
+      );
+    } elseif (isset($_GET['sfx-purged']) && in_array(sanitize_key(wp_unslash($_GET['sfx-htaccess-failed'] ?? '')), ['rollback_failed', 'restore_failed'], true)) {
+      // The block is gone, but putting it back or the old bytes failed: the file needs a look, there are no lines to list.
+      wp_admin_notice(
+        esc_html(sprintf(
+          /* translators: %s: reason */
+          __('The theme\'s .htaccess block was removed, but: %s.', 'sfxtheme'),
+          Controller::htaccess_reason(sanitize_key(wp_unslash($_GET['sfx-htaccess-failed'])))
+        )),
+        ['type' => 'error', 'dismissible' => true]
       );
     }
     ?>

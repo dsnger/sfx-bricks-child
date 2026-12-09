@@ -20,6 +20,7 @@ if (!defined('DB_NAME')) {
 
 require_once dirname(__DIR__, 2) . '/inc/UpdaterToken.php';
 require_once dirname(__DIR__, 2) . '/inc/UpdaterStatus.php';
+require_once __DIR__ . '/data-purge-htaccess-stubs.php';
 
 $failures = 0;
 

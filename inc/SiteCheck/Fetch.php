@@ -183,19 +183,24 @@ final class Fetch
      * TLS is valid is the https check's question, which passes $strict_tls
      * (owner ruling 2026-10-11). Only an allowed URL of this site is retried.
      */
-    public static function loopback(string $method, string $url, ?string $body = null, bool $strict_tls = false): array
+    /**
+     * @param list<string> $keep_headers lower-case names also returned whole in `headers_all`
+     *        (name => list of values, a repeated field as separate entries, each value cut at
+     *        8 KB) with the cut names in `headers_cut`; the scalar `headers` stay as they are
+     */
+    public static function loopback(string $method, string $url, ?string $body = null, bool $strict_tls = false, array $keep_headers = []): array
     {
         if (!self::allowed_url($url)) {
             return self::no_answer('refused');
         }
-        $r = self::remote($method, $url, $body);
+        $r = self::remote($method, $url, $body, true, $keep_headers);
         // Only a certificate that cannot be verified is retried; other TLS failures stay failures.
         // The guard is asked again: what it allowed may have changed on disk meanwhile (rule 6).
         if ($r['error'] === 'tls' && !empty($r['cert']) && !$strict_tls) {
             if (!self::allowed_url($url)) {
                 return self::no_answer('refused');
             }
-            $r = self::remote($method, $url, $body, false);
+            $r = self::remote($method, $url, $body, false, $keep_headers);
         }
 
         return $r;
@@ -211,7 +216,7 @@ final class Fetch
      * check's fixed `http://` request, which allowed_url() refuses (not the
      * scheme and port of home_url). Every other request goes through loopback().
      */
-    public static function remote(string $method, string $url, ?string $body = null, bool $verify_tls = true): array
+    public static function remote(string $method, string $url, ?string $body = null, bool $verify_tls = true, array $keep_headers = []): array
     {
         $timeout = self::TIMEOUT;
         if (self::$deadline !== null) {
@@ -267,7 +272,7 @@ final class Fetch
         $truncated = strlen($text) >= self::LIMIT;
         $text = substr($text, 0, self::LIMIT);
 
-        return [
+        $answer = [
             'status'    => $status,
             'headers'   => $headers,
             'body'      => $text,
@@ -277,6 +282,26 @@ final class Fetch
             'challenge' => Observations::challenge($headers, $text),
             'error'     => '',
         ];
+        if ($keep_headers !== []) {
+            $all = [];
+            $cut = [];
+            foreach ($keep_headers as $name) {
+                // An array for a repeated field (wp_remote_retrieve_header), '' when absent.
+                $value = wp_remote_retrieve_header($response, $name);
+                foreach (is_array($value) ? $value : ($value === '' ? [] : [$value]) as $one) {
+                    $one = (string) $one;
+                    if (strlen($one) > \SFX\HeaderDelivery::CUT) {
+                        $one = substr($one, 0, \SFX\HeaderDelivery::CUT);
+                        $cut[$name] = true;
+                    }
+                    $all[$name][] = $one;
+                }
+            }
+            $answer['headers_all'] = $all;
+            $answer['headers_cut'] = array_keys($cut);
+        }
+
+        return $answer;
     }
 
     private static function no_answer(string $error): array

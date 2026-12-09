@@ -26,7 +26,7 @@ Most features are managed under **Global Theme Settings** in wp-admin. WP Optimi
 
 ### Security
 
-- **Security Header** — HSTS, CSP, Permissions-Policy, X-Frame-Options, and related HTTP headers
+- **Security Header** — HSTS, CSP, Permissions-Policy, X-Frame-Options, and related HTTP headers; optionally also on pages a page cache serves as files and on static files, through the theme's own marked lines in the root `.htaccess` (Apache; off by default, checked before and after each change), with a delivery check on the module page
 - **Password Protection** — gate the frontend behind one shared password (wp-login-style prompt), with a shareable `?access=` bypass link for clients, IP allowlist, role/feed/REST exemptions, and per-link session revocation
 - **REST API access for guests** — WP Optimizer setting with three modes: Open (WordPress default), Allowlist (guests may call only the ticked REST namespaces, optionally GET only) and Closed. Logged-in users and application passwords are never affected. Includes a "Test as guest" check and a notice when new namespaces appear.
 

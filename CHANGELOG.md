@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Security Header: a new switch, off by default, "Also deliver headers through the .htaccess (pages from a page cache and files)". On Apache the theme then adds its own marked block at the top of the root `.htaccess` that sets the headers on files only (pages a page cache serves as files, images, CSS, JS); PHP responses keep their headers as before. Every other line of the file stays byte for byte. The site is checked before and after each change, and the change is undone if the site stops answering; after such an undo the theme makes no further attempt by itself until you press "Try again" or change a setting. The block is removed when the switch goes off, the module is disabled, the theme is switched or the theme data is purged. nginx, unknown servers and multisite get the lines to add by hand.
+- Security Header page: a status panel with "Check now", which measures whether the headers arrive on the cached home page and on `style.css`, and a notice on every admin page while the server lines are outdated.
+- Sicherheits-Check, security headers: a server-side delivery part that compares the cached home page and `style.css` with the uncached answer and reports missing, differing or doubled headers in red, in one finding with the cause.
+
 ### Fixed
 
 - Sicherheits-Check, .htaccess template: copying the whole tab into the root `.htaccess` no longer takes a site down. The `.git` block is now a root rule that only answers "not found" for `.git` addresses (it used to deny everything, meant for a file inside `.git`). The blocks are grouped by target file with the path as the heading, and the uploads block — which in the root would block `index.php` — sits behind a closed disclosure that names its file, so selecting and copying the page leaves it out; it is not offered at all where the uploads folder holds the site's own PHP files.
