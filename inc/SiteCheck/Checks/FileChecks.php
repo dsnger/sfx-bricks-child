@@ -45,7 +45,8 @@ final class FileChecks
     public const MAX_BACKUP_FILES = 200;
 
     public const READ_BYTES = 4096;
-    private const SILENCE_MAX_BYTES = 64;
+    /** A placeholder is small and read whole (below READ_BYTES); spec "Changed 2026-12-10". */
+    private const PLACEHOLDER_MAX_BYTES = 512;
 
     private const PHPINFO_NAMES = ['phpinfo.php', 'php_info.php', 'php-info.php', 'info.php', 'pi.php', 'php.php', 'test.php', 'phptest.php'];
     /** Suffixes of a wp-config copy; Template's sensitive-files block reads the same list. */
@@ -271,7 +272,7 @@ final class FileChecks
         return @stat($dir) !== false && @is_dir($dir) && @is_executable($dir) ? 'absent' : 'unknown';
     }
 
-    /** True only for a readable regular file that is exactly WordPress' silence placeholder (≤ 64 bytes). */
+    /** True only for a readable regular file that is a code-free placeholder (is_placeholder()). */
     public static function is_silence_file(string $path): bool
     {
         if (is_link($path) || !@is_file($path)) {
@@ -703,7 +704,51 @@ final class FileChecks
 
     private static function is_silence(string $head, $size): bool
     {
-        return is_int($size) && $size <= self::SILENCE_MAX_BYTES && Evidence::signature($head, self::signatures()['silence']) !== null;
+        return is_int($size) && $size === strlen($head) && self::is_placeholder($head);
+    }
+
+    /**
+     * True when PHP runs no statement from these bytes and emits at most
+     * whitespace: empty, or `<?php` + whitespace/end, then only whitespace,
+     * comments and an optional final `?>`. Spec "Changed 2026-12-10".
+     */
+    public static function is_placeholder(string $bytes): bool
+    {
+        // Source transcoding can turn comment bytes into code (e.g. UTF-7 "+AAo-" → LF).
+        if (filter_var(ini_get('zend.multibyte'), FILTER_VALIDATE_BOOLEAN)) {
+            return false;
+        }
+        $len = strlen($bytes);
+        if ($len === 0) {
+            return true;
+        }
+        if ($len > self::PLACEHOLDER_MAX_BYTES || preg_match('/^<\?php(?:[ \t\r\n]|$)/iD', $bytes) !== 1) {
+            return false;
+        }
+        $ws = " \t\r\n";
+        $i = 5;
+        while (($i += strspn($bytes, $ws, $i)) < $len) {
+            $two = substr($bytes, $i, 2);
+            if ($two === '/*') {
+                $end = strpos($bytes, '*/', $i + 2);
+                if ($end === false) {
+                    return false;
+                }
+                $i = $end + 2;
+            } elseif ($two === '//' || ($bytes[$i] === '#' && $two !== '#[')) {
+                // As in PHP, a line comment ends at CR, LF, a closing tag or the end.
+                $close = strpos($bytes, '?>', $i);
+                $i += strcspn($bytes, "\r\n", $i);
+                if ($close !== false && $close < $i) {
+                    $i = $close;
+                }
+            } elseif ($two === '?>') {
+                return strspn($bytes, $ws, $i + 2) === $len - $i - 2;
+            } else {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static function grade_php_files_uploads(array $obs): array
@@ -726,7 +771,7 @@ final class FileChecks
                     $buckets['other'][] = ServerChecks::finding('php_files_uploads', $t, Status::YELLOW, $t . ' — ' . __('PHP file in the uploads folder, check it', 'sfxtheme'));
                     break;
                 case 'silence':
-                    $buckets['silence'][] = ServerChecks::finding('php_files_uploads', $t, Status::GREEN, $t . ' — ' . __('harmless placeholder ("Silence is golden")', 'sfxtheme'));
+                    $buckets['silence'][] = ServerChecks::finding('php_files_uploads', $t, Status::GREEN, $t . ' — ' . __('harmless placeholder without code', 'sfxtheme'));
                     break;
                 case 'busy':
                     $buckets['unknown'][] = ServerChecks::finding('php_files_uploads', $t, Status::UNKNOWN, $t . ' — ' . __('test-file folder in use right now', 'sfxtheme'));
