@@ -2,14 +2,14 @@
 # This file is distributed under the same license as the Smilefx Bricks Child Theme theme.
 msgid ""
 msgstr ""
-"Project-Id-Version: Smilefx Bricks Child Theme 0.45.1\n"
+"Project-Id-Version: Smilefx Bricks Child Theme 0.45.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/sfx-bricks-child\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-09T18:03:57+00:00\n"
+"POT-Creation-Date: 2026-12-10T17:25:57+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: sfxtheme\n"
@@ -9208,175 +9208,175 @@ msgstr ""
 msgid "nothing to report in the part that was checked"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:336
+#: inc/SiteCheck/Checks/FileChecks.php:337
 msgid "The folder could not be searched for backup folders."
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:351
-#: inc/SiteCheck/Checks/FileChecks.php:372
+#: inc/SiteCheck/Checks/FileChecks.php:352
+#: inc/SiteCheck/Checks/FileChecks.php:373
 msgid "The folder could not be inspected."
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:363
+#: inc/SiteCheck/Checks/FileChecks.php:364
 msgid "The folder could not be listed."
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:387
+#: inc/SiteCheck/Checks/FileChecks.php:388
 msgid "More backup files than one check covers; the rest was not checked."
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:444
+#: inc/SiteCheck/Checks/FileChecks.php:445
 msgid "The name contains a PHP extension, so the file is never requested from outside."
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:446
+#: inc/SiteCheck/Checks/FileChecks.php:447
 msgid "Lies outside the known web folders; a server alias would not be visible."
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:449
+#: inc/SiteCheck/Checks/FileChecks.php:450
 msgid "This location is served from a different address than the site, so it cannot be checked from outside."
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:486
+#: inc/SiteCheck/Checks/FileChecks.php:487
 msgid "publicly readable — remove it or block access at once"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:488
+#: inc/SiteCheck/Checks/FileChecks.php:489
 msgid "public archive — check it"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:490
+#: inc/SiteCheck/Checks/FileChecks.php:491
 msgid "reachable, content not recognised — check and delete"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:492
+#: inc/SiteCheck/Checks/FileChecks.php:493
 msgid "is there, currently blocked — delete it"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:494
-#: inc/SiteCheck/Checks/FileChecks.php:559
+#: inc/SiteCheck/Checks/FileChecks.php:495
+#: inc/SiteCheck/Checks/FileChecks.php:560
 msgid "not there and not reachable"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:498
+#: inc/SiteCheck/Checks/FileChecks.php:499
 msgid "not checked from outside"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:500
-#: inc/SiteCheck/Checks/FileChecks.php:552
-#: inc/SiteCheck/Checks/FileChecks.php:563
+#: inc/SiteCheck/Checks/FileChecks.php:501
+#: inc/SiteCheck/Checks/FileChecks.php:553
+#: inc/SiteCheck/Checks/FileChecks.php:564
 #: inc/SiteCheck/Checks/OutsideFiles.php:268
 msgid "no reliable answer from outside"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:506
+#: inc/SiteCheck/Checks/FileChecks.php:507
 msgid "The server looked at what is on disk; your browser checked whether it can be read from outside."
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:546
+#: inc/SiteCheck/Checks/FileChecks.php:547
 msgid "the WordPress installer shows its setup form — anyone could set up the site; close it at once"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:548
+#: inc/SiteCheck/Checks/FileChecks.php:549
 msgid "reachable, reports \"already installed\""
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:550
+#: inc/SiteCheck/Checks/FileChecks.php:551
 msgid "not reachable"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:555
+#: inc/SiteCheck/Checks/FileChecks.php:556
 msgid "publicly readable — remove it or block it; it comes back with every WordPress update"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:557
+#: inc/SiteCheck/Checks/FileChecks.php:558
 msgid "is there, but blocked"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:561
+#: inc/SiteCheck/Checks/FileChecks.php:562
 msgid "not reachable, but whether the file is there could not be read on the server"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:571
+#: inc/SiteCheck/Checks/FileChecks.php:572
 msgid "Server: whether readme.html and license.txt are on disk. Browser: what can be read without login; nothing is submitted."
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:584
+#: inc/SiteCheck/Checks/FileChecks.php:585
 msgid "The configuration folder could not be listed."
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:612
+#: inc/SiteCheck/Checks/FileChecks.php:613
 msgid "Copies are read on the server only; whether one is publicly readable is not tested, because such files are never requested."
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:623
+#: inc/SiteCheck/Checks/FileChecks.php:624
 msgid "could not be examined on the server (its stat failed)"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:626
+#: inc/SiteCheck/Checks/FileChecks.php:627
 msgid "copy of the configuration, delete it at once"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:628
+#: inc/SiteCheck/Checks/FileChecks.php:629
 msgid "(contains credentials)"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:630
+#: inc/SiteCheck/Checks/FileChecks.php:631
 msgid "(could not be read)"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:656
-#: inc/SiteCheck/Checks/FileChecks.php:662
+#: inc/SiteCheck/Checks/FileChecks.php:657
+#: inc/SiteCheck/Checks/FileChecks.php:663
 msgid "Could not be read on the server."
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:677
+#: inc/SiteCheck/Checks/FileChecks.php:678
 msgid "reveals server details, delete it"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:679
+#: inc/SiteCheck/Checks/FileChecks.php:680
 msgid "unknown script, check and delete it"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:684
+#: inc/SiteCheck/Checks/FileChecks.php:685
 msgid "Read on the server only; these scripts are never requested."
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:711
+#: inc/SiteCheck/Checks/FileChecks.php:757
 msgid "Reads the first 4 KB of each PHP-like file in the uploads folder on the server."
 msgstr ""
 
 #. translators: %s: signature name
-#: inc/SiteCheck/Checks/FileChecks.php:723
+#: inc/SiteCheck/Checks/FileChecks.php:769
 msgid "suspicious code (%s), check it at once"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:726
+#: inc/SiteCheck/Checks/FileChecks.php:772
 msgid "PHP file in the uploads folder, check it"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:729
-msgid "harmless placeholder (\"Silence is golden\")"
+#: inc/SiteCheck/Checks/FileChecks.php:775
+msgid "harmless placeholder without code"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:732
+#: inc/SiteCheck/Checks/FileChecks.php:778
 msgid "test-file folder in use right now"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:735
+#: inc/SiteCheck/Checks/FileChecks.php:781
 msgid "could not be read"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:739
+#: inc/SiteCheck/Checks/FileChecks.php:785
 msgid "folder could not be read"
 msgstr ""
 
-#: inc/SiteCheck/Checks/FileChecks.php:742
+#: inc/SiteCheck/Checks/FileChecks.php:788
 msgid "linked folder, not followed; check what it points to"
 msgstr ""
 
 #. translators: 1: entries checked, 2: entry limit, 3: seconds limit, 4: number of folders not finished, 5: folder list
-#: inc/SiteCheck/Checks/FileChecks.php:748
+#: inc/SiteCheck/Checks/FileChecks.php:794
 msgid "Scan limit reached after %1$d entries (limit %2$d entries or %3$s seconds); %4$d folders not checked completely: %5$s"
 msgstr ""
 
