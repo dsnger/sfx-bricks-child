@@ -22,3 +22,12 @@ every text a run saved was translated in the front-end language.
 | control (this branch) | Polylang off, site en_US, user de_DE | German (only plugin names English) | — |
 
 The control shows WordPress alone uses the user's language in admin-ajax; the fault needs Polylang.
+
+## Other modules (reported, not changed)
+
+wp-admin's jQuery requests get the flag from Polylang's prefilter. Two other admin scripts call
+admin-ajax with `fetch()` and miss it: the Custom Dashboard note save
+(`inc/CustomDashboard/assets/dashboard-script.js`) and the shared post picker of Markdown and Redirects
+(`assets/js/backend/post-picker.js`). Under Polylang their replies are translated in the front-end
+language; whether Polylang also filters the picker's post search by language was not checked. Tracked
+in `todos.md`.
