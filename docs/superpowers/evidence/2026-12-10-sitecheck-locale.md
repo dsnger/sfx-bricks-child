@@ -37,8 +37,14 @@ admin-ajax with `fetch()` and missed it; both now send `pll_ajax_backend=1`:
   The picker with the changed script lists both pages: [screenshot](2026-12-10-picker-all-languages.png).
   The Markdown page did not load the picker on the local site, so its endpoint was not called live;
   it uses the same script.
+- **Polylang's admin language filter** (Gate B p8lladdx pass 1): with the flag the request counts as
+  admin, where Polylang still applies the language chosen in its admin-bar filter. With the filter set
+  to Deutsch, the Redirects search found only `SFX Pickertest DE`. The Redirects post and term queries
+  now pass `lang => ''` when Polylang is active, as the Markdown picker already did; then both pages were
+  found with the filter still on Deutsch: [screenshot](2026-12-10-picker-admin-filter.jpg). The term
+  query was not checked live (unit test only).
 - **Custom Dashboard note** (`inc/CustomDashboard/assets/dashboard-script.js`): `sfx_save_user_note`
   with an invalid nonce answered "Security check failed." without the flag and
   "Sicherheitsprüfung fehlgeschlagen." with it.
 
-The two test pages were deleted and Polylang deactivated afterwards.
+The two test pages and the admin filter were removed and Polylang deactivated afterwards.
