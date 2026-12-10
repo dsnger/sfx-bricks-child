@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Sicherheits-Check on sites with Polylang: the findings were saved in the language of the site's front end (for an admin who last visited an English page, English) instead of the admin's own language. The check's AJAX requests now carry Polylang's `pll_ajax_backend` flag, so Polylang treats them as admin requests and the texts come in the admin interface's language. Results saved before the update keep their language until the next run.
+- Redirects and Markdown page picker on sites with Polylang: the search found only pages in the front-end language (for an admin who last visited an English page, only English pages), and its messages came in that language. It now finds pages in every language. The Custom Dashboard note's messages likewise come in the admin's language now. Same cause and fix as the Sicherheits-Check entry.
 
 ## [0.45.2] - 2026-12-10
 

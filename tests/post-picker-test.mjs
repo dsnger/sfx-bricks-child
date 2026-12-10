@@ -75,7 +75,7 @@ const flush = async () => { for (let i = 0; i < 3; i++) { await new Promise((r) 
   assert.equal(requests.length, 0, 'nothing sent while typing');
   assert.deepEqual(run(), [300], 'one search after 300 ms');
   assert.equal(requests.length, 1);
-  assert.match(requests[0].url, /action=act&_ajax_nonce=n&type=page&q=R%26D\+%231$/);
+  assert.match(requests[0].url, /action=act&_ajax_nonce=n&pll_ajax_backend=1&type=page&q=R%26D\+%231$/, 'Polylang must see an admin request, or it filters the search to the front-end language');
 }
 
 // An answer for older text is dropped once the text changes.

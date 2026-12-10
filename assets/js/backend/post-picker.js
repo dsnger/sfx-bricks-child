@@ -81,6 +81,8 @@
 			var params = new URLSearchParams({
 				action: cfg.action,
 				_ajax_nonce: cfg.nonce,
+				// Without it Polylang treats admin-ajax as a front-end request: the search only finds the front-end language.
+				pll_ajax_backend: '1',
 				type: o.type.value,
 				q: o.query.value.trim()
 			});

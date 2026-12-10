@@ -61,12 +61,6 @@ references an entry here must still be able to find it.
       `PICKER_LIMIT` 200); only more than 200 untitled posts of one type would hide some.
 
 ## Next
-- [ ] **Polylang: other admin fetch() calls lack `pll_ajax_backend`** (Gate B lc7pll4x spec pass 1, MINOR,
-      accepted, not repaired) — the Sicherheits-Check fix (2026-12-10) added the flag only there.
-      `inc/CustomDashboard/assets/dashboard-script.js:718` (note save) and the shared picker
-      `assets/js/backend/post-picker.js:87` (Markdown/Redirects) also call admin-ajax with `fetch()`, so under
-      Polylang they run as front-end requests: messages in the front-end language, and the picker's post
-      search possibly filtered to the front-end language (not verified). Add the flag and check live with Polylang.
 - [ ] **Living-docs build record in every Gate B call** (Gate B lc7pll4x quality pass 1, MINOR, accepted, not
       repaired) — the record was sent only with the spec slot; send it in both slots' `whatWasImplemented`.
 - [ ] **Site Check delivery line: boundary wording** (Gate B gblook5r risk pass 3, MINOR, accepted, not repaired) —

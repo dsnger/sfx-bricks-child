@@ -23,11 +23,22 @@ every text a run saved was translated in the front-end language.
 
 The control shows WordPress alone uses the user's language in admin-ajax; the fault needs Polylang.
 
-## Other modules (reported, not changed)
+## Other modules (fixed in the same change)
 
-wp-admin's jQuery requests get the flag from Polylang's prefilter. Two other admin scripts call
-admin-ajax with `fetch()` and miss it: the Custom Dashboard note save
-(`inc/CustomDashboard/assets/dashboard-script.js`) and the shared post picker of Markdown and Redirects
-(`assets/js/backend/post-picker.js`). Under Polylang their replies are translated in the front-end
-language; whether Polylang also filters the picker's post search by language was not checked. Tracked
-in `todos.md`.
+wp-admin's jQuery requests get the flag from Polylang's prefilter (it adds it to string and plain-object
+data; every jQuery admin-ajax call in the theme sends a plain object). Two other admin scripts called
+admin-ajax with `fetch()` and missed it; both now send `pll_ajax_backend=1`:
+
+- **Post picker** (`assets/js/backend/post-picker.js`, Redirects target and Markdown "leave a page out").
+  Polylang on, cookie `en`, two test pages "SFX Pickertest DE" (de) and "SFX Pickertest EN" (en),
+  search "Pickertest" on the Redirects page against `sfx_redirects_search`:
+  without the flag only `SFX Pickertest EN` was found and an error read "Unknown content type.";
+  with the flag both pages were found and the error read "Unbekannter Inhaltstyp.".
+  The picker with the changed script lists both pages: [screenshot](2026-12-10-picker-all-languages.png).
+  The Markdown page did not load the picker on the local site, so its endpoint was not called live;
+  it uses the same script.
+- **Custom Dashboard note** (`inc/CustomDashboard/assets/dashboard-script.js`): `sfx_save_user_note`
+  with an invalid nonce answered "Security check failed." without the flag and
+  "Sicherheitsprüfung fehlgeschlagen." with it.
+
+The two test pages were deleted and Polylang deactivated afterwards.

@@ -714,6 +714,8 @@
             formData.append('action', 'sfx_save_user_note');
             formData.append('nonce', nonce);
             formData.append('note_content', content);
+            // Polylang treats admin-ajax without this flag as a front-end request and answers in the front-end language.
+            formData.append('pll_ajax_backend', '1');
 
             fetch(ajaxUrl, {
                 method: 'POST',
