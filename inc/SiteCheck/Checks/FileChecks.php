@@ -715,7 +715,9 @@ final class FileChecks
     public static function is_placeholder(string $bytes): bool
     {
         // Source transcoding can turn comment bytes into code (e.g. UTF-7 "+AAo-" → LF).
-        if (filter_var(ini_get('zend.multibyte'), FILTER_VALIDATE_BOOLEAN)) {
+        // Read as PHP reads an ini boolean: on/yes/true or any non-zero number ("2" is on).
+        $mb = strtolower(trim((string) ini_get('zend.multibyte')));
+        if (in_array($mb, ['on', 'yes', 'true'], true) || (int) $mb !== 0) {
             return false;
         }
         $len = strlen($bytes);
