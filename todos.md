@@ -216,6 +216,12 @@ references an entry here must still be able to find it.
       its own design pass.
 
 ## Someday
+- [ ] **Sicherheits-Check placeholder rule: per-folder source encoding not seen** (Gate A
+      cycle sl10ph7q pass 2, accepted limit decided by Daniel 2026-12-10). A `.user.ini`
+      (any `user_ini.filename`), `php_value` or server setting that turns on `zend.multibyte`
+      only for an uploads folder could make a comment-only file run code; only the
+      request's own setting is checked. Revisit only if such a setting can be placed
+      without already allowing `auto_prepend_file`. Spec: site-check design, "Changed 2026-12-10".
 - [ ] **Idea: read-only theme status over MCP** (Daniel, 2026-12-03, parked: too much
       effort for unclear value). Expose a few read-only WordPress abilities (core
       Abilities API, no Bricks dependency) so an AI client can survey many sites: active

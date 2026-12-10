@@ -130,7 +130,7 @@ final class Fetch
 
     /**
      * Fails closed: '' only when the folder could be listed and holds no
-     * PHP-like index file, or only the exact silence placeholder ('dir'
+     * PHP-like index file, or only a code-free placeholder ('dir'
      * otherwise). An unreadable or missing folder is 'dir_unreadable'.
      */
     public static function folder_refusal(string $dir): string

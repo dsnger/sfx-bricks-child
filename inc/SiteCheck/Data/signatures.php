@@ -39,8 +39,4 @@ return [
         'assert_request' => '/\bassert\s*\(\s*\$_(?:GET|POST|REQUEST|COOKIE|SERVER)\b/i',
         'exec_request'   => '/\b(?:system|exec|shell_exec|passthru|popen|proc_open)\s*\(\s*\$_(?:GET|POST|REQUEST|COOKIE|SERVER)\b/i',
     ],
-    // WordPress' own placeholder; only files of at most 64 bytes qualify.
-    'silence' => [
-        'silence_is_golden' => '/^<\?php\s*\/\/\s*Silence is golden\.?\s*(?:\?>)?\s*$/i',
-    ],
 ];

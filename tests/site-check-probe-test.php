@@ -1007,18 +1007,21 @@ namespace {
     $t = $now() + 200;
     $empty = fixture_probe($folder, $t, '');
     $truncated = fixture_probe($folder, $t, '');
-    file_put_contents($truncated['path'], substr(Probe::expected_content($truncated), 0, 20));
+    // Cut inside the code: a cut inside the leading comment is a code-free placeholder (spec "Changed 2026-12-10").
+    file_put_contents($truncated['path'], substr(Probe::expected_content($truncated), 0, strpos(Probe::expected_content($truncated), 'if (') + 8));
     $modified = fixture_probe($folder, $t, '');
     file_put_contents($modified['path'], Probe::expected_content($modified) . "system(\$_GET['c']);");
     $stranger = $folder . '/' . str_repeat('7', 32) . '.php';
-    file_put_contents($stranger, '<?php // not registered');
+    file_put_contents($stranger, "<?php // not registered\necho 1;");
     set_entries([$empty, $truncated, $modified]);
     $f = $scan();
-    foreach (['empty' => $empty['path'], 'truncated' => $truncated['path'], 'modified' => $modified['path'], 'unregistered' => $stranger] as $what => $path) {
+    foreach (['truncated' => $truncated['path'], 'modified' => $modified['path'], 'unregistered' => $stranger] as $what => $path) {
         assert_same(Status::YELLOW, $f[$id_of($path)]['status'] ?? null, "php_files_uploads: a {$what} file in the probe folder is reported");
     }
+    // Spec "Changed 2026-12-10": an empty file is a code-free placeholder — still listed, as Grün.
+    assert_same(Status::GREEN, $f[$id_of($empty['path'])]['status'] ?? null, 'php_files_uploads: an empty file in the probe folder is listed as a placeholder');
 
-    // A failed write before expiry: the empty registered file is reported.
+    // A failed write before expiry: the empty registered file is listed (Grün, an empty placeholder).
     reset_state();
     Seams::$fail_write = true;
     $obs = probe(null);
@@ -1026,7 +1029,7 @@ namespace {
     assert_same('write', $obs['step'], 'fixture: the write failed');
     $kept = entries()[0];
     assert_true($kept['expires'] > $now(), 'fixture: the entry has not expired');
-    assert_same(Status::YELLOW, $scan()[$id_of($kept['path'])]['status'] ?? null, 'php_files_uploads: the file of a failed write is reported before its expiry');
+    assert_same(Status::GREEN, $scan()[$id_of($kept['path'])]['status'] ?? null, 'php_files_uploads: the empty file of a failed write is listed before its expiry');
 
     // Busy: probe-folder files are Nicht prüfbar, never suspicious code; the rest is scanned.
     reset_state();

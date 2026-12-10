@@ -8589,8 +8589,8 @@ msgstr "erledigt von %1$s am %2$s"
 msgid "Done. The results are saved."
 msgstr "Fertig. Die Ergebnisse sind gespeichert."
 
-msgid "harmless placeholder (\"Silence is golden\")"
-msgstr "harmlose Platzhalterdatei („Silence is golden“)"
+msgid "harmless placeholder without code"
+msgstr "harmlose Platzhalterdatei ohne Code"
 
 msgid "Enable Sicherheits-Check"
 msgstr "Sicherheits-Check aktivieren"

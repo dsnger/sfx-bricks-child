@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Sicherheits-Check, PHP files in the uploads folder: an `index.php` that contains no code — only the opening `<?php`, comments and whitespace, optionally `?>`, at most 512 bytes, or an empty file — now counts as a harmless placeholder (Grün, "harmless placeholder without code") instead of "check it". Before, only the exact line `<?php // Silence is golden` counted, so a protective `<?php // Silence` was marked Gelb. Anything with code or text outside comments is graded as before. The same rule decides whether a folder holding such an index file may be requested for the directory-listing check.
+
 ## [0.45.1] - 2026-12-09
 
 ### Fixed

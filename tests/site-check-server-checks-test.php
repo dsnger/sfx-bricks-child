@@ -494,6 +494,57 @@ chmod($up . '/locked', 0700);
 remove_tree($up);
 mkdir($up, 0700);
 assert_same(Status::GREEN, check('php_files_uploads')['status'], 'no PHP-like files → Grün');
+
+// Spec "Changed 2026-12-10": every code-free placeholder is Grün, anything with code or output stays Gelb.
+$placeholders = [
+    // conrizon.com, uploads/dashboard-logos/index.php, byte for byte.
+    'dashboard-logos/index.php' => hex2bin('3c3f706870202f2f2053696c656e63650a'),
+    'ph/empty.php'              => '',
+    'ph/golden.php'             => "<?php // Silence is golden.",
+    'ph/docblock.php'           => "<?PHP\n/**\n * Silence.\n * @package Foo\n */\n?>\n",
+    'ph/hash.php'               => "<?php # nothing here ?>",
+    'ph/line-then-close.php'    => "<?php // nothing ?>\n",
+    'ph/bare-tag.php'           => "<?php",
+];
+$not_placeholders = [
+    'np/command.php'    => "<?php // Silence\necho 1;",
+    'np/eval.php'       => "<?php /* x */ eval(\$x);",
+    'np/html.php'       => "<?php // x ?>\n<b>hi</b>",
+    'np/close-text.php' => "<?php // a ?> b",
+    'np/big.php'        => "<?php\n/*" . str_repeat('x', 600) . "*/",
+    'np/open.php'       => "<?php /* never closed",
+    'np/attribute.php'  => "<?php #[Attr]",
+    'np/bom.php'        => "\xEF\xBB\xBF<?php // x",
+    'np/short-tag.php'  => "<? // x",
+    'np/glued-tag.php'  => "<?php?>",
+    'np/whitespace.php' => "  \n",
+    'np/text.php'       => "Silence is golden",
+    'np/vtab.php'       => "<?php\v// x",
+];
+foreach ($placeholders + $not_placeholders as $rel => $content) {
+    put($up . '/' . $rel, $content);
+}
+$s = statuses(check('php_files_uploads'));
+foreach ($placeholders as $rel => $content) {
+    assert_same(Status::GREEN, $s['php_files_uploads:/wp-content/uploads/' . $rel] ?? null, "code-free placeholder {$rel} → Grün");
+}
+foreach ($not_placeholders as $rel => $content) {
+    assert_same(Status::YELLOW, $s['php_files_uploads:/wp-content/uploads/' . $rel] ?? null, "{$rel} → Gelb, not a placeholder");
+}
+$label = array_values(array_filter(check('php_files_uploads')['findings'], static fn($f) => $f['id'] === 'php_files_uploads:/wp-content/uploads/dashboard-logos/index.php'))[0]['label'];
+assert_true(strpos($label, 'harmless placeholder without code') !== false, 'placeholder label names it as code-free');
+// The same rule decides the folder-index guard (Fetch::folder_refusal).
+assert_same(true, FileChecks::is_silence_file($up . '/dashboard-logos/index.php'), 'folder guard: conrizon placeholder is harmless');
+assert_same(false, FileChecks::is_silence_file($up . '/np/command.php'), 'folder guard: code is not harmless');
+// With source transcoding on, a comment can decode to code (Gate A sl10ph7q): no file is a placeholder.
+$probe = 'spl_autoload_register(static function ($c) { $f = ' . var_export(dirname(__DIR__) . '/inc/', true) . ' . str_replace("\\\\", "/", substr($c, 4)) . ".php"; if (strncmp($c, "SFX\\\\", 4) === 0 && is_file($f)) require $f; });'
+    . ' echo var_export(SFX\SiteCheck\Checks\FileChecks::is_placeholder("<?php // +AAo-echo 1;//\n"), true);';
+foreach (['0' => 'true', 'off' => 'true', '1' => 'false', '2' => 'false', '1e-1' => 'false', 'On' => 'false', 'yes' => 'false', 'garbage' => 'false'] as $mb => $expected) {
+    $out = shell_exec(escapeshellarg(PHP_BINARY) . ' -n -d zend.multibyte=' . $mb . ' -r ' . escapeshellarg($probe) . ' 2>&1');
+    assert_same($expected, trim((string) $out), "zend.multibyte={$mb} → placeholder {$expected}");
+}
+remove_tree($up);
+mkdir($up, 0700);
 // Gate B pass 2 (spec-2): a listed folder whose entries cannot be stat'ed is named, never Grün.
 if (!(function_exists('posix_geteuid') && posix_geteuid() === 0)) {
     put($up . '/listed/child/payload.php', "<?php system(\$_GET['c']);");

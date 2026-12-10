@@ -1727,7 +1727,7 @@ assert_same('browser', $r['perspective'], 'logs_public perspective: browser');
 // ================================================================ Task 10: dir_listing fails closed (rule 6)
 
 // A folder URL is requested only when the server established that the folder
-// holds no PHP-like index file, or only the exact silence placeholder.
+// holds no PHP-like index file, or only a code-free placeholder (spec "Changed 2026-12-10").
 // Tested through the real targets endpoint, for every folder target.
 $dir_targets = static function (): array {
     issue_run('runD');
@@ -1752,12 +1752,16 @@ foreach ($folders as $target => $dir) {
     put($dir . '/index.php', $silence);
     [$urls] = $dir_targets();
     assert_true(in_array($url, $urls, true), "{$target}: only the silence placeholder → requested");
+    put($dir . '/index.php', hex2bin('3c3f706870202f2f2053696c656e63650a'));
+    [$urls] = $dir_targets();
+    assert_true(in_array($url, $urls, true), "{$target}: conrizon's `<?php // Silence` placeholder → requested");
+    put($dir . '/index.php', $silence);
 
     foreach ([
         'index.php'     => "<?php require 'app.php';",
         'index.php5'    => $silence . "\necho 1;",
         'INDEX.PHTML'   => "<?php echo 1;",
-        'index.php.bak' => "<?php // old",
+        'index.php.bak' => "<?php // old\necho 'old';",
     ] as $name => $content) {
         put($dir . '/' . $name, $content);
         [$urls, $skipped] = $dir_targets();
