@@ -204,6 +204,8 @@
       var form = new FormDataCtor();
       form.append('action', action);
       form.append('_ajax_nonce', options.nonce);
+      // Polylang treats admin-ajax without this flag as a front-end request and loads the front-end language's translations.
+      form.append('pll_ajax_backend', '1');
       Object.keys(fields).forEach(function (key) { form.append(key, fields[key]); });
       var controller = new root.AbortController();
       var timedOut = false;
