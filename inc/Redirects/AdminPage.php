@@ -619,6 +619,9 @@ final class AdminPage
             if ($q !== '') {
                 $args['search'] = $q;
             }
+            if (function_exists('pll_languages_list')) {
+                $args['lang'] = ''; // Polylang's admin language filter must not hide a term in another language.
+            }
             $terms = $taxonomies === [] ? [] : get_terms($args);
             if (is_wp_error($terms)) {
                 wp_send_json_error(['message' => __('The search failed.', 'sfxtheme')], 500);
@@ -645,6 +648,9 @@ final class AdminPage
                 'suppress_filters'    => false,
                 'ignore_sticky_posts' => true,
             ];
+            if (function_exists('pll_languages_list')) {
+                $args['lang'] = ''; // Polylang's admin language filter must not hide a post in another language.
+            }
             if ($q !== '') {
                 $args['s'] = $q; // search keeps WordPress's relevance order
             } else {

@@ -61,6 +61,8 @@ references an entry here must still be able to find it.
       `PICKER_LIMIT` 200); only more than 200 untitled posts of one type would hide some.
 
 ## Next
+- [ ] **Living-docs build record in every Gate B call** (Gate B lc7pll4x quality pass 1, MINOR, accepted, not
+      repaired) — the record was sent only with the spec slot; send it in both slots' `whatWasImplemented`.
 - [ ] **Site Check delivery line: boundary wording** (Gate B gblook5r risk pass 3, MINOR, accepted, not repaired) —
       `HeaderChecks::delivery_green_line()` counts the protective headers the uncached answer sends, not each
       column's matching cells: with no protective header expected it says "delivery matches the uncached answer"

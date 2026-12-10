@@ -321,6 +321,7 @@ for (const [name, bytes] of Object.entries(fixtures)) {
   assert.deepEqual(posted.map((p) => p.fields.action), ['sfx_site_check_targets', 'sfx_site_check_observe']);
   for (const p of posted) {
     assert.equal(p.fields._ajax_nonce, 'n1', 'every AJAX call carries the nonce');
+    assert.equal(p.fields.pll_ajax_backend, '1', 'Polylang treats admin-ajax without this flag as a front-end request and translates in the front-end language');
     assert.equal(p.fields.run, 'run1');
     assert.equal(p.fields.check, 'vcs_env');
     assert.equal(p.init.method, 'POST');

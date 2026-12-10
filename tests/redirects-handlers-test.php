@@ -291,6 +291,12 @@ namespace {
         return ['category' => 'category'];
     }
 
+    // Polylang present: its admin language filter must not narrow the picker.
+    function pll_languages_list($args = [])
+    {
+        return ['de', 'en'];
+    }
+
     function get_terms($args = [], $deprecated = '')
     {
         global $test_terms_calls, $test_terms_args, $test_terms_count;
@@ -515,6 +521,7 @@ namespace {
     assert_true(($args['post_type'] ?? null) === 'page', 'search: WP_Query gets the requested post type');
     assert_true(($args['post_status'] ?? null) === 'publish', 'search: WP_Query only asks for published posts');
     assert_true(($args['posts_per_page'] ?? null) === 201, 'search: WP_Query asks for the list limit plus one (to know if it was cut)');
+    assert_true(($args['lang'] ?? null) === '', 'search: with Polylang, WP_Query asks for every language');
     assert_true(!isset($args['orderby']), 'search: a search keeps WordPress relevance order');
     assert_true($r['writes'] === 0, 'search: the read writes nothing');
     $ran++;
@@ -545,6 +552,7 @@ namespace {
     $r = run_search_case(true, true, '', ':term');
     assert_true($r['stopped'] === 'json_success', "terms: the term archive lists (got {$r['stopped']})");
     assert_true(($test_terms_args['hierarchical'] ?? null) === false, 'terms: loaded non-hierarchically');
+    assert_true(($test_terms_args['lang'] ?? null) === '', 'terms: with Polylang, get_terms asks for every language');
     assert_true(($test_terms_args['number'] ?? null) === 201 && ($test_terms_args['orderby'] ?? null) === 'name' && !isset($test_terms_args['search']), 'terms: list = name order, limit plus one, no search');
     assert_true(($test_json[1]['items'] ?? null) === [['label' => 'News (Category)', 'path' => '/category/news/']], 'terms: returns label with taxonomy and a home-relative path');
     $r = run_search_case(true, true, 'news', ':term');
