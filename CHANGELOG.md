@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.3] - 2026-12-10
+
 ### Fixed
 
 - Sicherheits-Check on sites with Polylang: the findings were saved in the language of the site's front end (for an admin who last visited an English page, English) instead of the admin's own language. The check's AJAX requests now carry Polylang's `pll_ajax_backend` flag, so Polylang treats them as admin requests and the texts come in the admin interface's language. Results saved before the update keep their language until the next run.
