@@ -539,7 +539,7 @@ assert_same(false, FileChecks::is_silence_file($up . '/np/command.php'), 'folder
 // With source transcoding on, a comment can decode to code (Gate A sl10ph7q): no file is a placeholder.
 $probe = 'spl_autoload_register(static function ($c) { $f = ' . var_export(dirname(__DIR__) . '/inc/', true) . ' . str_replace("\\\\", "/", substr($c, 4)) . ".php"; if (strncmp($c, "SFX\\\\", 4) === 0 && is_file($f)) require $f; });'
     . ' echo var_export(SFX\SiteCheck\Checks\FileChecks::is_placeholder("<?php // +AAo-echo 1;//\n"), true);';
-foreach (['0' => 'true', 'off' => 'true', '1' => 'false', '2' => 'false', 'On' => 'false', 'yes' => 'false'] as $mb => $expected) {
+foreach (['0' => 'true', 'off' => 'true', '1' => 'false', '2' => 'false', '1e-1' => 'false', 'On' => 'false', 'yes' => 'false', 'garbage' => 'false'] as $mb => $expected) {
     $out = shell_exec(escapeshellarg(PHP_BINARY) . ' -n -d zend.multibyte=' . $mb . ' -r ' . escapeshellarg($probe) . ' 2>&1');
     assert_same($expected, trim((string) $out), "zend.multibyte={$mb} → placeholder {$expected}");
 }
