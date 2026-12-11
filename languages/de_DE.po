@@ -11671,3 +11671,13 @@ msgstr "die schützenden Header, die die Seite sendet (%1$d von 6), kommen auf %
 
 msgid "delivery matches the uncached answer on %s"
 msgstr "die Auslieferung auf %s entspricht der ungecachten Antwort"
+
+msgid "Theme update available:"
+msgstr "Theme-Aktualisierung verfügbar:"
+
+#. translators: 1: theme name, 2: version number
+msgid "%1$s version %2$s is available."
+msgstr "%1$s Version %2$s ist verfügbar."
+
+msgid "Update now"
+msgstr "Jetzt aktualisieren"
