@@ -2,14 +2,14 @@
 # This file is distributed under the same license as the Smilefx Bricks Child Theme theme.
 msgid ""
 msgstr ""
-"Project-Id-Version: Smilefx Bricks Child Theme 0.45.3\n"
+"Project-Id-Version: Smilefx Bricks Child Theme 0.45.4\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/sfx-bricks-child\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-10T20:38:52+00:00\n"
+"POT-Creation-Date: 2026-12-11T09:42:45+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: sfxtheme\n"
@@ -3608,37 +3608,50 @@ msgstr ""
 msgid "A token is saved but cannot be read (the site's security keys may have changed). Enter it again."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:707
+#: inc/GitHubThemeUpdater.php:645
+msgid "Theme update available:"
+msgstr ""
+
+#. translators: 1: theme name, 2: version number
+#: inc/GitHubThemeUpdater.php:647
+msgid "%1$s version %2$s is available."
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:648
+msgid "Update now"
+msgstr ""
+
+#: inc/GitHubThemeUpdater.php:718
 msgid "The GitHub access token for theme updates is missing. Enter it on the theme updater page and check for updates again."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:712
+#: inc/GitHubThemeUpdater.php:723
 msgid "The theme update could not be written to a temporary file."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:739
+#: inc/GitHubThemeUpdater.php:750
 msgid "GitHub could not be reached for the theme update."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:748
+#: inc/GitHubThemeUpdater.php:759
 msgid "GitHub returned an empty theme update file."
 msgstr ""
 
 #. translators: %d: HTTP status code.
-#: inc/GitHubThemeUpdater.php:752
+#: inc/GitHubThemeUpdater.php:763
 msgid "GitHub refused the theme update download (HTTP %d). Check that the token can read the theme repository."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:756
+#: inc/GitHubThemeUpdater.php:767
 msgid "GitHub did not return a download location for the theme update."
 msgstr ""
 
 #. translators: %d: HTTP status code.
-#: inc/GitHubThemeUpdater.php:766
+#: inc/GitHubThemeUpdater.php:777
 msgid "The theme update file could not be downloaded (HTTP %d)."
 msgstr ""
 
-#: inc/GitHubThemeUpdater.php:767
+#: inc/GitHubThemeUpdater.php:778
 msgid "The theme update file could not be downloaded."
 msgstr ""
 
@@ -9708,20 +9721,20 @@ msgstr ""
 msgid "The site address and the WordPress address differ, so the web folder is not established."
 msgstr ""
 
-#: inc/SiteCheck/Observations.php:469
+#: inc/SiteCheck/Observations.php:489
 msgid "Skipped:"
 msgstr ""
 
-#: inc/SiteCheck/Observations.php:490
+#: inc/SiteCheck/Observations.php:510
 msgid "the comparison address also answered normally, so this answer proves nothing"
 msgstr ""
 
-#: inc/SiteCheck/Observations.php:491
+#: inc/SiteCheck/Observations.php:511
 msgid "the comparison address gave no usable answer, so this answer proves nothing"
 msgstr ""
 
 #. translators: %d: number of fetches per check
-#: inc/SiteCheck/Observations.php:497
+#: inc/SiteCheck/Observations.php:517
 msgid "not checked from outside: a run fetches at most %d addresses per check"
 msgstr ""
 

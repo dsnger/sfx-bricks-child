@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.4] - 2026-12-11
+
 ### Fixed
 
 - Sicherheits-Check on sites with Polylang where the default language has its own prefix too (`/de/`): since 0.45.3 the check read the feed at `/feed/`, which on such a site is no feed but the theme's 404 page, so "Versionsnummern" showed "Selbst prüfen: /feed/ — der Feed antwortete mit Status 404" on a correct site, and "Für Gäste sichtbare Login-Namen" could miss a login shown in the real feed. Both checks now read the default language's feed (for example `/de/feed/`), taken from Polylang's own link handling. A version or login in that feed is found as before.
