@@ -145,6 +145,31 @@ function get_feed_link($feed = '')
     return 'https://ex.test/feed/';
 }
 
+// Polylang (off unless a case sets $GLOBALS['t_pll']): in the site check's admin request get_feed_link()
+// carries no language, and only Polylang's links model knows the default language's prefix.
+function pll_default_language($field = 'slug')
+{
+    return ($GLOBALS['t_pll'] ?? null) === null ? false : 'de';
+}
+
+function PLL()
+{
+    return $GLOBALS['t_pll'] ?? null;
+}
+
+function pll_on(): void
+{
+    $GLOBALS['t_pll'] = (object) [
+        // As PLL_Model does: get_language() arrives through __call.
+        'model' => new class {
+            public function __call($name, $args) { return $name === 'get_language' ? (object) ['slug' => $args[0]] : null; }
+        },
+        'links_model' => new class {
+            public function switch_language_in_link($url, $lang) { return str_replace('https://ex.test/', 'https://ex.test/' . $lang->slug . '/', $url); }
+        },
+    ];
+}
+
 function get_home_path()
 {
     return ABSPATH;
@@ -906,6 +931,18 @@ assert_true(!isset(statuses($r)['usernames_public:feed']), 'switch on: the switc
 assert_same(Status::GREEN, $r['status'], 'conrizon: every source closed, no match → Grün');
 [, $r] = run_browser('usernames_public', ctx(), static fn($u) => strpos($u, '/feed/') !== false ? [200, '<html>x</html>'] : [404, 'nf']);
 assert_same(Status::UNKNOWN, statuses($r)['usernames_public:feed'] ?? null, 'switch on, an HTML page on the feed → still Nicht prüfbar');
+// conrizon.com 2026-12-11 (Polylang, /de/ prefix for the default language too): /feed/ is no feed but the
+// theme's 404 page, cut at the read limit; the default language's feed is /de/feed/. A name in that feed must
+// still be found instead of /feed/'s cut 404 page closing the source.
+$feed_de = static fn($u) => strpos($u, '/de/feed/') !== false ? [200, $feed]
+    : (strpos($u, '/feed/') !== false ? [404, '<!DOCTYPE html><html><body>' . str_repeat('x', 70000), ['truncated' => true]] : [404, 'nf']);
+pll_on();
+[, $r, $plan] = run_browser('usernames_public', ctx(), $feed_de);
+assert_true(in_array('https://ex.test/de/feed/', array_column($plan['targets'], 'url'), true), 'Polylang: the feed source is the default language\'s feed');
+assert_same(Status::YELLOW, statuses($r)['usernames_public:user-2'] ?? null, 'Polylang: a login in /de/feed/ → Gelb');
+$GLOBALS['t_pll'] = null;
+[, $r] = run_browser('usernames_public', ctx(), $feed_de);
+assert_true(!isset(statuses($r)['usernames_public:user-2']), 'without the language prefix /feed/\'s cut 404 page hides the login (the fault before the fix)');
 \SFX\SiteCheck\ThemeSwitches::$probe = null;
 $GLOBALS['stub']['users'] = [];
 
@@ -1169,6 +1206,27 @@ assert_same(Status::HINT, $s['version_leaks:x-powered-by'] ?? null, 'PHP version
 assert_same(Status::HINT, $r['status'], 'headers only → Hinweis');
 [, $r] = run_browser('version_leaks', ctx(), $page_or_feed(['server' => 'nginx']));
 assert_same(Status::GREEN, $r['status'], 'no version anywhere → Grün');
+
+// conrizon.com 2026-12-11: Polylang with a /de/ prefix, feeds switched off. /feed/ answers with the theme's 404
+// page cut at the read limit (Nicht prüfbar before the fix); /de/feed/ with the switch's own wp_die answer.
+\SFX\SiteCheck\ThemeSwitches::$probe = static fn(string $key): bool => $key === 'disable_feeds';
+$wp_die_404 = '<error><code>wp_die</code><message><![CDATA[Feed disabled by WP Optimize.]]></message><data><status>404</status></data></error>';
+$pll_site = static fn(string $de_feed) => static fn($u) => strpos($u, '/de/feed/') !== false ? [404, $de_feed]
+    : (strpos($u, '/feed/') !== false ? [404, '<!DOCTYPE html><html><body>' . str_repeat('x', 70000), ['truncated' => true]]
+    : [200, '<html><head><title>Home</title></head></html>', ['headers' => ['server' => 'nginx']]]);
+[, $r] = run_browser('version_leaks', ctx(), $pll_site($wp_die_404));
+assert_same(Status::UNKNOWN, statuses($r)['version_leaks:/feed/'] ?? null, 'without the language prefix: /feed/\'s cut 404 page → Nicht prüfbar (the fault before the fix)');
+pll_on();
+[, $r] = run_browser('version_leaks', ctx(), $pll_site($wp_die_404));
+$s = statuses($r);
+assert_same(Status::GREEN, $s['version_leaks:/de/feed/'] ?? null, 'Polylang: /de/feed/ switched off → Grün');
+assert_true(!isset($s['version_leaks:/feed/']), 'Polylang: /feed/ is not read');
+assert_same(Status::GREEN, $r['status'], 'Polylang, feeds off, no version → Grün');
+\SFX\SiteCheck\ThemeSwitches::$probe = null;
+$generator = '<?xml version="1.0"?><rss version="2.0"><channel><generator>https://wordpress.org/?v=6.8.1</generator></channel></rss>';
+$r = Catalogue::grade('version_leaks', OutsideChecks::observe('version_leaks', ctx(), browse(OutsideChecks::targets('version_leaks', ctx()), static fn($u) => strpos($u, '/de/feed/') !== false ? [200, $generator] : $pll_site('')($u)), OutsideChecks::targets('version_leaks', ctx())['plan']), ctx());
+assert_same(Status::YELLOW, statuses($r)['version_leaks:/de/feed/'] ?? null, 'Polylang: a version in /de/feed/ is still found → Gelb');
+$GLOBALS['t_pll'] = null;
 
 $plan = OutsideChecks::targets('dir_listing', ctx());
 assert_same(['https://ex.test/wp-content/uploads/', 'https://ex.test/wp-content/uploads/2026/10/', 'https://ex.test/wp-content/plugins/', 'https://ex.test/wp-includes/'], array_column($plan['targets'], 'url'), 'dir_listing targets: uploads, newest dated folder, plugins, wp-includes');

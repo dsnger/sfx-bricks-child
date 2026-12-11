@@ -447,6 +447,26 @@ final class Observations
         return $signatures;
     }
 
+    /**
+     * The main feed as visitors reach it. The check runs as an admin request, where Polylang adds no
+     * language to get_feed_link(); with a prefix for the default language too, that /feed/ is no feed
+     * but the 404 page. Polylang offers no API function for this, so its links model sets the
+     * default language; without it, get_feed_link() as it is.
+     */
+    public static function feed_url(): string
+    {
+        $feed = (string) get_feed_link();
+        $pll = function_exists('PLL') && function_exists('pll_default_language') ? PLL() : null;
+        // is_callable, not method_exists: PLL_Model hands get_language() on through __call.
+        if (!is_object($pll) || !is_callable([$pll->model ?? null, 'get_language'])
+            || !is_callable([$pll->links_model ?? null, 'switch_language_in_link'])) {
+            return $feed;
+        }
+        $lang = $pll->model->get_language((string) pll_default_language());
+
+        return is_object($lang) ? (string) $pll->links_model->switch_language_in_link($feed, $lang) : $feed;
+    }
+
     /** Site-relative path (and query) of a URL: the finding target. */
     public static function target_of(string $url): string
     {

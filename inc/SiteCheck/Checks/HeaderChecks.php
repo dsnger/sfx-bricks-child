@@ -29,7 +29,7 @@ final class HeaderChecks
         if ($id === 'security_headers') {
             return $home;
         }
-        $feed = (string) get_feed_link();
+        $feed = Observations::feed_url();
 
         return array_merge($home, [['url' => $feed, 'target' => Observations::target_of($feed), 'kind' => 'feed']]);
     }

@@ -631,20 +631,22 @@ class GitHubThemeUpdater
       return;
     }
 
-    // Check if we have an update available
+    // Only an offer newer than the installed version: an older entry can outlive an update.
     $transient = get_site_transient('update_themes');
-    if (isset($transient->response[$this->theme_slug])) {
-      $update_data = $transient->response[$this->theme_slug];
-      $update_url = wp_nonce_url(
-        self_admin_url('update.php?action=upgrade-theme&theme=' . urlencode($this->theme_slug)),
-        'upgrade-theme_' . $this->theme_slug
-      );
-      echo '<div class="notice notice-info">';
-      echo '<p><strong>Theme Update Available:</strong> ';
-      echo esc_html($this->theme_name) . ' version ' . esc_html($update_data['new_version']) . ' is available. ';
-      echo '<a href="' . esc_url($update_url) . '">Update now</a></p>';
-      echo '</div>';
+    $new_version = (string) ($transient->response[$this->theme_slug]['new_version'] ?? '');
+    if ($new_version === '' || !version_compare($new_version, $this->theme_version, 'gt')) {
+      return;
     }
+    $update_url = wp_nonce_url(
+      self_admin_url('update.php?action=upgrade-theme&theme=' . urlencode($this->theme_slug)),
+      'upgrade-theme_' . $this->theme_slug
+    );
+    echo '<div class="notice notice-info">';
+    echo '<p><strong>' . esc_html__('Theme update available:', 'sfxtheme') . '</strong> ';
+    /* translators: 1: theme name, 2: version number */
+    echo esc_html(sprintf(__('%1$s version %2$s is available.', 'sfxtheme'), $this->theme_name, $new_version)) . ' ';
+    echo '<a href="' . esc_url($update_url) . '">' . esc_html__('Update now', 'sfxtheme') . '</a></p>';
+    echo '</div>';
   }
 
   public function modify_transient($transient)
@@ -659,7 +661,16 @@ class GitHubThemeUpdater
       return $transient;
     }
 
-    $this->debug_log('Checking for updates. Current version: ' . $this->theme_version);
+    // Read from disk: after a bulk update WordPress rebuilds this transient in the request that
+    // replaced the theme, where $this->theme_version still holds the version it started with.
+    $current_version = $this->get_reliable_theme_version(wp_get_theme($this->theme_slug));
+    $this->debug_log('Checking for updates. Current version: ' . $current_version);
+
+    // An offer that is not newer than the installed version (left by such a rebuild) goes.
+    $offered = (string) ($transient->response[$this->theme_slug]['new_version'] ?? '');
+    if ($offered !== '' && !version_compare($offered, $current_version, 'gt')) {
+      unset($transient->response[$this->theme_slug]);
+    }
 
     $release = $this->fetch_release();
     if ($release === null) {
@@ -668,7 +679,6 @@ class GitHubThemeUpdater
     }
 
     $latest_version = ltrim($release->tag_name, 'v');
-    $current_version = $this->theme_version;
 
     $this->debug_log('Comparing versions - Current: ' . $current_version . ', Latest: ' . $latest_version);
 
@@ -687,6 +697,7 @@ class GitHubThemeUpdater
       $transient->response[$this->theme_slug] = $obj;
       $this->debug_log('Update added to transient');
     } else {
+      unset($transient->response[$this->theme_slug]);
       $this->debug_log('No update needed. Current version is latest or newer');
     }
     return $transient;

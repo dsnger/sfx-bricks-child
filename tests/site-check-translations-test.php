@@ -203,6 +203,7 @@ $files = [
     'inc/CustomDashboard/DashboardRenderer.php',
     'inc/CustomDashboard/Settings.php',
     'inc/DataPurge.php',
+    'inc/GitHubThemeUpdater.php',
     'inc/GeneralThemeOptions/AdminPage.php',
     'inc/GeneralThemeOptions/Settings.php',
     'inc/ImportExport/Controller.php',

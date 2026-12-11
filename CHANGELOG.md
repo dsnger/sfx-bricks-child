@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Sicherheits-Check on sites with Polylang where the default language has its own prefix too (`/de/`): since 0.45.3 the check read the feed at `/feed/`, which on such a site is no feed but the theme's 404 page, so "Versionsnummern" showed "Selbst prüfen: /feed/ — der Feed antwortete mit Status 404" on a correct site, and "Für Gäste sichtbare Login-Namen" could miss a login shown in the real feed. Both checks now read the default language's feed (for example `/de/feed/`), taken from Polylang's own link handling. A version or login in that feed is found as before.
+- Theme update notice: after updating the theme on Dashboard → Aktualisierungen, "Theme Update Available: … version 0.45.3 is available" could stay although 0.45.3 was installed. WordPress rebuilds its list of updates in the request that replaced the theme, and the updater still compared against the version it had read before the files were replaced. It now reads the installed version from the theme's `style.css` at that moment, drops an offer that is not newer than the installed version, and shows the notice only for a newer version. The notice is now translatable and in German on German sites ("Theme-Aktualisierung verfügbar: … Jetzt aktualisieren").
+
 ## [0.45.3] - 2026-12-10
 
 ### Fixed
