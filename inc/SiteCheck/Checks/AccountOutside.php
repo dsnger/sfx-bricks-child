@@ -28,7 +28,7 @@ final class AccountOutside
         foreach ([
             'rest'    => rest_url('wp/v2/users'),
             'sitemap' => home_url('/wp-sitemap-users-1.xml'),
-            'feed'    => get_feed_link(),
+            'feed'    => Observations::feed_url(),
             'oembed'  => $embed . (strpos($embed, '?') === false ? '?' : '&') . 'url=' . rawurlencode(home_url('/')),
         ] as $kind => $url) {
             $list[] = ['url' => $url, 'target' => Observations::target_of($url), 'kind' => $kind];
