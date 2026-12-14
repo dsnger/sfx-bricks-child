@@ -26,7 +26,10 @@ and link must be changeable per site. Without values everything must look as tod
    **Theme name** and above the preview image, in the same form and saved with it, label above the
    field like the tab's other fields:
    - **Theme author** (de: "Theme-Autor"), placeholder the `style.css` author name.
-   - **Author link** (de: "Autor-Link"), `type="url"`, placeholder the `style.css` author URI.
+   - **Author link** (de: "Autor-Link"), `type="text"` with `inputmode="url"`, placeholder the
+     `style.css` author URI. Not `type="url"`: the tab shares one form with the other tabs, and the
+     browser's own URL check on a field in a hidden tab would block saving any tab without showing
+     why; the server rule (D3) decides alone.
 2. Display, while this theme is active, on **Appearance → Themes** through the filter
    `wp_prepare_themes_for_js` (the same filter as name and preview image), this theme's entry only,
    keys `author` (plain name: theme card "By …", no-JS card, Customizer theme list) and `authorAndUri`
@@ -53,14 +56,14 @@ and link must be changeable per site. Without values everything must look as tod
 - **D2 Saving the name.** Exactly the theme name's rule (`ThemeName::sanitize()`: non-string → `''`,
   `sanitize_text_field()`, cut to 100 code points, Unicode-whitespace trim, idempotent). The input
   carries `maxlength="100"`. Display reads through the same normalization.
-- **D3 Saving the link.** Non-string → `''`; else trim, then `esc_url_raw($value, ['https', 'http'])`
-  — only `https`/`http` survive (`javascript:`, `data:`, `mailto:` and every other scheme save `''`);
-  a value without a scheme gets `https://` prepended by `esc_url_raw` (`smilefx.io` →
-  `https://smilefx.io`). A result that does not then start with `http://` or `https://`
+- **D3 Saving the link.** Non-string → `''`; else trim; a non-empty value without `:` that does not
+  start with `/`, `#` or `?` gets `https://` prepended by the theme itself (`smilefx.io` →
+  `https://smilefx.io`) — core's `esc_url()` prepends `https://` only since WordPress 6.9, `http://`
+  before, and the theme supports 6.1+; then `esc_url_raw($value, ['https', 'http'])` — only
+  `https`/`http` survive (`javascript:`, `data:`, `mailto:` and every other scheme save `''`). A result that does not then start with `http://` or `https://`
   (case-insensitive) — a relative path such as `/about` or `?x` — saves `''`. Idempotent: a saved
-  link sanitizes to itself. No length limit beyond the browser's (not asked for; an over-long URL
-  harms nothing but its own display). The input is `type="url"`, so the browser already refuses a
-  non-URL before submit; the server rule is the contract. Display reads through the same rule, so a
+  link sanitizes to itself. No length limit (not asked for; an over-long URL harms nothing but its
+  own display). The server rule is the only check (Behaviour 1). Display reads through the same rule, so a
   stored value that fails it counts as empty.
 - **D4 Link without a name.** Each field stands for its own header; empty means "as in
   `style.css`". So a link alone links the **header author name** (the entry's own `author` value,
@@ -135,8 +138,10 @@ for `wp_prepare_themes_for_js`; the 7.2 source itself: `wp-admin/includes/theme.
 (`'author' => $theme->display('Author', false, true)`, `'authorAndUri' => $theme->display('Author')`),
 `wp-admin/themes.php:602,994,1105`, `wp-includes/class-wp-theme.php` (`sanitize_header()`,
 `markup_header()` case `Author`), `wp-includes/customize/class-wp-customize-theme-control.php:88`,
-`wp-includes/formatting.php` (`esc_url()`: scheme prepending, protocol list). Theme code:
-`inc/ThemeName.php`, `inc/GeneralThemeOptions/{Controller,Settings}.php`, `inc/DataPurge.php`,
+`wp-includes/formatting.php` (`esc_url()`: scheme prepending, protocol list; 6.1's version read on
+GitHub `WordPress/WordPress@6.1` prepends `http://` unconditionally, hence D3's own prepending). Theme code:
+`inc/ThemeName.php`, `inc/GeneralThemeOptions/{Controller,Settings,AdminPage}.php` (AdminPage
+unchanged: its Theme Preview loop renders every field of the section), `inc/DataPurge.php`,
 `inc/ImportExport/Controller.php` (unchanged: not exported), `inc/GitHubThemeUpdater.php`
 (unchanged, D9). Impact: those theme files, the new class, tests, languages, AGENTS.md, CHANGELOG,
 README.md (General Theme Options entry).
