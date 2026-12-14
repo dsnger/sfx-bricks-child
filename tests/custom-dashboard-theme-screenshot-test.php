@@ -189,6 +189,22 @@ file_put_contents($ours, 'x');
 $del($uploads . '/2026/12/theme-screenshot-old.png', '');
 assert_true(!file_exists($ours), 'AC-9: removed image file is deleted');
 
+// D10: the Image Optimizer's converted file and size copies go with it; other uploads stay.
+$family = ['theme-screenshot-f1.webp', 'theme-screenshot-f1-300.webp', 'theme-screenshot-f1-150x150.webp', 'theme-screenshot-f1.png'];
+$keep = ['theme-screenshot-f12.webp', 'theme-screenshot-f1-other.webp', 'dashboard-logo-f1.webp'];
+foreach (array_merge($family, $keep) as $f) {
+    file_put_contents($tmp . '/uploads/2026/12/' . $f, 'x');
+}
+$del($uploads . '/2026/12/theme-screenshot-f1.webp', '');
+foreach ($family as $f) {
+    assert_true(!file_exists($tmp . '/uploads/2026/12/' . $f), "D10: {$f} deleted with its image");
+}
+foreach ($keep as $f) {
+    assert_true(file_exists($tmp . '/uploads/2026/12/' . $f), "D10: {$f} kept");
+}
+$del($uploads . '/2026/12/theme-screenshot-*.webp', '');
+assert_true(file_exists($tmp . '/uploads/2026/12/theme-screenshot-f12.webp'), 'D10: a glob character in the URL deletes nothing');
+
 // D11 (owner ruling 2026-12-14): purge deletes the option, then the preview file.
 file_put_contents($ours, 'x');
 $GLOBALS['stub']['option'] = ['brand_theme_screenshot' => $uploads . '/2026/12/theme-screenshot-old.png'];

@@ -3709,14 +3709,22 @@ $stats['orders'] = [
             return;
         }
         $relative = substr($old, strlen($base));
-        if (strpos(basename($relative), 'theme-screenshot-') !== 0) {
+        if (!preg_match('/^(theme-screenshot-[A-Za-z0-9-]+)\.[A-Za-z0-9]+$/', basename($relative), $m)) {
             return;
         }
 
         if (!function_exists('wp_delete_file_from_directory')) {
             require_once ABSPATH . 'wp-admin/includes/file.php';
         }
-        wp_delete_file_from_directory($uploads['basedir'] . '/' . $relative, $uploads['basedir']);
+        // The Image Optimizer converts uploads and adds size copies (<stem>-300.webp,
+        // <stem>-150x150.webp): the stored file and its copies go together.
+        $dir = $uploads['basedir'] . '/' . dirname($relative);
+        $family = '/^' . preg_quote($m[1], '/') . '(-\d+(x\d+)?)?\.[A-Za-z0-9]+$/';
+        foreach ((array) glob($dir . '/' . $m[1] . '*') as $file) {
+            if (is_string($file) && preg_match($family, basename($file))) {
+                wp_delete_file_from_directory($file, $uploads['basedir']);
+            }
+        }
     }
 
     /** Option value read just before its deletion (purge). */
