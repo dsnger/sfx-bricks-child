@@ -217,13 +217,13 @@ references an entry here must still be able to find it.
       test environment in CI (e.g. a MySQL service + wp-env or the core test suite) —
       its own design pass.
 
-- [ ] **Dashboard logos: Remove leaves the file, purge leaves the files** — read while building the
-      theme preview image ([spec](docs/superpowers/specs/2026-12-14-dashboard-footer-design.md) D10,
-      D11): the logo fields' "Remove" only clears the URL, the uploaded `dashboard-logo-*` file stays;
-      replacement deletes the old file from inside the sanitizer with a string-prefix check (no
-      realpath containment); `DataPurge` deletes the option but no logo or `theme-screenshot-*` file.
-      Decide whether purge removes them and move logo deletion onto the preview image's guarded,
-      after-save path.
+- [ ] **Dashboard logos: Remove leaves the file, purge leaves the files** — pre-existing, read while
+      building the theme preview image ([spec](docs/superpowers/specs/2026-12-14-dashboard-footer-design.md)
+      D10, D11): the logo fields' "Remove" only clears the URL, the uploaded `dashboard-logo-*` file
+      stays; replacement deletes the old file from inside the sanitizer with a string-prefix check (no
+      realpath containment); `DataPurge` deletes the option but no logo file (the preview image's file
+      it does delete). Decide whether purge removes them and move logo deletion onto the preview
+      image's guarded, after-save path.
 
 ## Someday
 - [ ] **Sicherheits-Check placeholder rule: per-folder source encoding not seen** (Gate A

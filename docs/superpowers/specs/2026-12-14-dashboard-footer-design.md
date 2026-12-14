@@ -96,7 +96,8 @@ every path that does not post the key anew.
 - **AC-9** Replacing or removing the preview image deletes the earlier uploaded file after the save;
   a file outside uploads (incl. `../` and sibling-prefix paths) or without the `theme-screenshot-`
   prefix is never deleted; a failed upload, a stale form or an import keeps the stored image and its
-  file; a non-raster file (e.g. SVG) is refused even for a user with `unfiltered_upload`.
+  file; a non-raster file (e.g. SVG) is refused even for a user with `unfiltered_upload`; purge
+  deletes the file after the option, with the same guards.
 - **AC-10** Screenshots: Appearance → Themes before/after and the theme-details view, real browser.
 
 ## Part 2 — theme preview image (added 2026-12-14 by the orchestrator, relaying Daniel)
@@ -168,10 +169,17 @@ starts with this site's uploads base URL followed by `/`, its file name starts w
 - **D10 — removal and replacement delete the file**, after the save, with the guards above. Read in
   the code: the logos delete the old file only on replacement, inside the sanitizer, with a string
   prefix check; that is left as is (out of scope; noted in `todos.md`).
-- **D11 — purge like the logos, no export.** Purge: `DataPurge` deletes the option; read in the
-  code, it does **not** delete logo files — the preview file is treated the same and stays (noted in
-  `todos.md` with the logos). Export: **not exported** — an upload URL is site-local data (AGENTS.md
-  Don'ts: "secrets and site-local data stay out"); the importer cannot set it anyway (D12 table).
+- **D11 — purge deletes the file; no export.** Owner ruling, relayed by the orchestrator
+  2026-12-14 (Daniel asked directly): "Purge löscht die Vorschaubild-Datei mit (gleiche abgesicherte
+  Löschroutine, nur innerhalb uploads)". `DataPurge` deletes the option `sfx_custom_dashboard`; the
+  module hooks `delete_option` (reads the value just before) and `delete_option_sfx_custom_dashboard`
+  (runs only after the delete succeeded) and deletes the preview file with D10's guards. No new
+  module edge: `DataPurge` does not name the module, and the CustomDashboard module has no
+  activation option, so its hooks are loaded whenever purge runs (from General Theme Options, this
+  theme active). Read in the code: purge does not delete the logo files — pre-existing, stays a
+  `todos.md` row (owner: may stay). Export: **not exported** — an upload URL is site-local data
+  (AGENTS.md Don'ts: "secrets and site-local data stay out"); the importer cannot set it anyway (D12
+  table).
 - **D12 — the posted URL is not trusted** (table above): this closes the stale-form deletion path
   and the non-string input for this field without changing the accepted D7 behaviour of the other
   fields.

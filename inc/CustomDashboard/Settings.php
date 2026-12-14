@@ -47,6 +47,9 @@ class Settings
         // Register settings through consolidated system
         add_action('sfx_init_admin_features', [self::class, 'register_settings']);
         add_action('update_option_' . self::$option_name, [self::class, 'delete_replaced_theme_screenshot'], 10, 2);
+        // Purge (DataPurge) deletes this option; the preview file goes with it once the delete succeeded.
+        add_action('delete_option', [self::class, 'remember_theme_screenshot_before_delete']);
+        add_action('delete_option_' . self::$option_name, [self::class, 'delete_theme_screenshot_after_delete']);
     }
 
     /**
@@ -3714,6 +3717,33 @@ $stats['orders'] = [
             require_once ABSPATH . 'wp-admin/includes/file.php';
         }
         wp_delete_file_from_directory($uploads['basedir'] . '/' . $relative, $uploads['basedir']);
+    }
+
+    /** Option value read just before its deletion (purge). */
+    private static $option_before_delete = null;
+
+    /**
+     * @param string $option
+     * @return void
+     */
+    public static function remember_theme_screenshot_before_delete($option): void
+    {
+        if ($option === self::$option_name) {
+            self::$option_before_delete = get_option(self::$option_name, []);
+        }
+    }
+
+    /**
+     * Runs only after WordPress deleted the option: delete its preview file
+     * with the same guards as a replacement.
+     *
+     * @return void
+     */
+    public static function delete_theme_screenshot_after_delete(): void
+    {
+        $old = self::$option_before_delete;
+        self::$option_before_delete = null;
+        self::delete_replaced_theme_screenshot($old, []);
     }
 
     /**

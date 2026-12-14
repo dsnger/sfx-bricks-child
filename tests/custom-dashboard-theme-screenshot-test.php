@@ -189,6 +189,22 @@ file_put_contents($ours, 'x');
 $del($uploads . '/2026/12/theme-screenshot-old.png', '');
 assert_true(!file_exists($ours), 'AC-9: removed image file is deleted');
 
+// D11 (owner ruling 2026-12-14): purge deletes the option, then the preview file.
+file_put_contents($ours, 'x');
+$GLOBALS['stub']['option'] = ['brand_theme_screenshot' => $uploads . '/2026/12/theme-screenshot-old.png'];
+Settings::remember_theme_screenshot_before_delete('some_other_option');
+Settings::delete_theme_screenshot_after_delete();
+assert_true(file_exists($ours), 'D11: deleting another option deletes nothing');
+Settings::remember_theme_screenshot_before_delete('sfx_custom_dashboard');
+assert_true(file_exists($ours), 'D11: nothing deleted before the option is gone');
+Settings::delete_theme_screenshot_after_delete();
+assert_true(!file_exists($ours), 'D11: purge deletes the preview file after the option');
+file_put_contents($logo, 'x');
+$GLOBALS['stub']['option'] = ['brand_theme_screenshot' => $uploads . '/2026/12/dashboard-logo-x.png'];
+Settings::remember_theme_screenshot_before_delete('sfx_custom_dashboard');
+Settings::delete_theme_screenshot_after_delete();
+assert_true(file_exists($logo), 'D11: purge keeps the same guards (logo file stays)');
+
 if ($failures > 0) {
     echo "{$failures} failure(s)\n";
     exit(1);
