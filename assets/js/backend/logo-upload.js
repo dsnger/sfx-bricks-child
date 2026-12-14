@@ -91,10 +91,9 @@
         reader.readAsDataURL(file);
     });
 
-    // A cancelled file dialog (browsers that keep the old selection fire "cancel" instead of "change").
-    $(document).on('cancel', '.sfx-logo-file-input', function () {
-        discard($(this).closest('.sfx-logo-upload'));
-    });
+    // No "cancel" handler: browsers also fire it when the same file is picked again. A dialog
+    // cancelled with the old selection kept leaves that selection, shown and submitted alike;
+    // one that empties the input arrives as an empty "change" and restores the state.
 
     $(document).on('click', '.sfx-remove-logo-button', function (e) {
         e.preventDefault();
