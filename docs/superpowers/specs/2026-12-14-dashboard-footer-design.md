@@ -145,6 +145,27 @@ Baseline: bf2bd29 (Gate A cycle dfoot7k2 closed). The footer part above is uncha
 - **Reviews already run:** Gate A cycle dfoot7k2 reviewed the CustomDashboard placement; the new
   service and option are security-relevant, so a new Gate A cycle reviews this amendment.
 
+**Changed 2026-12-14 (2) — the field looks and works like the agency-logo field.** Decided by
+Daniel, relayed by the orchestrator (msg_9b1896e31bb5, "Daniel direkt (14.12. ~11:40)"): "das
+Vorschaubild-Feld … optisch und in der Bedienung genau wie das Agentur-Logo-Feld im Custom Dashboard
+bauen: Knöpfe „Bild auswählen“ / „Entfernen“, gleiche Vorschau, gleiche Beschriftung/Beschreibung
+unter dem Feld, gleiche Tabellen-Anordnung (Label links) … Vorhandenes JS/CSS des Logo-Felds
+wiederverwenden … Alle Sicherheitsregeln … bleiben. Ohne JS muss es weiter funktionieren oder sauber
+degradieren". Baseline: 23afa0b (Gate A cycle gaprev5m closed).
+
+| Earlier condition | Fate | AC operation |
+|---|---|---|
+| D15 "no JavaScript: a visible file input and a 'Remove image' checkbox" | changed → D17: logo-field markup and behaviour through a shared script; without JavaScript the file input and the checkbox remain (the degraded form of the same field) | none |
+| Field shown as an option card (label and description above the control) | changed → a table row like the logo row: label left, control, description below | AC-10 kept (screenshots retaken, logo and preview field side by side) |
+| D12 saving table, D9 server checks, D10 deletion, D11 purge/export | kept unchanged — the server contract does not change | none |
+
+- **Added without an earlier condition:** none beyond D17 and the layout row above.
+- **Unaccounted:** none.
+- **Intervening changes:** none since the baseline besides Gate B cycle gbdfprv3's repair (stylesheet slug), kept.
+- **Scope boundary:** in: the field's markup, `assets/js/backend/logo-upload.js`, the Custom Dashboard's use of it, the preview section's table layout; out: the logo field's behaviour (unchanged), server rules.
+- **Dependent artifacts:** evidence, CHANGELOG → updated in this change.
+- **Reviews already run:** Gate A gaprev5m reviewed the no-JS field; this changes the client side of a security-relevant form, so Gate A reviews this amendment.
+
 **Option and field:** uploads go into the uploads folder through `wp_handle_upload()`, never as a
 media-library attachment. Own option `sfx_general_theme_preview_image` (prefix of General Theme Options,
 `sfx_general_`), a string: the uploaded file's URL or `''`. Registered in the group
@@ -233,8 +254,20 @@ containment).
   database write after a successful upload leaves the new files unreferenced; a file that cannot be
   deleted (permissions) stays, with no report. None loses the stored setting or touches files outside
   this upload's family.
-- **D15 — no JavaScript:** a visible file input and a "Remove image" checkbox; every check runs on
-  the server and reports a translated settings error, so no untranslated browser message exists.
+- **D17 — the logo field's markup and behaviour, shared (supersedes D15).** The logo's upload
+  handlers move unchanged from `inc/CustomDashboard/assets/admin-script.js` into
+  `assets/js/backend/logo-upload.js` (the shared admin-script home, like `post-picker.js`); the
+  Custom Dashboard settings page and the preview field enqueue it. The preview field uses the logo's
+  classes and markup (`.sfx-logo-upload`, hidden-until-JS buttons "Bild auswählen" / "Entfernen",
+  `.sfx-logo-preview` with the same inline image style, `<p class="description">` below) and adds
+  only what its server contract needs: the hidden `was`, a remove checkbox `[remove]` that
+  "Entfernen" ticks (choosing a new file unticks it), and data attributes for its limit (2 MB) and
+  its translated client messages; a logo field without them keeps today's values and English
+  messages. The server still decides everything (D9, D12). Without JavaScript the native file input
+  and the "Bild entfernen" checkbox stay visible and the buttons stay hidden, so the field still
+  works. The section renders as a `form-table` row (label left) instead of an option card.
+- **D15 — superseded by D17.** (was: no JavaScript: a visible file input and a "Remove image" checkbox; every check runs on
+  the server and reports a translated settings error, so no untranslated browser message exists.)
 
 ## Non-goals
 
