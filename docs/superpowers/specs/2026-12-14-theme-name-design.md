@@ -36,6 +36,12 @@ today.
      absent (a plugin removed it) nothing happens. The Customizer's own installed-theme list is built
      from `wp_prepare_themes_for_js()` and so follows point 1. Previewing this theme in the Customizer
      while another theme is active is not covered (the list's AJAX request loads the active theme).
+   - **Dashboard "At a Glance"** ("WordPress x running … theme"), through `update_right_now_text`
+     (priority 99): only when the incoming format string is exactly core's own
+     `__( 'WordPress %1$s running %2$s theme.' )` (translated, default domain) — anything else, e.g.
+     another filter's change, is returned unchanged. Then its single `%2$s` is replaced by the
+     encoded name (D3), wrapped in `<a href="themes.php">…</a>` when `current_user_can('switch_themes')`,
+     as core does; `%` in the name is doubled, because core runs `sprintf` on the result afterwards.
 4. It does not depend on the Custom Dashboard module; it is registered with the preview image by
    General Theme Options.
 
@@ -65,7 +71,12 @@ today.
   The Customizer panel title gets the same encoded form, which `WP_Customize_Panel::json()` decodes
   and its template (`{{ data.title }}`) escapes. The admin field prints the value with `esc_attr`.
 - **D4 Scope of the filter.** Only the entry keyed `get_stylesheet()` (as the preview image), only
-  when it is an array and the stored value is a non-empty string after `trim`. Other themes untouched.
+  when it is an array and the normalized stored value (D2's reader, `ThemeName::get()`) is not
+  empty. Other themes untouched. Every display path reads through `get()` before encoding.
+- **D4a Hook scope (orchestrator decision, 2026-12-14, relaying the brief).** Of the places that
+  have an official hook, "At a Glance" is done (clients see it when the Custom Dashboard is off);
+  Site Health, update e-mails and REST are left out and documented: diagnostics, mail and API show
+  what is installed.
 - **D5 Purge.** The key joins `DataPurge::OPTION_NAMES`.
 - **D6 Export.** Not exported: the name is per site by purpose (client branding); importing a
   settings bundle from another site must not carry that site's client name. Same as the preview image.
@@ -85,12 +96,9 @@ filter), and stay; changing them would mean replacing WordPress internals:
 - Theme File Editor (`theme-editor.php`).
 - Multisite network Themes list (`class-wp-ms-themes-list-table.php`).
 
-**Hook exists, deliberately left out** (the brief asks for places reachable with a *reasonable*
-official hook; these are not reasonable for a display name):
+**Hook exists, deliberately left out** (D4a, orchestrator decision):
 
-- Dashboard "At a Glance" (`update_right_now_text`): filters only the sentence's format string; the
-  name is filled in afterwards with a capability-dependent link, so replacing it means rewriting the
-  whole sentence and its link logic.
+- "At a Glance" when its sentence was changed by a translation mismatch or another filter (Behaviour 3).
 - Site Health → Info (`debug_information`): diagnostic data; it should show what is installed.
 - Automatic-update e-mails (`auto_plugin_theme_update_email`, `automatic_updates_debug_email`): the
   name sits inside composed mail bodies; rewriting them is fragile, and they report what was updated.
@@ -101,9 +109,10 @@ official hook; these are not reasonable for a display name):
 
 - **AC-1** Empty, whitespace-only (including U+00A0) or non-string option → the themes filter
   returns the list unchanged.
-- **AC-2** A name → this theme's `name` is replaced, encoded for element text (`<b>A & B</b>` →
-  `&lt;b&gt;A &amp; B&lt;/b&gt;`, `O'Reilly` stays `O'Reilly`, an existing `&lt;` is not
-  double-encoded).
+- **AC-2** A name → this theme's `name` is replaced by the normalized value encoded for element
+  text: stored `A & B > C` → `A &amp; B &gt; C`; stored `<b>X</b>` → `X` (normalization strips the
+  tags); `O'Reilly` stays `O'Reilly`; saved `a < b` (stored by `sanitize_text_field` as `a &lt; b`)
+  → `a &lt; b`, not double-encoded.
 - **AC-3** Another theme's entry, and a list without this theme, stay unchanged.
 - **AC-4** Saving: tags stripped, whitespace trimmed (also when character 100 is a space, and
   U+00A0), longer than 100 characters cut to 100 (a supplementary-plane character counts as one),
@@ -111,8 +120,11 @@ official hook; these are not reasonable for a display name):
 - **AC-5** `DataPurge::run()` deletes `sfx_general_theme_name`.
 - **AC-6** Customizer panel title replaced only for this active theme and only with a non-empty
   name; an absent `themes` panel is a no-op, no error.
+- **AC-6a** At a Glance: core's format string with a name → `%2$s` replaced by the encoded name,
+  linked only with `switch_themes`, `%` doubled (`100% Pure` → result passes through `sprintf`
+  as `100% Pure`); a different format string, or an empty name → returned unchanged.
 - **AC-7** Real browser on the local site: the field in the Theme Preview tab (label above, both
-  fields), the Themes screen before/after, Theme Details after, the Customizer panel after;
+  fields), the Themes screen before/after, Theme Details after, the Customizer panel after, At a Glance after (Custom Dashboard off or default dashboard);
   evidence under `docs/superpowers/evidence/`. Before the first write the option's prior state
   (absent or its value) is recorded; afterwards — also when a step fails — exactly that state is
   restored and checked with `ddev wp option get`. The run is manual (no harness script), so the
