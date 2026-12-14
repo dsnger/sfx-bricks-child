@@ -61,6 +61,11 @@ references an entry here must still be able to find it.
       `PICKER_LIMIT` 200); only more than 200 untitled posts of one type would hide some.
 
 ## Next
+- [ ] **Theme author: multisite network Themes list** (Gate A gataut3k spec pass 2, MINOR, accepted, not
+      repaired) — the spec [2026-12-14-theme-author-design.md](docs/superpowers/specs/2026-12-14-theme-author-design.md)
+      lists the network Themes list under "no hook", but WordPress 7.2 passes its author entry through
+      `theme_row_meta` (`class-wp-ms-themes-list-table.php:802`). Correct the spec's Limits to "hook exists, left
+      out" (network admins see what is installed), or decide to filter it.
 - [ ] **Living-docs build record in every Gate B call** (Gate B lc7pll4x quality pass 1, MINOR, accepted, not
       repaired) — the record was sent only with the spec slot; send it in both slots' `whatWasImplemented`.
 - [ ] **Site Check delivery line: boundary wording** (Gate B gblook5r risk pass 3, MINOR, accepted, not repaired) —
