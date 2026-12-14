@@ -334,7 +334,11 @@ class Settings
             );
         }
 
-        // Theme preview image: its own option in this form (root service \SFX\ThemePreviewImage).
+        // Theme name and preview image: own options in this form (root services \SFX\ThemeName, \SFX\ThemePreviewImage).
+        register_setting(self::$OPTION_GROUP, \SFX\ThemeName::OPTION, [
+            'type' => 'string',
+            'sanitize_callback' => [\SFX\ThemeName::class, 'sanitize'],
+        ]);
         register_setting(self::$OPTION_GROUP, \SFX\ThemePreviewImage::OPTION, [
             'type' => 'string',
             'sanitize_callback' => [\SFX\ThemePreviewImage::class, 'sanitize'],
@@ -344,6 +348,18 @@ class Settings
             __('Theme Preview', 'sfxtheme'),
             '__return_false',
             self::$OPTION_GROUP
+        );
+        add_settings_field(
+            \SFX\ThemeName::OPTION,
+            __('Theme Name', 'sfxtheme'),
+            [\SFX\ThemeName::class, 'render_field'],
+            self::$OPTION_GROUP,
+            self::$OPTION_NAME.'_preview_section',
+            [
+                'id' => \SFX\ThemeName::OPTION,
+                'label_for' => \SFX\ThemeName::OPTION,
+                'description' => __('Replaces this theme\'s name under Appearance → Themes, in the Customizer and in At a Glance, while this theme is active. Leave empty to show the name from style.css.', 'sfxtheme'),
+            ]
         );
         add_settings_field(
             \SFX\ThemePreviewImage::OPTION,
