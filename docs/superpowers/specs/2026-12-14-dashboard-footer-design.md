@@ -6,8 +6,10 @@ and text reach admin HTML output, and (Part 2) an admin upload is validated and 
 deleted (trust boundary, escaping, file deletion), so security is not `none`. Risk stays `standard`
 after the amendment: the new root service is used by one module and `DataPurge` only, adds no
 endpoint, no migration and no contract other modules build on; every write still goes through
-`options.php` with nonce and `manage_options`. Verification boundary: unit tests of the service
-(saving table, naming, deletion guards, purge) plus a real-browser run on the local site.
+`options.php` with nonce and `manage_options`. Amendment (2) adds a shared client script used by the
+Custom Dashboard logo fields and the preview field; it changes no server rule, so the levels stay.
+Verification boundary: unit tests of the service (saving table, naming, deletion guards, purge) plus
+real-browser runs on the local site, including AC-11 for both consumers of the shared script.
 **Gate A:** runs — risk standard; security standard; evidence battery+check (lean mode: security is not `none`)
 **Checkpoints:** none
 
@@ -103,7 +105,13 @@ every path that does not post the key anew.
   file; a non-raster file (e.g. SVG) is refused even for a user with `unfiltered_upload`; purge
   deletes the file after the option, with the same guards.
 - **AC-10** Screenshots: the General Theme Options field, Appearance → Themes before/after and the
-  theme-details view, real browser.
+  theme-details view, real browser; after amendment (2) also the logo row and the preview row side
+  by side, a chosen image, and after "Entfernen".
+- **AC-11** (amendment 2) Real-browser behaviour: the shared script loads on both pages; the agency
+  logo and contact logo still choose, preview, remove and save as before (SVG and the 200 KB limit
+  still apply to them); the preview field chooses, previews, removes and saves, refuses an SVG and a
+  file over 2 MB in the browser, restores its preview after a refused file, and with JavaScript
+  disabled uploads and removes through the native input and checkbox.
 
 ## Part 2 — theme preview image (added 2026-12-14 by the orchestrator, relaying Daniel)
 
@@ -170,9 +178,9 @@ degradieren". Baseline: 23afa0b (Gate A cycle gaprev5m closed).
 media-library attachment. Own option `sfx_general_theme_preview_image` (prefix of General Theme Options,
 `sfx_general_`), a string: the uploaded file's URL or `''`. Registered in the group
 `sfx_general_options` (same form, `options.php`, its nonce and `manage_options` check) with
-`ThemePreviewImage::sanitize()` as sanitize callback. A section "Theme Preview" with one field card on
-the General Theme Options page (a tab of its own, like the existing sections); the card shows label
-and description above the control, as every card there. The form gets
+`ThemePreviewImage::sanitize()` as sanitize callback. A section "Theme Preview" on the General Theme
+Options page (a tab of its own, like the existing sections), rendered as a `form-table` row like the
+logo row: label left, control, description below (D17). The form gets
 `enctype="multipart/form-data"`.
 
 **Effect:** `ThemePreviewImage::register()`, called by the GeneralThemeOptions controller, adds the
@@ -255,15 +263,25 @@ containment).
   deleted (permissions) stays, with no report. None loses the stored setting or touches files outside
   this upload's family.
 - **D17 — the logo field's markup and behaviour, shared (supersedes D15).** The logo's upload
-  handlers move unchanged from `inc/CustomDashboard/assets/admin-script.js` into
-  `assets/js/backend/logo-upload.js` (the shared admin-script home, like `post-picker.js`); the
-  Custom Dashboard settings page and the preview field enqueue it. The preview field uses the logo's
+  handlers are extracted from `inc/CustomDashboard/assets/admin-script.js` into
+  `assets/js/backend/logo-upload.js` (the shared admin-script home, like `post-picker.js`) and
+  minimally extended; the Custom Dashboard settings page and the preview field enqueue it. The
+  extensions: per-field allowed types (`accept`), size limit and messages from data attributes, with
+  the logo's current values (PNG/JPG/SVG/WebP, 200 KB, English) as the defaults, so a logo field
+  behaves as today; progressive enhancement (below); and a consistent preview: the field remembers
+  its state (the preview at page load, or empty after "Entfernen"), a rejected or cancelled
+  selection restores that state, and a file read that finishes after a newer selection or after
+  "Entfernen" is ignored. That last part fixes the same glitch for the logos (a rejected file could
+  leave the previous pending preview visible); their normal choose/remove behaviour is unchanged. The
+  preview's `was` is a separate hidden input the script never changes (unlike the logo's
+  `.sfx-logo-url`, which "Entfernen" clears). The preview field uses the logo's
   classes and markup (`.sfx-logo-upload`, hidden-until-JS buttons "Bild auswählen" / "Entfernen",
   `.sfx-logo-preview` with the same inline image style, `<p class="description">` below) and adds
   only what its server contract needs: the hidden `was`, a remove checkbox `[remove]` that
   "Entfernen" ticks (choosing a new file unticks it), and data attributes for its limit (2 MB) and
   its translated client messages; a logo field without them keeps today's values and English
-  messages. The server still decides everything (D9, D12). Without JavaScript the native file input
+  messages; its type list is PNG/JPG/WebP (D9), so an SVG is refused in the browser too. The server
+  still decides everything (D9, D12). Without JavaScript the native file input
   and the "Bild entfernen" checkbox stay visible and the buttons stay hidden, so the field still
   works. The section renders as a `form-table` row (label left) instead of an option card.
 - **D15 — superseded by D17.** (was: no JavaScript: a visible file input and a "Remove image" checkbox; every check runs on
