@@ -11731,6 +11731,22 @@ msgid "Theme Name"
 msgstr "Theme-Name"
 
 #: inc/GeneralThemeOptions/Settings.php
+msgid "Theme Author"
+msgstr "Theme-Autor"
+
+#: inc/GeneralThemeOptions/Settings.php
+msgid "Replaces this theme's author under Appearance → Themes while this theme is active. Without an author link it is shown without a link. Leave empty to show the author from style.css."
+msgstr "Ersetzt den Autor dieses Themes unter Design → Themes, solange dieses Theme aktiv ist. Ohne Autor-Link erscheint er ohne Link. Leer lassen, um den Autor aus style.css anzuzeigen."
+
+#: inc/GeneralThemeOptions/Settings.php
+msgid "Author Link"
+msgstr "Autor-Link"
+
+#: inc/GeneralThemeOptions/Settings.php
+msgid "Web address the author name links to, starting with https:// or http://. Without an author name, the author from style.css links here. Leave empty to keep the link from style.css, or no link when an author name is set."
+msgstr "Webadresse, auf die der Autorname verlinkt, beginnend mit https:// oder http://. Ohne Autorname verlinkt der Autor aus style.css hierher. Leer lassen, um den Link aus style.css zu behalten – oder keinen Link, wenn ein Autorname eingetragen ist."
+
+#: inc/GeneralThemeOptions/Settings.php
 msgid "Replaces this theme's name under Appearance → Themes, in the Customizer and in At a Glance, while this theme is active. Leave empty to show the name from style.css."
 msgstr "Ersetzt den Namen dieses Themes unter Design → Themes, im Customizer und in „Auf einen Blick“, solange dieses Theme aktiv ist. Leer lassen, um den Namen aus style.css anzuzeigen."
 
