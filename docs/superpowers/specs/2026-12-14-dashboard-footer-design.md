@@ -2,8 +2,12 @@
 
 **Date:** 2026-12-14 · **Story:** none — the orchestrator's brief in this session, relaying Daniel
 **Profile:** risk standard; security standard; evidence battery+check — derived: an admin-entered URL
-and text reach admin HTML output (trust boundary, escaping), so security is not `none`; no shared
-contract, migration or new endpoint, so risk is `standard`.
+and text reach admin HTML output, and (Part 2) an admin upload is validated and stored files are
+deleted (trust boundary, escaping, file deletion), so security is not `none`. Risk stays `standard`
+after the amendment: the new root service is used by one module and `DataPurge` only, adds no
+endpoint, no migration and no contract other modules build on; every write still goes through
+`options.php` with nonce and `manage_options`. Verification boundary: unit tests of the service
+(saving table, naming, deletion guards, purge) plus a real-browser run on the local site.
 **Gate A:** runs — risk standard; security standard; evidence battery+check (lean mode: security is not `none`)
 **Checkpoints:** none
 
@@ -117,12 +121,15 @@ Baseline: bf2bd29 (Gate A cycle dfoot7k2 closed). The footer part above is uncha
 | Field `brand_theme_screenshot` in `sfx_custom_dashboard`, Brand & Styling → Welcome Header, both tab maps | dropped — per the decision: "gehört in die allgemeinen Theme-Einstellungen … eigene Option dort" | none |
 | Upload through `Settings::handle_logo_upload()` (parameterised), logo UI and `admin-script.js` | dropped — the CustomDashboard upload code stays as on `main`; replaced by the root service below ("Den Upload-/Lösch-Helper also als gemeinsamen Dienst unter inc/") | none |
 | Effect: `wp_prepare_themes_for_js` filter, this theme only, Customizer list | kept — now registered by the root service | none |
+| Effect's eligibility "passes D3's http/https helper" | changed → only **our own upload** (uploads base URL + generated name, see Effect); stricter, since the value can only come from the service's upload | none |
+| Upload "into uploads, no media-library attachment" | kept — the service uses `wp_handle_upload()` and creates no attachment | none |
 | Boundary (active theme only; unfiltered core paths) | kept | none |
 | D8 independent of the dashboard switch | changed → General Theme Options has no activation option and is always loaded; the image does not depend on any dashboard setting | none |
 | D9 formats, 2 MB, server-side raster check | kept | none |
-| D10 deletion after the save, guards, converted copies | kept — the hook is `update_option_sfx_general_theme_preview_image` | none |
+| D10 deletion after the save, guards | kept — the hook is `update_option_sfx_general_theme_preview_image` | none |
+| Deleting the Image Optimizer's converted copies with the file | adopted from the intervening build (ee77663, found in the live run: the theme's Image Optimizer converts uploads and adds size copies); not in the approved Part 2 text | none |
 | D11 purge deletes the file, no export | kept — `DataPurge` lists the new option and deletes the files through the root service ("DataPurge (inkl. Datei löschen), Export-Entscheidung wie vorher (nicht exportieren)") | none |
-| D12 posted value not trusted, `_was` rule | kept, reshaped for an own option (table below) | none |
+| D12 posted value not trusted, `_was` rule | kept and extended: an upload needs a current `was` too (table below) | none |
 | AC-8, AC-9, AC-10 | kept; AC-10's settings screenshot is retaken on the new page | AC-10 reworded (settings page) |
 
 - **Added without an earlier condition:** D14 (root service), D15 (form without JavaScript) → per
@@ -138,7 +145,8 @@ Baseline: bf2bd29 (Gate A cycle dfoot7k2 closed). The footer part above is uncha
 - **Reviews already run:** Gate A cycle dfoot7k2 reviewed the CustomDashboard placement; the new
   service and option are security-relevant, so a new Gate A cycle reviews this amendment.
 
-**Option and field:** own option `sfx_general_theme_preview_image` (prefix of General Theme Options,
+**Option and field:** uploads go into the uploads folder through `wp_handle_upload()`, never as a
+media-library attachment. Own option `sfx_general_theme_preview_image` (prefix of General Theme Options,
 `sfx_general_`), a string: the uploaded file's URL or `''`. Registered in the group
 `sfx_general_options` (same form, `options.php`, its nonce and `manage_options` check) with
 `ThemePreviewImage::sanitize()` as sanitize callback. A section "Theme Preview" with one field card on
@@ -149,7 +157,9 @@ and description above the control, as every card there. The form gets
 **Effect:** `ThemePreviewImage::register()`, called by the GeneralThemeOptions controller, adds the
 `wp_prepare_themes_for_js` filter: this theme's entry only (keyed by this theme's directory name) gets
 `['screenshot'] = [$url]` when the stored value is **our own upload**: a string that starts with this
-site's uploads base URL plus `/` and whose file name matches `theme-screenshot-[A-Za-z0-9-]+.<ext>`.
+site's uploads base URL plus `/` and whose file name matches `theme-screenshot-<digits>-<8 letters or
+digits>.<ext>` — the name the service generates for every upload (`time()` plus
+`wp_generate_password(8, false)`), so two uploads never share a stem.
 Anything else leaves the entry unchanged. `screenshot.png` is never touched.
 
 **Boundary (accepted):** unchanged from before — only while this theme is active; `update-core.php`,
@@ -160,7 +170,8 @@ rendered with), `[remove]` (a checkbox "Remove image") and the file `sfx_general
 
 | Posted | Result |
 |---|---|
-| a file that uploads and validates | its URL |
+| a file that uploads and validates, `was` equal to the stored value | its URL |
+| a file, `was` different from the stored value (the image changed in another tab meanwhile) | **stored value kept**, nothing uploaded, settings error "changed meanwhile, reload the page" |
 | a file that fails (upload error, size, type) | **stored value kept**, settings error shown |
 | no file, `remove` = 1 and `was` equal to the stored value | `''` |
 | no file, anything else (`remove` with a stale `was`, unticked, a non-array value from an import or `update_option()`) | **stored value kept** |
@@ -169,8 +180,12 @@ WordPress sanitizes twice when the option does not exist yet (`update_option()` 
 the second call receives the first call's result, which is therefore accepted once more in the
 same request (no second upload).
 
+**Messages:** the General Theme Options page calls `settings_errors()` above its form (it shows none
+today; WordPress adds that call by itself only under Settings), so the service's errors and the
+"Settings saved" notice appear there.
+
 **Deleting (D10):** on `update_option_sfx_general_theme_preview_image` (after the write), when the
-old value is our own upload (rule above) and differs from the new one, its file family —
+old value is our own upload (rule above), differs from the new one and has a different stem, its file family —
 `<stem>.<ext>` and the Image Optimizer's `<stem>-<w>[x<h>].<ext>` copies in the same folder — is
 deleted, each file through `wp_delete_file_from_directory($file, $uploads_basedir)` (realpath
 containment).
@@ -201,11 +216,23 @@ containment).
   `wp-includes/class-wp-theme.php` (`get_screenshot()`), `wp-admin/includes/file.php`
   (`unfiltered_upload` bypass), `wp-includes/option.php` (`update_option()` → `add_option()` on a
   missing option, both sanitizing), `wp-admin/options.php` (every option of the group is updated from
-  `$_POST`, `null` when absent).
+  `$_POST`, `null` when absent). Context7 for the settings API (same library): `register_setting()`
+  adds `sanitize_option_{$option}`; `update_option()` sanitizes, returns early when the value is
+  unchanged (no `update_option_{$option}` action then) and calls `add_option()` when the option is
+  missing; `settings_errors()` displays `add_settings_error()` messages — all present before 6.1.
+  The footer's `esc_url()`/`esc_url_raw()` protocols parameter (D3) is unchanged and long-standing.
 - **D14 — root service `inc/ThemePreviewImage.php`** (`SFX\ThemePreviewImage`): option name,
   sanitize, field rendering, upload, deletion, themes filter. Used by GeneralThemeOptions
   (registration, settings field) and `DataPurge` (purge). `AGENTS.md` § Architecture lists it with
   the other root services.
+- **D16 — accepted limits** (single-admin settings page; each would need locking or a cleanup
+  queue out of proportion to the risk): two saves of this form, or a save and a purge, in the same
+  instant can each act on the value they read (last write wins; at worst one image's files stay
+  behind); a request larger than PHP's `post_max_size` arrives empty and WordPress' `options.php`
+  shows its own page instead of our message (the 2 MB limit is far below the usual 8 MB+); a failed
+  database write after a successful upload leaves the new files unreferenced; a file that cannot be
+  deleted (permissions) stays, with no report. None loses the stored setting or touches files outside
+  this upload's family.
 - **D15 — no JavaScript:** a visible file input and a "Remove image" checkbox; every check runs on
   the server and reports a translated settings error, so no untranslated browser message exists.
 
