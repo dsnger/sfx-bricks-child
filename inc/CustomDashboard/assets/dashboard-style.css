@@ -2046,7 +2046,8 @@ body:not(.sfx-sidebar-collapsed) .sfx-sidebar-icon-close {
     text-align: center;
 }
 
-.sfx-dashboard-container .sfx-dashboard-footer a {
+.sfx-dashboard-container .sfx-dashboard-footer a,
+.sfx-dashboard-container .sfx-dashboard-footer > span {
     display: inline-flex;
     align-items: center;
     gap: 6px;

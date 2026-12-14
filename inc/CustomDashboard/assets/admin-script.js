@@ -697,16 +697,17 @@
 
             if (file) {
                 // Validate file type
-                var validTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml', 'image/webp'];
+                var validTypes = (input.attr('accept') || 'image/png,image/jpeg,image/jpg,image/svg+xml,image/webp').split(',');
                 if (validTypes.indexOf(file.type) === -1) {
-                    alert('Invalid file type. Please use PNG, JPG, SVG, or WebP.');
+                    alert('Invalid file type. Please use ' + (input.data('typeLabel') || 'PNG, JPG, SVG, or WebP') + '.');
                     input.val('');
                     return;
                 }
 
-                // Validate file size (200KB)
-                if (file.size > 204800) {
-                    alert('File too large. Maximum size is 200KB.');
+                // Validate file size (per field, logos 200KB)
+                var maxSize = parseInt(input.data('maxSize'), 10) || 204800;
+                if (file.size > maxSize) {
+                    alert(maxSize === 204800 ? 'File too large. Maximum size is 200KB.' : 'File too large. Maximum size is ' + Math.round(maxSize / 1048576) + ' MB.');
                     input.val('');
                     return;
                 }

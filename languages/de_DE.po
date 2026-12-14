@@ -11681,3 +11681,51 @@ msgstr "%1$s Version %2$s ist verfügbar."
 
 msgid "Update now"
 msgstr "Jetzt aktualisieren"
+
+#: inc/CustomDashboard/Settings.php
+msgid "Show Footer Line"
+msgstr "Footer-Zeile anzeigen"
+
+#: inc/CustomDashboard/Settings.php
+msgid "Show the line with the heart at the bottom of the dashboard."
+msgstr "Zeigt die Zeile mit dem Herz unten im Dashboard."
+
+#: inc/CustomDashboard/Settings.php
+msgid "Footer Text"
+msgstr "Footer-Text"
+
+#: inc/CustomDashboard/Settings.php
+msgid "Leave empty for the default text \"Made by smilefx.io\"."
+msgstr "Leer lassen für den Standardtext „Erstellt von smilefx.io“."
+
+#: inc/CustomDashboard/Settings.php
+msgid "Footer Link"
+msgstr "Footer-Link"
+
+#: inc/CustomDashboard/Settings.php
+msgid "Full web address starting with https://. Leave empty: the default text links to smilefx.io, your own text shows without a link."
+msgstr "Vollständige Webadresse, beginnend mit https://. Leer lassen: Der Standardtext verlinkt auf smilefx.io, ein eigener Text erscheint ohne Link."
+
+#: inc/CustomDashboard/Settings.php
+msgid "Theme Preview Image"
+msgstr "Theme-Vorschaubild"
+
+#: inc/CustomDashboard/Settings.php
+msgid "Replaces this theme's preview image under Appearance → Themes. PNG, JPG or WebP, max. 2 MB; 1200 × 900 pixels recommended. Used while this theme is active, even when the custom dashboard is switched off."
+msgstr "Ersetzt das Vorschaubild dieses Themes unter Design → Themes. PNG, JPG oder WebP, max. 2 MB; empfohlen sind 1200 × 900 Pixel. Gilt, solange dieses Theme aktiv ist, auch wenn das Custom Dashboard ausgeschaltet ist."
+
+#: inc/CustomDashboard/Settings.php
+msgid "Choose Image"
+msgstr "Bild auswählen"
+
+#: inc/CustomDashboard/Settings.php
+msgid "The file could not be uploaded. Please try again."
+msgstr "Die Datei konnte nicht hochgeladen werden. Bitte versuche es erneut."
+
+#: inc/CustomDashboard/Settings.php
+msgid "File too large. Maximum size is 2 MB."
+msgstr "Datei zu groß. Maximale Größe ist 2 MB."
+
+#: inc/CustomDashboard/Settings.php
+msgid "Invalid file type. Please use PNG, JPG or WebP."
+msgstr "Ungültiger Dateityp. Bitte verwende PNG, JPG oder WebP."

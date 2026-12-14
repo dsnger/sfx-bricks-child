@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Custom Dashboard: the footer line "Made by smilefx.io" can be switched off, and its text and link changed, under Custom Dashboard → General ("Show Footer Line", "Footer Text", "Footer Link"). Empty fields keep today's line; your own text with an empty link shows without a link. Only full `http`/`https` addresses are used as the link. Sites that never touch the fields look exactly as before, also after saving another tab or importing an older export.
+- Custom Dashboard: "Theme Preview Image" under Brand & Styling → Welcome Header replaces this theme's preview image under Appearance → Themes (grid, details and the Customizer's theme list), uploaded like the agency logo (PNG, JPG or WebP, up to 2 MB; no media-library entry). `screenshot.png` stays untouched, so theme updates keep the setting. It applies while this theme is active, also with the custom dashboard switched off; the updates page, the multisite network themes list and the REST API still show `screenshot.png`. Replacing or removing the image deletes the earlier file. The image is not exported.
+
 ## [0.45.4] - 2026-12-11
 
 ### Fixed

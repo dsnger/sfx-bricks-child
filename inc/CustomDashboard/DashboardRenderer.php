@@ -145,13 +145,47 @@ class DashboardRenderer
 
             <?php $this->render_positioned_sections('below_widgets'); ?>
 
-            <footer class="sfx-dashboard-footer">
-                <a href="https://smilefx.io" target="_blank" rel="noopener noreferrer">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" /></svg>
-                    <?php esc_html_e('Made by smilefx.io', 'sfxtheme'); ?>
-                </a>
-            </footer>
+            <?php $this->render_footer(); ?>
         </div>
+        <?php
+    }
+
+    /**
+     * Render the footer line: off, or text with the heart, linked when a
+     * link applies (spec 2026-12-14-dashboard-footer-design.md, rules 1-4).
+     *
+     * @return void
+     */
+    private function render_footer(): void
+    {
+        if (!$this->is_enabled('footer_enabled')) {
+            return;
+        }
+
+        $text = $this->get_option('footer_text', '');
+        $text = is_string($text) ? trim($text) : '';
+        $url = Settings::http_url($this->get_option('footer_url', ''));
+        if ($url === '' && $text === '') {
+            $url = 'https://smilefx.io';
+        }
+        if ($text === '') {
+            $text = __('Made by smilefx.io', 'sfxtheme');
+        }
+        $heart = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" /></svg>';
+        ?>
+            <footer class="sfx-dashboard-footer">
+                <?php if ($url !== ''): ?>
+                <a href="<?php echo esc_url($url); ?>" target="_blank" rel="noopener noreferrer">
+                    <?php echo $heart; // constant markup ?>
+                    <?php echo esc_html($text); ?>
+                </a>
+                <?php else: ?>
+                <span>
+                    <?php echo $heart; // constant markup ?>
+                    <?php echo esc_html($text); ?>
+                </span>
+                <?php endif; ?>
+            </footer>
         <?php
     }
 

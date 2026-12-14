@@ -38,6 +38,9 @@ class Controller
         add_action('sfx_init_settings', [$this, 'handle_dashboard']);
         add_action('sfx_init_admin_features', [$this, 'setup_admin_hooks']);
 
+        // The theme preview image applies whatever enable_custom_dashboard says (spec D8).
+        add_filter('wp_prepare_themes_for_js', [self::class, 'replace_theme_screenshot']);
+
         // Register AJAX handlers for user notes
         add_action('wp_ajax_sfx_save_user_note', [$this, 'ajax_save_user_note']);
 
@@ -420,6 +423,27 @@ class Controller
             'error' => 'Missing CustomDashboard Controller class in theme',
             'hook' => null,
         ];
+    }
+
+    /**
+     * Show the uploaded preview image for this theme's entry only, in
+     * Appearance → Themes and the Customizer's theme list (spec Part 2).
+     *
+     * @param mixed $themes Prepared themes keyed by stylesheet.
+     * @return mixed
+     */
+    public static function replace_theme_screenshot($themes)
+    {
+        $slug = basename(dirname(__DIR__, 2));
+        if (!is_array($themes) || !isset($themes[$slug]) || !is_array($themes[$slug])) {
+            return $themes;
+        }
+        $options = get_option(Settings::$option_name, []);
+        $url = Settings::http_url(is_array($options) ? ($options['brand_theme_screenshot'] ?? '') : '');
+        if ($url !== '') {
+            $themes[$slug]['screenshot'] = [$url];
+        }
+        return $themes;
     }
 
     /**
