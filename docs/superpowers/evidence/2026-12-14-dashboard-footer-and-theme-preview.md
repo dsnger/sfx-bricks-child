@@ -28,8 +28,8 @@ old location is superseded.
 | Step | How | Observed | Screenshot |
 |---|---|---|---|
 | Before | Appearance → Themes | `screenshot.png` | [before](2026-12-14-theme-preview-before.jpg) |
-| Field | General Theme Options, tab "Theme-Vorschau" | card in the page's style, label and description above the control; form `enctype=multipart/form-data` | — |
-| Upload (option not yet in the database) | 1200×900 PNG, "Änderungen speichern" | option `…/uploads/2026/12/theme-screenshot-<time>-<rand>.webp` (Image Optimizer converted it, copies `-150x150`, `-300`, `-600`, `-1200`); exactly one upload although WordPress sanitized twice; "Die Einstellungen wurden gespeichert." shown once; `sfx_general_options` unchanged | [settings](2026-12-14-theme-preview-settings.jpg) |
+| Field (first build, superseded by the logo-style field below) | General Theme Options, tab "Theme-Vorschau" | option card; form `enctype=multipart/form-data` | — |
+| Upload (option not yet in the database) | 1200×900 PNG, "Änderungen speichern" | option `…/uploads/2026/12/theme-screenshot-<time>-<rand>.webp` (Image Optimizer converted it, copies `-150x150`, `-300`, `-600`, `-1200`); exactly one upload although WordPress sanitized twice; "Die Einstellungen wurden gespeichert." shown once; `sfx_general_options` unchanged | — |
 | AC-8 grid | Appearance → Themes | our card shows the upload; Bricks and Ipsum keep their `screenshot.png`/`.jpg` | [after](2026-12-14-theme-preview-after.jpg) |
 | AC-8 details | theme details overlay | upload shown | [details](2026-12-14-theme-preview-details.jpg) |
 | D9 SVG | an SVG with a `<script>` chosen (no browser-side check any more) and saved | notice "Ungültiger Dateityp. Bitte verwende PNG, JPG oder WebP."; option and files unchanged; no SVG in uploads | — |
@@ -41,6 +41,27 @@ old location is superseded.
 
 Earlier run at the old location (Custom Dashboard, superseded code) also showed the Customizer's
 installed-themes list using the upload for this theme only; the filter is the same.
+
+## Preview field like the agency-logo field (amendment 2, AC-10, AC-11)
+
+Shared script `assets/js/backend/logo-upload.js`, test site on this branch, Chrome. `alert()` was
+replaced by a recorder in the page so the browser messages could be read without blocking dialogs.
+
+| Step | Observed | Screenshot |
+|---|---|---|
+| Side by side | agency-logo row and preview row: same buttons, preview frame, description below, label left | [side by side](2026-12-14-logo-and-preview-field-side-by-side.jpg) |
+| Preview field, nothing stored | script loaded; "Bild auswählen" shown, "Entfernen" and the native input hidden; label "Theme-Vorschaubild" in the left column | [empty](2026-12-14-preview-field-empty.jpg) |
+| Choose a PNG | preview appears, "Entfernen" appears; saved → option set, "Die Einstellungen wurden gespeichert." | [chosen](2026-12-14-preview-field-chosen.jpg) |
+| Gate B case: stored image → "Entfernen" → valid JPG → SVG | after the SVG: message "Ungültiger Dateityp. Bitte verwende PNG, JPG oder WebP.", input empty, preview empty, remove checkbox ticked again | — |
+| Same with a 2.4 MB file | message "Datei zu groß. Maximale Größe ist 2 MB.", same restored removed state; saved → option `''`, all `theme-screenshot-*` files deleted | — |
+| Stored image → valid JPG → SVG | preview back to the stored image, remove not ticked, "Entfernen" shown | — |
+| Agency logo (Custom Dashboard) | shared and dashboard scripts loaded; an SVG still accepted with preview; a 2.4 MB PNG refused with the logo's unchanged message "File too large. Maximum size is 200KB." and the field back to empty (before, the SVG preview stayed); PNG chosen and saved → `brand_logo` set; "Entfernen" clears the hidden URL, saved → `''` | — |
+| Contact logo | stored SVG logo shown; choose PNG → preview; "Entfernen" → preview, file and hidden URL cleared (not saved) | — |
+| No JavaScript | the served HTML (fetched raw) has the native file input visible, both buttons `display: none`, the "Bild entfernen" checkbox visible; with the page put back into that state: the checkbox removed the image, the native input uploaded one (Themes grid shows it). Chrome's JavaScript was not switched off; the extension cannot do that | [no JS](2026-12-14-preview-field-nojs.jpg) |
+| debug.log | no entries from this run | — |
+
+Cleanup: test preview image and test agency logo (with their converted copies) deleted; agency logo
+empty as before; the stored contact logo untouched.
 
 Not run live (unit tests only): purge (it would wipe the shared test site's settings; pinned in
 `tests/data-purge-test.php` Case 12), the `unfiltered_upload` bypass and stale two-tab saves (pinned in
