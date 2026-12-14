@@ -2,14 +2,14 @@
 # This file is distributed under the same license as the Smilefx Bricks Child Theme theme.
 msgid ""
 msgstr ""
-"Project-Id-Version: Smilefx Bricks Child Theme 0.45.4\n"
+"Project-Id-Version: Smilefx Bricks Child Theme 0.46.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/sfx-bricks-child\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-11T09:42:45+00:00\n"
+"POT-Creation-Date: 2026-12-14T12:57:21+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: sfxtheme\n"
@@ -56,7 +56,7 @@ msgstr ""
 
 #: inc/ContactInfos/FieldRegistry.php:15
 #: inc/ContactInfos/PostType.php:299
-#: inc/CustomDashboard/Settings.php:1165
+#: inc/CustomDashboard/Settings.php:1189
 msgid "Company Name"
 msgstr ""
 
@@ -161,9 +161,9 @@ msgstr ""
 #: inc/ContactInfos/HelpTab.php:224
 #: inc/ContactInfos/PostType.php:107
 #: inc/ContactInfos/PostType.php:843
-#: inc/CustomDashboard/Settings.php:595
-#: inc/CustomDashboard/Settings.php:1576
-#: inc/ImportExport/Controller.php:357
+#: inc/CustomDashboard/Settings.php:598
+#: inc/CustomDashboard/Settings.php:1600
+#: inc/ImportExport/Controller.php:360
 msgid "Contact Information"
 msgstr ""
 
@@ -401,7 +401,7 @@ msgstr ""
 #: inc/ContactInfos/PostType.php:108
 #: inc/ContactInfos/PostType.php:119
 #: inc/CustomDashboard/AdminPage.php:162
-#: inc/CustomDashboard/Settings.php:828
+#: inc/CustomDashboard/Settings.php:831
 msgid "Contact Info"
 msgstr ""
 
@@ -652,8 +652,8 @@ msgid "Address"
 msgstr ""
 
 #: inc/ContactInfos/PostType.php:685
-#: inc/CustomDashboard/DashboardRenderer.php:868
-#: inc/CustomDashboard/Settings.php:1154
+#: inc/CustomDashboard/DashboardRenderer.php:902
+#: inc/CustomDashboard/Settings.php:1178
 msgid "Contact"
 msgstr ""
 
@@ -980,8 +980,8 @@ msgid "Not used (one organization only)"
 msgstr ""
 
 #: inc/ContactInfos/Schema/SettingsPage.php:198
-#: inc/CustomDashboard/Settings.php:578
-#: inc/CustomDashboard/Settings.php:804
+#: inc/CustomDashboard/Settings.php:581
+#: inc/CustomDashboard/Settings.php:807
 #: inc/Redirects/AdminPage.php:969
 #: inc/SiteCheck/AdminPage.php:99
 #: inc/SiteCheck/AdminPage.php:370
@@ -1068,16 +1068,16 @@ msgid "Statistics"
 msgstr ""
 
 #: inc/CustomDashboard/AdminPage.php:157
-#: inc/CustomDashboard/DashboardRenderer.php:759
-#: inc/CustomDashboard/Settings.php:865
-#: inc/CustomDashboard/Settings.php:963
-#: inc/CustomDashboard/Settings.php:997
-#: inc/CustomDashboard/Settings.php:3371
+#: inc/CustomDashboard/DashboardRenderer.php:793
+#: inc/CustomDashboard/Settings.php:868
+#: inc/CustomDashboard/Settings.php:966
+#: inc/CustomDashboard/Settings.php:1000
+#: inc/CustomDashboard/Settings.php:3400
 msgid "Quick Actions"
 msgstr ""
 
 #: inc/CustomDashboard/AdminPage.php:165
-#: inc/CustomDashboard/Settings.php:1584
+#: inc/CustomDashboard/Settings.php:1608
 msgid "Brand & Styling"
 msgstr ""
 
@@ -1086,7 +1086,7 @@ msgid "Color Mode"
 msgstr ""
 
 #: inc/CustomDashboard/AdminPage.php:179
-#: inc/CustomDashboard/Settings.php:1984
+#: inc/CustomDashboard/Settings.php:2012
 msgid "Brand Colors"
 msgstr ""
 
@@ -1111,7 +1111,7 @@ msgid "Section Toggles"
 msgstr ""
 
 #: inc/CustomDashboard/AdminPage.php:196
-#: inc/CustomDashboard/Settings.php:549
+#: inc/CustomDashboard/Settings.php:552
 msgid "Widgets"
 msgstr ""
 
@@ -1165,212 +1165,213 @@ msgstr ""
 msgid "Remove all additional custom CSS. The default dashboard styles will still apply."
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:117
-#: inc/CustomDashboard/Settings.php:2061
-#: inc/CustomDashboard/Settings.php:2335
+#: inc/CustomDashboard/AssetManager.php:126
+#: inc/CustomDashboard/Settings.php:2089
+#: inc/CustomDashboard/Settings.php:2363
 #: inc/MediaCredits/AdminPage.php:202
 #: inc/MediaCredits/AdminPage.php:226
+#: inc/ThemePreviewImage.php:155
 msgid "Remove"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:118
-#: inc/CustomDashboard/Settings.php:2332
+#: inc/CustomDashboard/AssetManager.php:127
+#: inc/CustomDashboard/Settings.php:2360
 #: inc/Redirects/RedirectsTable.php:189
 msgid "Edit"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:119
+#: inc/CustomDashboard/AssetManager.php:128
 #: inc/SocialMediaAccounts/FieldRegistry.php:16
 #: inc/SocialMediaAccounts/PostType.php:355
 msgid "Icon"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:120
-#: inc/CustomDashboard/Settings.php:2344
+#: inc/CustomDashboard/AssetManager.php:129
+#: inc/CustomDashboard/Settings.php:2372
 #: inc/Markdown/AdminPage.php:203
 #: inc/NavMenuQuery/MenuItemTags.php:255
 #: inc/SocialMediaAccounts/FieldRegistry.php:17
 msgid "Title"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:121
-#: inc/CustomDashboard/Settings.php:2352
+#: inc/CustomDashboard/AssetManager.php:130
+#: inc/CustomDashboard/Settings.php:2380
 #: inc/NavMenuQuery/MenuItemTags.php:256
 #: inc/SocialMediaAccounts/FieldRegistry.php:15
 msgid "URL"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:122
-#: inc/CustomDashboard/Settings.php:2296
-#: inc/CustomDashboard/Settings.php:2652
+#: inc/CustomDashboard/AssetManager.php:131
+#: inc/CustomDashboard/Settings.php:2324
+#: inc/CustomDashboard/Settings.php:2680
 msgid "Custom"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:123
-#: inc/CustomDashboard/Settings.php:2323
+#: inc/CustomDashboard/AssetManager.php:132
+#: inc/CustomDashboard/Settings.php:2351
 msgid "Untitled"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:124
-#: inc/CustomDashboard/Settings.php:2349
+#: inc/CustomDashboard/AssetManager.php:133
+#: inc/CustomDashboard/Settings.php:2377
 #: inc/SocialMediaAccounts/PostType.php:238
 msgid "Link Title"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:125
-#: inc/CustomDashboard/Settings.php:2372
+#: inc/CustomDashboard/AssetManager.php:134
+#: inc/CustomDashboard/Settings.php:2400
 msgid "SVG Icon"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:126
-#: inc/CustomDashboard/Settings.php:2365
+#: inc/CustomDashboard/AssetManager.php:135
+#: inc/CustomDashboard/Settings.php:2393
 msgid "Open in"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:127
-#: inc/CustomDashboard/Settings.php:2367
+#: inc/CustomDashboard/AssetManager.php:136
+#: inc/CustomDashboard/Settings.php:2395
 msgid "Same Tab"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:128
-#: inc/CustomDashboard/Settings.php:2368
+#: inc/CustomDashboard/AssetManager.php:137
+#: inc/CustomDashboard/Settings.php:2396
 msgid "New Tab"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:129
-#: inc/CustomDashboard/Settings.php:2379
+#: inc/CustomDashboard/AssetManager.php:138
+#: inc/CustomDashboard/Settings.php:2407
 msgid "Done"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:130
+#: inc/CustomDashboard/AssetManager.php:139
 msgid "Are you sure you want to remove this custom link?"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:132
-#: inc/CustomDashboard/Settings.php:2250
-#: inc/CustomDashboard/Settings.php:2268
-#: inc/CustomDashboard/Settings.php:2470
-#: inc/CustomDashboard/Settings.php:2488
+#: inc/CustomDashboard/AssetManager.php:141
+#: inc/CustomDashboard/Settings.php:2278
+#: inc/CustomDashboard/Settings.php:2296
+#: inc/CustomDashboard/Settings.php:2498
+#: inc/CustomDashboard/Settings.php:2516
 msgid "All Roles"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:133
+#: inc/CustomDashboard/AssetManager.php:142
 msgid "1 Role"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:134
+#: inc/CustomDashboard/AssetManager.php:143
 msgid "Roles"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:136
-#: inc/CustomDashboard/Settings.php:2241
+#: inc/CustomDashboard/AssetManager.php:145
+#: inc/CustomDashboard/Settings.php:2269
 msgid "Group Title"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:137
-#: inc/CustomDashboard/Settings.php:2412
+#: inc/CustomDashboard/AssetManager.php:146
+#: inc/CustomDashboard/Settings.php:2440
 msgid "+ Add Link"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:138
-#: inc/CustomDashboard/Settings.php:2288
+#: inc/CustomDashboard/AssetManager.php:147
+#: inc/CustomDashboard/Settings.php:2316
 msgid "Remove Group"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:139
+#: inc/CustomDashboard/AssetManager.php:148
 msgid "Are you sure you want to remove this group and all its links?"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:140
-#: inc/CustomDashboard/Settings.php:2285
+#: inc/CustomDashboard/AssetManager.php:149
+#: inc/CustomDashboard/Settings.php:2313
 msgid "Collapse/Expand"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:142
+#: inc/CustomDashboard/AssetManager.php:151
 msgid "Both title and URL are required"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:143
+#: inc/CustomDashboard/AssetManager.php:152
 msgid "Title is too long (max 100 characters)"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:144
+#: inc/CustomDashboard/AssetManager.php:153
 msgid "Invalid URL protocol"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:145
+#: inc/CustomDashboard/AssetManager.php:154
 msgid "Invalid SVG (must include <svg> tags)"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:147
+#: inc/CustomDashboard/AssetManager.php:156
 msgid "Select a WordPress Link"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:148
+#: inc/CustomDashboard/AssetManager.php:157
 msgid "Search links..."
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:149
-#: inc/CustomDashboard/Settings.php:2359
+#: inc/CustomDashboard/AssetManager.php:158
+#: inc/CustomDashboard/Settings.php:2387
 msgid "Browse WordPress Links"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:150
+#: inc/CustomDashboard/AssetManager.php:159
 msgid "Close"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:271
+#: inc/CustomDashboard/AssetManager.php:280
 msgid "Saving..."
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:272
+#: inc/CustomDashboard/AssetManager.php:281
 msgid "Saved!"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:273
+#: inc/CustomDashboard/AssetManager.php:282
 msgid "Error saving note."
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:274
+#: inc/CustomDashboard/AssetManager.php:283
 msgid "Reset to the default note? Your personal note will be deleted."
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:275
+#: inc/CustomDashboard/AssetManager.php:284
 msgid "Enter the link URL:"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:276
+#: inc/CustomDashboard/AssetManager.php:285
 msgid "Open link in new tab?"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:277
+#: inc/CustomDashboard/AssetManager.php:286
 #: inc/Redirects/RedirectsTable.php:254
 msgid "Yes"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:278
+#: inc/CustomDashboard/AssetManager.php:287
 #: inc/Redirects/RedirectsTable.php:254
 msgid "No"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:279
+#: inc/CustomDashboard/AssetManager.php:288
 msgid "HTML Code"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:280
-#: inc/CustomDashboard/DashboardRenderer.php:1358
+#: inc/CustomDashboard/AssetManager.php:289
+#: inc/CustomDashboard/DashboardRenderer.php:1392
 msgid "Save"
 msgstr ""
 
-#: inc/CustomDashboard/AssetManager.php:281
-#: inc/CustomDashboard/DashboardRenderer.php:1350
+#: inc/CustomDashboard/AssetManager.php:290
+#: inc/CustomDashboard/DashboardRenderer.php:1384
 msgid "Click edit to add your personal note..."
 msgstr ""
 
 #: inc/CustomDashboard/Controller.php:296
-#: inc/ImportExport/Controller.php:369
-#: inc/ImportExport/Controller.php:584
-#: inc/ImportExport/Controller.php:632
+#: inc/ImportExport/Controller.php:372
+#: inc/ImportExport/Controller.php:587
+#: inc/ImportExport/Controller.php:635
 msgid "Security check failed."
 msgstr ""
 
@@ -1386,125 +1387,125 @@ msgstr ""
 msgid "Note saved successfully."
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:151
+#: inc/CustomDashboard/DashboardRenderer.php:172
 msgid "Made by smilefx.io"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:221
-#: inc/CustomDashboard/Settings.php:574
+#: inc/CustomDashboard/DashboardRenderer.php:255
+#: inc/CustomDashboard/Settings.php:577
 msgid "Site Health"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:228
+#: inc/CustomDashboard/DashboardRenderer.php:262
 msgid "%d issue(s) need attention"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:236
+#: inc/CustomDashboard/DashboardRenderer.php:270
 msgid "View Details"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:242
+#: inc/CustomDashboard/DashboardRenderer.php:276
 msgid "Site health assistance needed"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:245
-#: inc/CustomDashboard/DashboardRenderer.php:336
+#: inc/CustomDashboard/DashboardRenderer.php:279
+#: inc/CustomDashboard/DashboardRenderer.php:370
 msgid "Contact Admin"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:277
+#: inc/CustomDashboard/DashboardRenderer.php:311
 msgid "All up to date"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:281
+#: inc/CustomDashboard/DashboardRenderer.php:315
 msgid "Updates required"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:285
+#: inc/CustomDashboard/DashboardRenderer.php:319
 msgid "%d update available"
 msgid_plural "%d updates available"
 msgstr[0] ""
 msgstr[1] ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:301
+#: inc/CustomDashboard/DashboardRenderer.php:335
 #: inc/WPOptimizer/classes/RestGuestAccess.php:405
 msgid "WordPress"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:308
+#: inc/CustomDashboard/DashboardRenderer.php:342
 msgid "Plugin"
 msgid_plural "Plugins"
 msgstr[0] ""
 msgstr[1] ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:315
+#: inc/CustomDashboard/DashboardRenderer.php:349
 msgid "Theme"
 msgid_plural "Themes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:321
+#: inc/CustomDashboard/DashboardRenderer.php:355
 msgid "No update permissions. Contact an admin."
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:328
+#: inc/CustomDashboard/DashboardRenderer.php:362
 msgid "View Updates"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:333
+#: inc/CustomDashboard/DashboardRenderer.php:367
 msgid "Plugin and theme update assistance needed"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:352
-#: inc/CustomDashboard/Settings.php:1028
+#: inc/CustomDashboard/DashboardRenderer.php:386
+#: inc/CustomDashboard/Settings.php:1031
 msgid "Welcome back, {user_name}! 👋"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:353
-#: inc/CustomDashboard/Settings.php:1035
+#: inc/CustomDashboard/DashboardRenderer.php:387
+#: inc/CustomDashboard/Settings.php:1038
 msgid "Here's what's happening with your projects today."
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:367
-#: inc/CustomDashboard/DashboardRenderer.php:886
-#: inc/CustomDashboard/Settings.php:1350
+#: inc/CustomDashboard/DashboardRenderer.php:401
+#: inc/CustomDashboard/DashboardRenderer.php:920
+#: inc/CustomDashboard/Settings.php:1374
 msgid "Agency Logo"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:398
+#: inc/CustomDashboard/DashboardRenderer.php:432
 msgid "View site"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:416
+#: inc/CustomDashboard/DashboardRenderer.php:450
 msgid "Toggle admin sidebar"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:439
+#: inc/CustomDashboard/DashboardRenderer.php:473
 msgid "Toggle color mode"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:512
-#: inc/CustomDashboard/Settings.php:2517
+#: inc/CustomDashboard/DashboardRenderer.php:546
+#: inc/CustomDashboard/Settings.php:2545
 msgid "Published Posts"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:518
-#: inc/CustomDashboard/Settings.php:2522
+#: inc/CustomDashboard/DashboardRenderer.php:552
+#: inc/CustomDashboard/Settings.php:2550
 #: inc/CustomScriptsManager/PostType.php:469
 #: inc/CustomScriptsManager/PostType.php:540
 #: inc/SiteCheck/Catalogue.php:334
 msgid "Pages"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:524
-#: inc/CustomDashboard/Settings.php:2527
+#: inc/CustomDashboard/DashboardRenderer.php:558
+#: inc/CustomDashboard/Settings.php:2555
 msgid "Media Files"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:530
-#: inc/CustomDashboard/Settings.php:561
-#: inc/CustomDashboard/Settings.php:796
-#: inc/CustomDashboard/Settings.php:2532
+#: inc/CustomDashboard/DashboardRenderer.php:564
+#: inc/CustomDashboard/Settings.php:564
+#: inc/CustomDashboard/Settings.php:799
+#: inc/CustomDashboard/Settings.php:2560
 #: inc/SiteCheck/Catalogue.php:223
 #: inc/SiteCheck/Catalogue.php:243
 #: inc/SiteCheck/Catalogue.php:253
@@ -1512,75 +1513,75 @@ msgstr ""
 msgid "Users"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:835
-#: inc/CustomDashboard/DashboardRenderer.php:1227
-#: inc/CustomDashboard/Settings.php:1462
+#: inc/CustomDashboard/DashboardRenderer.php:869
+#: inc/CustomDashboard/DashboardRenderer.php:1261
+#: inc/CustomDashboard/Settings.php:1486
 msgid "You can use <button type=\"button\" class=\"sfx-cmd-shortcut\" data-shortcut=\"cmd+k\"><kbd>Strg</kbd>/<kbd>Cmd</kbd>+<kbd>K</kbd></button> to access the command tool to manage WordPress."
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:969
+#: inc/CustomDashboard/DashboardRenderer.php:1003
 msgid "Form Submissions"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:975
+#: inc/CustomDashboard/DashboardRenderer.php:1009
 msgid "View All"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:985
+#: inc/CustomDashboard/DashboardRenderer.php:1019
 msgid "No form submissions yet."
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:995
+#: inc/CustomDashboard/DashboardRenderer.php:1029
 msgid "View submissions"
 msgstr ""
 
 #. translators: %d: number of submissions
-#: inc/CustomDashboard/DashboardRenderer.php:1011
+#: inc/CustomDashboard/DashboardRenderer.php:1045
 msgid "%d entry"
 msgid_plural "%d entries"
 msgstr[0] ""
 msgstr[1] ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:1090
-#: inc/CustomDashboard/Settings.php:2835
+#: inc/CustomDashboard/DashboardRenderer.php:1124
+#: inc/CustomDashboard/Settings.php:2863
 msgid "Site Health Status"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:1094
-#: inc/CustomDashboard/Settings.php:2834
+#: inc/CustomDashboard/DashboardRenderer.php:1128
+#: inc/CustomDashboard/Settings.php:2862
 msgid "Theme Settings Overview"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:1098
-#: inc/CustomDashboard/Settings.php:2836
+#: inc/CustomDashboard/DashboardRenderer.php:1132
+#: inc/CustomDashboard/Settings.php:2864
 msgid "At a Glance"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:1102
-#: inc/CustomDashboard/Settings.php:2837
+#: inc/CustomDashboard/DashboardRenderer.php:1136
+#: inc/CustomDashboard/Settings.php:2865
 msgid "Activity"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:1106
-#: inc/CustomDashboard/Settings.php:2838
+#: inc/CustomDashboard/DashboardRenderer.php:1140
+#: inc/CustomDashboard/Settings.php:2866
 msgid "Quick Draft"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:1110
-#: inc/CustomDashboard/Settings.php:2839
+#: inc/CustomDashboard/DashboardRenderer.php:1144
+#: inc/CustomDashboard/Settings.php:2867
 msgid "WordPress Events and News"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:1226
-#: inc/CustomDashboard/Settings.php:1455
+#: inc/CustomDashboard/DashboardRenderer.php:1260
+#: inc/CustomDashboard/Settings.php:1479
 msgid "Tip"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:1338
+#: inc/CustomDashboard/DashboardRenderer.php:1372
 msgid "Edit note"
 msgstr ""
 
-#: inc/CustomDashboard/DashboardRenderer.php:1357
+#: inc/CustomDashboard/DashboardRenderer.php:1391
 #: inc/Redirects/AdminPage.php:1146
 msgid "Cancel"
 msgstr ""
@@ -1589,1079 +1590,1103 @@ msgstr ""
 msgid "Unnamed Form"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:282
+#: inc/CustomDashboard/Settings.php:285
 msgid "Primary"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:283
+#: inc/CustomDashboard/Settings.php:286
 msgid "Secondary"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:284
+#: inc/CustomDashboard/Settings.php:287
 msgid "Accent"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:287
+#: inc/CustomDashboard/Settings.php:290
 msgid "Background"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:288
+#: inc/CustomDashboard/Settings.php:291
 msgid "Foreground"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:289
+#: inc/CustomDashboard/Settings.php:292
 msgid "Card"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:290
+#: inc/CustomDashboard/Settings.php:293
 msgid "Card Foreground"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:291
+#: inc/CustomDashboard/Settings.php:294
 msgid "Muted"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:292
+#: inc/CustomDashboard/Settings.php:295
 msgid "Muted Foreground"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:293
+#: inc/CustomDashboard/Settings.php:296
 msgid "Border"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:294
+#: inc/CustomDashboard/Settings.php:297
 msgid "Primary Foreground"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:295
+#: inc/CustomDashboard/Settings.php:298
 msgid "Secondary (Semantic)"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:296
+#: inc/CustomDashboard/Settings.php:299
 msgid "Secondary Foreground"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:299
+#: inc/CustomDashboard/Settings.php:302
 msgid "White"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:300
+#: inc/CustomDashboard/Settings.php:303
 msgid "Black"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:301
+#: inc/CustomDashboard/Settings.php:304
 msgid "Light Gray"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:302
+#: inc/CustomDashboard/Settings.php:305
 msgid "Gray"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:303
+#: inc/CustomDashboard/Settings.php:306
 msgid "Dark Gray"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:526
+#: inc/CustomDashboard/Settings.php:529
 msgid "Content"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:528
+#: inc/CustomDashboard/Settings.php:531
 msgid "All Posts"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:529
+#: inc/CustomDashboard/Settings.php:532
 msgid "Add New Post"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:530
+#: inc/CustomDashboard/Settings.php:533
 #: inc/CustomScriptsManager/PostType.php:845
 msgid "All Pages"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:531
+#: inc/CustomDashboard/Settings.php:534
 msgid "Add New Page"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:532
+#: inc/CustomDashboard/Settings.php:535
 msgid "Categories"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:533
+#: inc/CustomDashboard/Settings.php:536
 msgid "Tags"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:534
+#: inc/CustomDashboard/Settings.php:537
 #: inc/SiteCheck/Catalogue.php:334
 msgid "Comments"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:538
-#: inc/CustomDashboard/Settings.php:740
+#: inc/CustomDashboard/Settings.php:541
+#: inc/CustomDashboard/Settings.php:743
 msgid "Media"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:540
+#: inc/CustomDashboard/Settings.php:543
 msgid "Media Library"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:541
+#: inc/CustomDashboard/Settings.php:544
 msgid "Add New Media"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:545
+#: inc/CustomDashboard/Settings.php:548
 msgid "Appearance"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:547
-#: inc/CustomDashboard/Settings.php:780
+#: inc/CustomDashboard/Settings.php:550
+#: inc/CustomDashboard/Settings.php:783
 msgid "Themes"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:548
+#: inc/CustomDashboard/Settings.php:551
 msgid "Customize"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:550
-#: inc/CustomDashboard/Settings.php:820
+#: inc/CustomDashboard/Settings.php:553
+#: inc/CustomDashboard/Settings.php:823
 msgid "Menus"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:554
-#: inc/CustomDashboard/Settings.php:788
+#: inc/CustomDashboard/Settings.php:557
+#: inc/CustomDashboard/Settings.php:791
 msgid "Plugins"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:556
+#: inc/CustomDashboard/Settings.php:559
 msgid "Installed Plugins"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:557
+#: inc/CustomDashboard/Settings.php:560
 msgid "Add New Plugin"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:563
+#: inc/CustomDashboard/Settings.php:566
 msgid "All Users"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:564
+#: inc/CustomDashboard/Settings.php:567
 msgid "Add New User"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:565
+#: inc/CustomDashboard/Settings.php:568
 msgid "Your Profile"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:569
+#: inc/CustomDashboard/Settings.php:572
 msgid "Tools"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:571
+#: inc/CustomDashboard/Settings.php:574
 msgid "Available Tools"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:572
+#: inc/CustomDashboard/Settings.php:575
 #: inc/Redirects/AdminPage.php:1248
 #: inc/Redirects/RedirectsTable.php:245
 msgid "Import"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:573
+#: inc/CustomDashboard/Settings.php:576
 #: inc/Redirects/AdminPage.php:1282
 msgid "Export"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:580
-#: inc/CustomDashboard/Settings.php:1544
+#: inc/CustomDashboard/Settings.php:583
+#: inc/CustomDashboard/Settings.php:1568
 msgid "General Settings"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:581
+#: inc/CustomDashboard/Settings.php:584
 msgid "Writing"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:582
+#: inc/CustomDashboard/Settings.php:585
 msgid "Reading"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:583
+#: inc/CustomDashboard/Settings.php:586
 #: inc/SiteCheck/Catalogue.php:317
 msgid "Permalinks"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:587
+#: inc/CustomDashboard/Settings.php:590
 #: inc/ImportExport/AdminPage.php:84
 #: inc/ImportExport/AdminPage.php:154
 msgid "Theme Settings"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:589
+#: inc/CustomDashboard/Settings.php:592
 #: inc/SFXBricksChildAdmin.php:24
 #: inc/SFXBricksChildAdmin.php:25
 #: inc/SFXBricksChildAdmin.php:39
 msgid "Global Theme Settings"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:590
+#: inc/CustomDashboard/Settings.php:593
 #: inc/GeneralThemeOptions/Settings.php:302
 msgid "General Options"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:591
+#: inc/CustomDashboard/Settings.php:594
 msgid "Custom Dashboard"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:592
+#: inc/CustomDashboard/Settings.php:595
 #: inc/ThemeSettingsOverview/OverviewProvider.php:55
 #: inc/ThemeSettingsOverview/OverviewProvider.php:196
 msgid "WP Optimizer"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:593
+#: inc/CustomDashboard/Settings.php:596
 #: inc/ImageOptimizer/AdminPage.php:15
 #: inc/ThemeSettingsOverview/OverviewProvider.php:58
 msgid "Image Optimizer"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:594
+#: inc/CustomDashboard/Settings.php:597
 #: inc/ThemeSettingsOverview/OverviewProvider.php:213
 msgid "Security Headers"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:596
-#: inc/CustomDashboard/Settings.php:836
+#: inc/CustomDashboard/Settings.php:599
+#: inc/CustomDashboard/Settings.php:839
 msgid "Social Media"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:597
+#: inc/CustomDashboard/Settings.php:600
 #: inc/CustomScriptsManager/PostType.php:101
 #: inc/CustomScriptsManager/PostType.php:112
-#: inc/ImportExport/Controller.php:356
+#: inc/ImportExport/Controller.php:359
 msgid "Custom Scripts"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:605
+#: inc/CustomDashboard/Settings.php:608
 msgid "Bricks Builder"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:607
+#: inc/CustomDashboard/Settings.php:610
 msgid "Bricks Settings"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:608
+#: inc/CustomDashboard/Settings.php:611
 msgid "Bricks Templates"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:616
-#: inc/CustomDashboard/Settings.php:1720
+#: inc/CustomDashboard/Settings.php:619
+#: inc/CustomDashboard/Settings.php:1744
 msgid "WooCommerce"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:618
+#: inc/CustomDashboard/Settings.php:621
 msgid "Products"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:619
+#: inc/CustomDashboard/Settings.php:622
 msgid "Add Product"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:620
+#: inc/CustomDashboard/Settings.php:623
 msgid "Orders"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:621
+#: inc/CustomDashboard/Settings.php:624
 msgid "WooCommerce Settings"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:651
-#: inc/CustomDashboard/Settings.php:657
+#: inc/CustomDashboard/Settings.php:654
+#: inc/CustomDashboard/Settings.php:660
 msgid "All %s"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:666
-#: inc/CustomDashboard/Settings.php:672
+#: inc/CustomDashboard/Settings.php:669
+#: inc/CustomDashboard/Settings.php:675
 msgid "Add New %s"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:724
+#: inc/CustomDashboard/Settings.php:727
 msgid "New Post"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:732
+#: inc/CustomDashboard/Settings.php:735
 msgid "New Page"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:767
+#: inc/CustomDashboard/Settings.php:770
 msgid "New %s"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:812
+#: inc/CustomDashboard/Settings.php:815
 msgid "Bricks"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:927
-#: inc/CustomDashboard/Settings.php:3334
+#: inc/CustomDashboard/Settings.php:930
+#: inc/CustomDashboard/Settings.php:3363
 msgid "Untitled Group"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1018
+#: inc/CustomDashboard/Settings.php:1021
 msgid "Enable Custom Dashboard"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1019
+#: inc/CustomDashboard/Settings.php:1022
 msgid "Enable the custom dashboard to replace the default WordPress dashboard."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1025
+#: inc/CustomDashboard/Settings.php:1028
 msgid "Welcome Title"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1026
+#: inc/CustomDashboard/Settings.php:1029
 msgid "The title text displayed at the top of the dashboard. Available placeholders: {user_name}, {first_name}, {last_name}, {username}"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1032
+#: inc/CustomDashboard/Settings.php:1035
 msgid "Welcome Subtitle"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1033
+#: inc/CustomDashboard/Settings.php:1036
 msgid "The subtitle text displayed below the title. Available placeholders: {user_name}, {first_name}, {last_name}, {username}"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1039
+#: inc/CustomDashboard/Settings.php:1042
 msgid "Allow Sidebar Toggle"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1040
+#: inc/CustomDashboard/Settings.php:1043
 msgid "Show a toggle button to collapse/expand the admin menu sidebar as an offcanvas."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1046
+#: inc/CustomDashboard/Settings.php:1049
 msgid "Sidebar Default State"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1047
+#: inc/CustomDashboard/Settings.php:1050
 msgid "Choose whether the admin sidebar is visible or collapsed by default."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1051
+#: inc/CustomDashboard/Settings.php:1054
 msgid "Visible"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1052
+#: inc/CustomDashboard/Settings.php:1055
 msgid "Collapsed"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1057
+#: inc/CustomDashboard/Settings.php:1060
+msgid "Show Footer Line"
+msgstr ""
+
+#: inc/CustomDashboard/Settings.php:1061
+msgid "Show the line with the heart at the bottom of the dashboard."
+msgstr ""
+
+#: inc/CustomDashboard/Settings.php:1067
+msgid "Footer Text"
+msgstr ""
+
+#: inc/CustomDashboard/Settings.php:1068
+msgid "Leave empty for the default text \"Made by smilefx.io\"."
+msgstr ""
+
+#: inc/CustomDashboard/Settings.php:1074
+msgid "Footer Link"
+msgstr ""
+
+#: inc/CustomDashboard/Settings.php:1075
+msgid "Full web address starting with https://. Leave empty: the default text links to smilefx.io, your own text shows without a link."
+msgstr ""
+
+#: inc/CustomDashboard/Settings.php:1081
 msgid "Show Pending Updates"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1058
+#: inc/CustomDashboard/Settings.php:1082
 msgid "Display pending plugin, theme, and WordPress core updates with status indicator."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1064
+#: inc/CustomDashboard/Settings.php:1088
 msgid "Show Site Health"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1065
+#: inc/CustomDashboard/Settings.php:1089
 msgid "Display WordPress site health status indicator."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1071
+#: inc/CustomDashboard/Settings.php:1095
 msgid "Show Stats Section"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1072
+#: inc/CustomDashboard/Settings.php:1096
 msgid "Display the statistics section with post, page, media, and user counts."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1078
+#: inc/CustomDashboard/Settings.php:1102
 msgid "Statistics Cards"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1079
+#: inc/CustomDashboard/Settings.php:1103
 msgid "Enable, disable, and reorder stat cards. Drag to reorder."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1085
+#: inc/CustomDashboard/Settings.php:1109
 msgid "Show Quick Actions Section"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1086
+#: inc/CustomDashboard/Settings.php:1110
 msgid "Display the quick actions section with links to common admin pages."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1092
+#: inc/CustomDashboard/Settings.php:1116
 msgid "Show Contact Section"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1093
+#: inc/CustomDashboard/Settings.php:1117
 msgid "Display the contact information section."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1099
+#: inc/CustomDashboard/Settings.php:1123
 msgid "Show Form Submissions Section"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1100
+#: inc/CustomDashboard/Settings.php:1124
 msgid "Display recent Bricks form submissions."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1106
+#: inc/CustomDashboard/Settings.php:1130
 msgid "Number of Form Submissions to Show"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1107
+#: inc/CustomDashboard/Settings.php:1131
 msgid "Maximum number of recent form submissions to display (1-20)."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1113
+#: inc/CustomDashboard/Settings.php:1137
 msgid "Show WordPress Dashboard Widgets"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1114
+#: inc/CustomDashboard/Settings.php:1138
 msgid "Include WordPress dashboard widgets in your custom dashboard."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1120
+#: inc/CustomDashboard/Settings.php:1144
 msgid "Enabled Dashboard Widgets"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1121
+#: inc/CustomDashboard/Settings.php:1145
 msgid "Select which WordPress dashboard widgets to display."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1127
+#: inc/CustomDashboard/Settings.php:1151
 msgid "Widgets Columns"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1128
+#: inc/CustomDashboard/Settings.php:1152
 msgid "Number of columns for dashboard widgets grid (1-4)."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1134
+#: inc/CustomDashboard/Settings.php:1158
 msgid "Widgets Position"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1135
+#: inc/CustomDashboard/Settings.php:1159
 msgid "Choose where to display the WordPress dashboard widgets section."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1139
-#: inc/CustomDashboard/Settings.php:1493
+#: inc/CustomDashboard/Settings.php:1163
+#: inc/CustomDashboard/Settings.php:1517
 msgid "Below Header"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1140
-#: inc/CustomDashboard/Settings.php:1494
+#: inc/CustomDashboard/Settings.php:1164
+#: inc/CustomDashboard/Settings.php:1518
 msgid "Below Health & Updates Row"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1141
-#: inc/CustomDashboard/Settings.php:1495
+#: inc/CustomDashboard/Settings.php:1165
+#: inc/CustomDashboard/Settings.php:1519
 msgid "Below Statistics Row"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1142
-#: inc/CustomDashboard/Settings.php:1496
+#: inc/CustomDashboard/Settings.php:1166
+#: inc/CustomDashboard/Settings.php:1520
 msgid "Below Quicklinks & Sidebar Row"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1143
+#: inc/CustomDashboard/Settings.php:1167
 msgid "Bottom (Default Position)"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1144
-#: inc/CustomDashboard/Settings.php:1498
+#: inc/CustomDashboard/Settings.php:1168
+#: inc/CustomDashboard/Settings.php:1522
 msgid "Right Sidebar - Top (above Tip Card)"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1145
-#: inc/CustomDashboard/Settings.php:1499
+#: inc/CustomDashboard/Settings.php:1169
+#: inc/CustomDashboard/Settings.php:1523
 msgid "Right Sidebar - Middle (between Tip & Contact)"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1146
-#: inc/CustomDashboard/Settings.php:1500
+#: inc/CustomDashboard/Settings.php:1170
+#: inc/CustomDashboard/Settings.php:1524
 msgid "Right Sidebar - Bottom (below Contact)"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1151
+#: inc/CustomDashboard/Settings.php:1175
 msgid "Contact Card Title"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1152
+#: inc/CustomDashboard/Settings.php:1176
 msgid "Title for the contact information card (e.g., \"Created by\", \"Contact\")."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1158
+#: inc/CustomDashboard/Settings.php:1182
 msgid "Contact Card Subtitle"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1159
+#: inc/CustomDashboard/Settings.php:1183
 msgid "Optional subtitle text below the title."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1166
+#: inc/CustomDashboard/Settings.php:1190
 msgid "Your company or organization name."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1172
+#: inc/CustomDashboard/Settings.php:1196
 msgid "Email Address"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1173
+#: inc/CustomDashboard/Settings.php:1197
 msgid "Contact email address."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1179
+#: inc/CustomDashboard/Settings.php:1203
 msgid "Phone Number"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1180
+#: inc/CustomDashboard/Settings.php:1204
 msgid "Contact phone number."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1186
+#: inc/CustomDashboard/Settings.php:1210
 msgid "Website URL"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1187
+#: inc/CustomDashboard/Settings.php:1211
 msgid "Company website URL."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1193
+#: inc/CustomDashboard/Settings.php:1217
 msgid "Contact Logo"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1194
+#: inc/CustomDashboard/Settings.php:1218
 msgid "Upload a logo to display in the contact card. If not set, no logo will be shown. Recommended: PNG or SVG, max 200KB."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1200
+#: inc/CustomDashboard/Settings.php:1224
 msgid "Contact Logo Height"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1201
+#: inc/CustomDashboard/Settings.php:1225
 msgid "Set the height of the contact logo in pixels. Width will scale proportionally."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1210
+#: inc/CustomDashboard/Settings.php:1234
 msgid "Physical Address"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1211
+#: inc/CustomDashboard/Settings.php:1235
 msgid "Company physical address."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1218
+#: inc/CustomDashboard/Settings.php:1242
 msgid "Default Color Mode"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1219
+#: inc/CustomDashboard/Settings.php:1243
 msgid "Choose the default color mode for the dashboard."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1223
+#: inc/CustomDashboard/Settings.php:1247
 msgid "Light"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1224
+#: inc/CustomDashboard/Settings.php:1248
 msgid "Dark"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1225
+#: inc/CustomDashboard/Settings.php:1249
 msgid "System (follow OS preference)"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1230
+#: inc/CustomDashboard/Settings.php:1254
 msgid "Allow Mode Switching"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1231
+#: inc/CustomDashboard/Settings.php:1255
 msgid "Show a toggle button on the dashboard allowing users to switch between light and dark modes."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1237
+#: inc/CustomDashboard/Settings.php:1261
 msgid "Primary Brand Color"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1238
+#: inc/CustomDashboard/Settings.php:1262
 msgid "Main brand color - all other colors will be auto-generated from this. Choose a color that represents your brand."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1244
+#: inc/CustomDashboard/Settings.php:1268
 msgid "Secondary Brand Color"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1245
+#: inc/CustomDashboard/Settings.php:1269
 msgid "Secondary brand color for hover states and highlights."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1251
+#: inc/CustomDashboard/Settings.php:1275
 msgid "Accent Color"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1252
+#: inc/CustomDashboard/Settings.php:1276
 msgid "Accent color for special elements."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1259
+#: inc/CustomDashboard/Settings.php:1283
 msgid "Success Color"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1260
+#: inc/CustomDashboard/Settings.php:1284
 msgid "Color for success states, health indicators, and positive messages."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1266
+#: inc/CustomDashboard/Settings.php:1290
 msgid "Warning Color"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1267
+#: inc/CustomDashboard/Settings.php:1291
 msgid "Color for warnings, pending updates, and caution messages."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1273
+#: inc/CustomDashboard/Settings.php:1297
 msgid "Error Color"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1274
+#: inc/CustomDashboard/Settings.php:1298
 msgid "Color for errors, critical issues, and destructive actions."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1280
+#: inc/CustomDashboard/Settings.php:1304
 msgid "Border Radius"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1281
+#: inc/CustomDashboard/Settings.php:1305
 msgid "Border radius in pixels for cards and elements (0-50)."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1287
+#: inc/CustomDashboard/Settings.php:1311
 msgid "Border Width"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1288
+#: inc/CustomDashboard/Settings.php:1312
 msgid "Border width in pixels for cards and elements (0-10)."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1294
+#: inc/CustomDashboard/Settings.php:1318
 msgid "Border Color"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1295
+#: inc/CustomDashboard/Settings.php:1319
 msgid "Border color for cards and elements."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1301
+#: inc/CustomDashboard/Settings.php:1325
 msgid "Enable Shadows"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1302
+#: inc/CustomDashboard/Settings.php:1326
 msgid "Add shadow effects to cards and elements."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1308
+#: inc/CustomDashboard/Settings.php:1332
 msgid "Shadow Intensity"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1309
+#: inc/CustomDashboard/Settings.php:1333
 msgid "Shadow intensity level: 0 (none), 1 (light), 2 (medium), 3 (strong)."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1315
+#: inc/CustomDashboard/Settings.php:1339
 msgid "Header Background Gradient"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1316
+#: inc/CustomDashboard/Settings.php:1340
 msgid "Enable gradient background for the header."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1322
+#: inc/CustomDashboard/Settings.php:1346
 msgid "Gradient Start Color"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1323
+#: inc/CustomDashboard/Settings.php:1347
 msgid "First color of the gradient (left side)."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1329
+#: inc/CustomDashboard/Settings.php:1353
 msgid "Gradient End Color"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1330
+#: inc/CustomDashboard/Settings.php:1354
 msgid "Second color of the gradient (right side)."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1336
+#: inc/CustomDashboard/Settings.php:1360
 msgid "Header Background Color"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1337
+#: inc/CustomDashboard/Settings.php:1361
 msgid "Background color when gradient is disabled."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1343
+#: inc/CustomDashboard/Settings.php:1367
 msgid "Header Text Color"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1344
+#: inc/CustomDashboard/Settings.php:1368
 msgid "Text color for the welcome header section."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1351
+#: inc/CustomDashboard/Settings.php:1375
 msgid "Upload your agency logo to display in the dashboard header. Recommended: PNG or SVG, max 200KB."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1358
+#: inc/CustomDashboard/Settings.php:1382
 msgid "Card Background Color"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1359
+#: inc/CustomDashboard/Settings.php:1383
 msgid "Background color for quick action cards."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1365
+#: inc/CustomDashboard/Settings.php:1389
 msgid "Card Text Color"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1366
+#: inc/CustomDashboard/Settings.php:1390
 msgid "Text color for quick action cards."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1372
+#: inc/CustomDashboard/Settings.php:1396
 msgid "Card Border Width"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1373
+#: inc/CustomDashboard/Settings.php:1397
 msgid "Border width for cards in pixels."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1379
+#: inc/CustomDashboard/Settings.php:1403
 msgid "Card Border Color"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1380
+#: inc/CustomDashboard/Settings.php:1404
 msgid "Border color for quick action cards."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1386
+#: inc/CustomDashboard/Settings.php:1410
 msgid "Card Border Radius"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1387
+#: inc/CustomDashboard/Settings.php:1411
 msgid "Border radius for cards in pixels."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1393
+#: inc/CustomDashboard/Settings.php:1417
 msgid "Card Shadow"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1394
+#: inc/CustomDashboard/Settings.php:1418
 msgid "Enable shadow effect for cards."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1401
+#: inc/CustomDashboard/Settings.php:1425
 msgid "Hover Background Color"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1402
+#: inc/CustomDashboard/Settings.php:1426
 msgid "Background color when hovering over cards."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1408
+#: inc/CustomDashboard/Settings.php:1432
 msgid "Hover Text Color"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1409
+#: inc/CustomDashboard/Settings.php:1433
 msgid "Text color when hovering over cards."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1415
+#: inc/CustomDashboard/Settings.php:1439
 msgid "Hover Border Color"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1416
+#: inc/CustomDashboard/Settings.php:1440
 msgid "Border color when hovering over cards."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1422
+#: inc/CustomDashboard/Settings.php:1446
 msgid "Quick Links Columns"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1423
+#: inc/CustomDashboard/Settings.php:1447
 msgid "Number of columns for quick action boxes (2-6)."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1430
+#: inc/CustomDashboard/Settings.php:1454
 msgid "Dashboard Gap"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1431
+#: inc/CustomDashboard/Settings.php:1455
 msgid "Gap between all dashboard sections and grid items in pixels (10-50)."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1437
+#: inc/CustomDashboard/Settings.php:1461
 msgid "Stats Columns"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1438
+#: inc/CustomDashboard/Settings.php:1462
 msgid "Number of columns for statistics cards (2-6)."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1445
+#: inc/CustomDashboard/Settings.php:1469
 msgid "Show Tip Card"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1446
+#: inc/CustomDashboard/Settings.php:1470
 msgid "Display a helpful tip card above the contact section."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1452
+#: inc/CustomDashboard/Settings.php:1476
 msgid "Tip Card Title"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1453
+#: inc/CustomDashboard/Settings.php:1477
 msgid "Title for the tip card (optional)."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1459
+#: inc/CustomDashboard/Settings.php:1483
 msgid "Tip Content"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1460
+#: inc/CustomDashboard/Settings.php:1484
 msgid "Content for the tip card. HTML is allowed."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1467
+#: inc/CustomDashboard/Settings.php:1491
 msgid "Show Note Section"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1468
+#: inc/CustomDashboard/Settings.php:1492
 msgid "Display a custom note section at the bottom of the dashboard."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1474
+#: inc/CustomDashboard/Settings.php:1498
 msgid "Note Title"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1475
+#: inc/CustomDashboard/Settings.php:1499
 msgid "Title for the note section (optional)."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1481
+#: inc/CustomDashboard/Settings.php:1505
 msgid "Note Content"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1482
+#: inc/CustomDashboard/Settings.php:1506
 msgid "Content for the note section. HTML is allowed."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1488
+#: inc/CustomDashboard/Settings.php:1512
 msgid "Note Position"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1489
+#: inc/CustomDashboard/Settings.php:1513
 msgid "Choose where to display the note section on the dashboard."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1497
+#: inc/CustomDashboard/Settings.php:1521
 msgid "Below Widget Row"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1505
+#: inc/CustomDashboard/Settings.php:1529
 msgid "Allow User Notes"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1506
+#: inc/CustomDashboard/Settings.php:1530
 msgid "Allow each user to write their own personal notes on the dashboard. User notes are stored separately and override the global note content."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1512
+#: inc/CustomDashboard/Settings.php:1536
 msgid "Quick Links"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1513
+#: inc/CustomDashboard/Settings.php:1537
 msgid "Enable, disable, and reorder quick action links. Drag to reorder."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1520
+#: inc/CustomDashboard/Settings.php:1544
 msgid "Additional CSS"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1521
+#: inc/CustomDashboard/Settings.php:1545
 msgid "Add custom CSS that will be applied on top of the default dashboard styles."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1552
+#: inc/CustomDashboard/Settings.php:1576
 msgid "Dashboard Sections"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1560
+#: inc/CustomDashboard/Settings.php:1584
 msgid "Statistics Settings"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1568
+#: inc/CustomDashboard/Settings.php:1592
 msgid "Quick Actions Settings"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1630
+#: inc/CustomDashboard/Settings.php:1654
 msgid "Configure the main settings for your custom dashboard."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1635
+#: inc/CustomDashboard/Settings.php:1659
 msgid "Control which sections are visible on your custom dashboard."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1640
+#: inc/CustomDashboard/Settings.php:1664
 msgid "Choose which statistics to display on your dashboard."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1654
+#: inc/CustomDashboard/Settings.php:1678
 msgid "Developer API"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1658
+#: inc/CustomDashboard/Settings.php:1682
 msgid "Register custom statistics via filter:"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1674
+#: inc/CustomDashboard/Settings.php:1698
 msgid "Query Types"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1679
+#: inc/CustomDashboard/Settings.php:1703
 msgid "Custom function"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1695
+#: inc/CustomDashboard/Settings.php:1719
 msgid "Pending Posts"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1708
+#: inc/CustomDashboard/Settings.php:1732
 msgid "Comments Count"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1739
+#: inc/CustomDashboard/Settings.php:1763
 msgid "Database Query"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1756
+#: inc/CustomDashboard/Settings.php:1780
 msgid "User Query"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1771
+#: inc/CustomDashboard/Settings.php:1795
 msgid "Stats cached 5 min. Auto-clears on content changes."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1780
+#: inc/CustomDashboard/Settings.php:1804
 msgid "Manage quick action links that appear on your dashboard."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1785
+#: inc/CustomDashboard/Settings.php:1809
 msgid "Add contact information to display on your dashboard."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1790
+#: inc/CustomDashboard/Settings.php:1814
 msgid "Customize the look and feel of your dashboard with brand colors and styling."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1868
+#: inc/CustomDashboard/Settings.php:1896
 msgid "Available CSS Variables"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1869
+#: inc/CustomDashboard/Settings.php:1897
 msgid "These CSS variables are available for use in your custom CSS:"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1877
+#: inc/CustomDashboard/Settings.php:1905
 msgid "Default Dashboard CSS"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1878
+#: inc/CustomDashboard/Settings.php:1906
 msgid "Reference: The complete default stylesheet (read-only):"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1880
+#: inc/CustomDashboard/Settings.php:1908
 msgid "Click to expand default CSS"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1985
+#: inc/CustomDashboard/Settings.php:2013
 msgid "Semantic Colors (Auto-generated)"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:1986
+#: inc/CustomDashboard/Settings.php:2014
 msgid "Static Colors"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:2058
+#: inc/CustomDashboard/Settings.php:2086
 msgid "Choose Logo"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:2222
+#: inc/CustomDashboard/Settings.php:2250
 msgid "Create multiple groups of quick links. Drag groups to reorder them, or drag links between groups."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:2254
-#: inc/CustomDashboard/Settings.php:2474
+#: inc/CustomDashboard/Settings.php:2282
+#: inc/CustomDashboard/Settings.php:2502
 msgid "%d Role"
 msgid_plural "%d Roles"
 msgstr[0] ""
 msgstr[1] ""
 
-#: inc/CustomDashboard/Settings.php:2358
+#: inc/CustomDashboard/Settings.php:2386
 msgid "admin.php?page=example"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:2375
+#: inc/CustomDashboard/Settings.php:2403
 msgid "<svg>...</svg>"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:2422
+#: inc/CustomDashboard/Settings.php:2450
 msgid "+ Add New Group"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:2427
+#: inc/CustomDashboard/Settings.php:2455
 msgid "Groups:"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:2427
+#: inc/CustomDashboard/Settings.php:2455
 msgid "Each group appears as a separate section on the dashboard. Set group roles to restrict who can see the entire group."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:2429
+#: inc/CustomDashboard/Settings.php:2457
 msgid "URL:"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:2429
+#: inc/CustomDashboard/Settings.php:2457
 msgid "Use admin paths (e.g., \"edit.php\") or placeholders:"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:2432
+#: inc/CustomDashboard/Settings.php:2460
 msgid "Icon:"
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:2432
+#: inc/CustomDashboard/Settings.php:2460
 msgid "Paste SVG code."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:2433
+#: inc/CustomDashboard/Settings.php:2461
 msgid "(outline style, 24x24) recommended."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:2642
+#: inc/CustomDashboard/Settings.php:2670
 msgid "Drag to reorder. Check to enable/disable each stat card."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:2802
+#: inc/CustomDashboard/Settings.php:2830
 msgid "Drag to reorder. Check to enable/disable each widget."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:3502
+#: inc/CustomDashboard/Settings.php:3531
 msgid "File too large. Maximum size is 200KB."
 msgstr ""
 
-#: inc/CustomDashboard/Settings.php:3538
+#: inc/CustomDashboard/Settings.php:3567
 msgid "Failed to upload logo. Please try again."
 msgstr ""
 
@@ -3115,183 +3140,183 @@ msgid "Not confirmed"
 msgstr ""
 
 #: inc/GeneralThemeOptions/AdminPage.php:350
-#: inc/ImportExport/Controller.php:180
+#: inc/ImportExport/Controller.php:183
 msgid "General Theme Options"
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:406
+#: inc/GeneralThemeOptions/AdminPage.php:407
 msgid "Nothing was deleted: the Sicherheits-Check was busy at that moment. Run the purge again."
 msgstr ""
 
 #. translators: 1: settings removed, 2: cached rows removed
-#: inc/GeneralThemeOptions/AdminPage.php:413
+#: inc/GeneralThemeOptions/AdminPage.php:414
 msgid "Theme data deleted: %1$d settings and %2$d cached rows."
 msgstr ""
 
 #. translators: %d: number of redirect tables (rules, 404 log) removed
-#: inc/GeneralThemeOptions/AdminPage.php:418
+#: inc/GeneralThemeOptions/AdminPage.php:419
 msgid "Redirect tables deleted: %d."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:421
+#: inc/GeneralThemeOptions/AdminPage.php:422
 msgid "The copyright and AI markings on your media were deleted as well."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:422
+#: inc/GeneralThemeOptions/AdminPage.php:423
 msgid "Your posts, pages and media, including the copyright and AI markings, were not touched."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:424
+#: inc/GeneralThemeOptions/AdminPage.php:425
 msgid "Redirect tables not deleted: another redirect change was in progress. Run the purge again to delete them."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:427
+#: inc/GeneralThemeOptions/AdminPage.php:428
 msgid "Some redirect tables could not be deleted because of a database error. Run the purge again."
 msgstr ""
 
 #. translators: %d: number of test files left in the uploads folder
-#: inc/GeneralThemeOptions/AdminPage.php:432
+#: inc/GeneralThemeOptions/AdminPage.php:433
 msgid "%d Sicherheits-Check test file(s) in the uploads folder could not be deleted; their record was kept so the purge can be run again once they are deletable."
 msgstr ""
 
 #. translators: %d: number of files
-#: inc/GeneralThemeOptions/AdminPage.php:439
+#: inc/GeneralThemeOptions/AdminPage.php:440
 msgid "%d file(s) in the Sicherheits-Check test folder were not created by a recorded test run; they were kept. Check them and delete them by hand."
 msgstr ""
 
 #. translators: %d: number of settings
-#: inc/GeneralThemeOptions/AdminPage.php:446
+#: inc/GeneralThemeOptions/AdminPage.php:447
 msgid "%d Sicherheits-Check setting(s) could not be deleted (the check was in use or the database refused). Run the purge again."
 msgstr ""
 
 #. translators: %d: number of scheduled tasks
-#: inc/GeneralThemeOptions/AdminPage.php:453
+#: inc/GeneralThemeOptions/AdminPage.php:454
 msgid "%d scheduled task(s) of the Sicherheits-Check could not be removed. Run the purge again."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:471
+#: inc/GeneralThemeOptions/AdminPage.php:472
 msgid "The theme's lines in the .htaccess were not removed: the .htaccess was being changed at that moment. Run the purge again."
 msgstr ""
 
 #. translators: %s: reason
-#: inc/GeneralThemeOptions/AdminPage.php:480
+#: inc/GeneralThemeOptions/AdminPage.php:481
 msgid "The theme's .htaccess block could not be removed: %s. Delete these lines by hand:"
 msgstr ""
 
 #. translators: %s: reason
-#: inc/GeneralThemeOptions/AdminPage.php:490
+#: inc/GeneralThemeOptions/AdminPage.php:491
 msgid "The theme's .htaccess block was removed, but: %s."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:498
-#: inc/GeneralThemeOptions/AdminPage.php:591
+#: inc/GeneralThemeOptions/AdminPage.php:499
+#: inc/GeneralThemeOptions/AdminPage.php:592
 msgid "Danger Zone"
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:501
+#: inc/GeneralThemeOptions/AdminPage.php:502
 msgid "Deletes every setting this theme stored, right now. There is no undo."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:505
+#: inc/GeneralThemeOptions/AdminPage.php:506
 msgid "Will be deleted:"
 msgstr ""
 
 #. translators: %d: number of stored settings found on this site
-#: inc/GeneralThemeOptions/AdminPage.php:509
+#: inc/GeneralThemeOptions/AdminPage.php:510
 msgid "all theme settings (%d found on this site) and the theme's cached data, on this site only."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:513
+#: inc/GeneralThemeOptions/AdminPage.php:514
 msgid "This includes every redirect rule and the 404 log."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:514
+#: inc/GeneralThemeOptions/AdminPage.php:515
 msgid "It also removes the structured-data settings, the per-page structured-data fields and the structured-data fields of your contact infos: area labels, structured opening hours and the organization and leave-out marks."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:515
+#: inc/GeneralThemeOptions/AdminPage.php:516
 msgid "It also removes the llms.txt intro text and the \"Leave out of llms.txt\" marks on your pages."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:516
+#: inc/GeneralThemeOptions/AdminPage.php:517
 msgid "This also deletes the GitHub access token for theme updates for all sites of the network."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:517
+#: inc/GeneralThemeOptions/AdminPage.php:518
 msgid "This also deletes the GitHub access token for theme updates."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:519
+#: inc/GeneralThemeOptions/AdminPage.php:520
 msgid "Will be kept:"
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:520
+#: inc/GeneralThemeOptions/AdminPage.php:521
 msgid "your content. Contact infos (apart from their structured-data fields named above), social accounts, custom scripts, posts, pages and media files all stay as they are — and so do the copyright notices on your media, unless you tick the box below."
 msgstr ""
 
 #. translators: %s: the exact phrase the user must type
-#: inc/GeneralThemeOptions/AdminPage.php:532
+#: inc/GeneralThemeOptions/AdminPage.php:533
 msgid "Type %s to enable the button:"
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:546
+#: inc/GeneralThemeOptions/AdminPage.php:547
 msgid "Also delete the copyright and AI markings stored on my media files. These were typed by an editor and may matter legally — they are kept unless you tick this."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:552
+#: inc/GeneralThemeOptions/AdminPage.php:553
 msgid "Delete all theme data now"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Controller.php:135
+#: inc/GeneralThemeOptions/Controller.php:136
 msgid "the .htaccess was being changed at that moment"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Controller.php:136
+#: inc/GeneralThemeOptions/Controller.php:137
 #: inc/SecurityHeader/StatusPanel.php:44
 msgid "the .htaccess is not writable"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Controller.php:137
+#: inc/GeneralThemeOptions/Controller.php:138
 #: inc/SecurityHeader/StatusPanel.php:56
 msgid "the .htaccess cannot be read"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Controller.php:138
+#: inc/GeneralThemeOptions/Controller.php:139
 msgid "on multisite the theme does not change server files"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Controller.php:139
+#: inc/GeneralThemeOptions/Controller.php:140
 msgid "its marker lines are damaged"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Controller.php:140
+#: inc/GeneralThemeOptions/Controller.php:141
 msgid "the site stopped answering without them, so they were put back"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Controller.php:141
+#: inc/GeneralThemeOptions/Controller.php:142
 msgid "the site stopped answering without them, and putting them back failed: check the .htaccess now"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Controller.php:142
+#: inc/GeneralThemeOptions/Controller.php:143
 msgid "writing the file failed and writing its previous content back failed too: restore it from a backup now"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Controller.php:143
+#: inc/GeneralThemeOptions/Controller.php:144
 msgid "writing the file failed; its previous content was written back"
 msgstr ""
 
 #. translators: %s: path
-#: inc/GeneralThemeOptions/Controller.php:158
+#: inc/GeneralThemeOptions/Controller.php:159
 msgid "%s cannot be read: open it on the server and delete the lines from \"# BEGIN SFX Security Headers\" to \"# END SFX Security Headers\"."
 msgstr ""
 
 #. translators: 1: path, 2: line numbers
-#: inc/GeneralThemeOptions/Controller.php:165
+#: inc/GeneralThemeOptions/Controller.php:166
 msgid "In %1$s, lines %2$s: delete the lines \"# BEGIN SFX Security Headers\", \"# END SFX Security Headers\" and those between them."
 msgstr ""
 
 #. translators: %s: reason
-#: inc/GeneralThemeOptions/Controller.php:183
+#: inc/GeneralThemeOptions/Controller.php:184
 msgid "Security Header is disabled, but its lines in the .htaccess could not be removed: %s. Delete these lines by hand:"
 msgstr ""
 
@@ -3445,43 +3470,55 @@ msgstr ""
 msgid "Style Modules"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:340
+#: inc/GeneralThemeOptions/Settings.php:344
+msgid "Theme Preview"
+msgstr ""
+
+#: inc/GeneralThemeOptions/Settings.php:350
+msgid "Theme Preview Image"
+msgstr ""
+
+#: inc/GeneralThemeOptions/Settings.php:357
+msgid "Replaces this theme's preview image under Appearance → Themes. PNG, JPG or WebP, max. 2 MB; 1200 × 900 pixels recommended. Used while this theme is active. Without an image, screenshot.png is shown as before."
+msgstr ""
+
+#: inc/GeneralThemeOptions/Settings.php:364
 msgid "Selectively enable or disable theme features."
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:345
+#: inc/GeneralThemeOptions/Settings.php:369
 msgid "Switch off the style modules you do not use to keep pages smaller."
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:346
+#: inc/GeneralThemeOptions/Settings.php:370
 msgid "To change how a module looks, set one of its variables (listed under \"CSS Variables\" in its card) in Core Framework or in your own CSS, for example --btn-radius: 999px for round buttons."
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:347
+#: inc/GeneralThemeOptions/Settings.php:371
 msgid "Use the \"Copy CSS\" button to copy the module source code before disabling it, allowing you to customize it in your own stylesheet."
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:365
-#: inc/GeneralThemeOptions/Settings.php:368
+#: inc/GeneralThemeOptions/Settings.php:389
+#: inc/GeneralThemeOptions/Settings.php:392
 msgid "Copy CSS"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:366
-#: inc/GeneralThemeOptions/Settings.php:387
+#: inc/GeneralThemeOptions/Settings.php:390
+#: inc/GeneralThemeOptions/Settings.php:411
 #: inc/PasswordProtected/AdminPage.php:159
 msgid "Copied!"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:367
+#: inc/GeneralThemeOptions/Settings.php:391
 msgid "Error"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:380
+#: inc/GeneralThemeOptions/Settings.php:404
 msgid "CSS Variables"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:386
-#: inc/GeneralThemeOptions/Settings.php:388
+#: inc/GeneralThemeOptions/Settings.php:410
+#: inc/GeneralThemeOptions/Settings.php:412
 #: inc/PasswordProtected/AdminPage.php:159
 #: inc/SiteCheck/AdminPage.php:218
 #: inc/SiteCheck/AdminPage.php:496
@@ -4553,7 +4590,7 @@ msgid "Export failed. Please try again."
 msgstr ""
 
 #: inc/ImportExport/AssetManager.php:73
-#: inc/ImportExport/Controller.php:685
+#: inc/ImportExport/Controller.php:688
 msgid "Import completed successfully!"
 msgstr ""
 
@@ -4570,7 +4607,7 @@ msgid "Please select a valid JSON file."
 msgstr ""
 
 #: inc/ImportExport/AssetManager.php:77
-#: inc/ImportExport/Controller.php:700
+#: inc/ImportExport/Controller.php:703
 msgid "File is too large. Maximum size is 2MB."
 msgstr ""
 
@@ -4578,147 +4615,147 @@ msgstr ""
 msgid "Processing..."
 msgstr ""
 
-#: inc/ImportExport/Controller.php:181
+#: inc/ImportExport/Controller.php:184
 msgid "Main theme feature toggles and settings"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:186
+#: inc/ImportExport/Controller.php:189
 msgid "WP Optimizer Settings"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:187
+#: inc/ImportExport/Controller.php:190
 msgid "WordPress performance and optimization settings"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:193
+#: inc/ImportExport/Controller.php:196
 msgid "Dashboard: General Settings"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:194
+#: inc/ImportExport/Controller.php:197
 msgid "Enable/disable dashboard, welcome messages, sidebar toggle"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:200
+#: inc/ImportExport/Controller.php:203
 msgid "Dashboard: Section Visibility"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:201
+#: inc/ImportExport/Controller.php:204
 msgid "Which sections to show (updates, health, stats, widgets, etc.)"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:207
+#: inc/ImportExport/Controller.php:210
 msgid "Dashboard: Statistics"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:208
+#: inc/ImportExport/Controller.php:211
 msgid "Stats items configuration and columns"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:214
+#: inc/ImportExport/Controller.php:217
 msgid "Dashboard: Quick Actions"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:215
+#: inc/ImportExport/Controller.php:218
 msgid "Quicklinks groups, ordering and configuration"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:221
+#: inc/ImportExport/Controller.php:224
 msgid "Dashboard: Contact Information"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:222
+#: inc/ImportExport/Controller.php:225
 msgid "Contact card details (company, email, phone, etc.)"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:228
+#: inc/ImportExport/Controller.php:231
 msgid "Dashboard: Brand Colors"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:229
+#: inc/ImportExport/Controller.php:232
 msgid "Color scheme, logo, header styling"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:235
+#: inc/ImportExport/Controller.php:238
 msgid "Dashboard: Card Styling"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:236
+#: inc/ImportExport/Controller.php:239
 msgid "Card colors, borders, hover states"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:242
+#: inc/ImportExport/Controller.php:245
 msgid "Dashboard: Custom CSS"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:243
+#: inc/ImportExport/Controller.php:246
 msgid "Custom CSS for dashboard styling"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:249
+#: inc/ImportExport/Controller.php:252
 msgid "Security Header Settings"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:250
+#: inc/ImportExport/Controller.php:253
 msgid "HTTP security headers configuration"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:268
+#: inc/ImportExport/Controller.php:271
 msgid "Image Optimizer Settings"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:269
+#: inc/ImportExport/Controller.php:272
 msgid "Image conversion and optimization settings"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:285
+#: inc/ImportExport/Controller.php:288
 msgid "Smooth Scroll Settings"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:286
+#: inc/ImportExport/Controller.php:289
 msgid "Lenis smooth scroll configuration (duration, easing, multipliers, anchors)"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:291
+#: inc/ImportExport/Controller.php:294
 msgid "Media Credits Settings"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:292
+#: inc/ImportExport/Controller.php:295
 msgid "Copyright and AI-labelling output settings"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:302
+#: inc/ImportExport/Controller.php:305
 msgid "Redirects Settings"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:303
+#: inc/ImportExport/Controller.php:306
 msgid "404 logging, retention and automatic redirects (rules are exported as CSV on the Redirects screen)"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:310
+#: inc/ImportExport/Controller.php:313
 msgid "Editor Prose Settings"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:311
+#: inc/ImportExport/Controller.php:314
 msgid "Prose classes, wrapper element, post types, baseline and title gap"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:317
+#: inc/ImportExport/Controller.php:320
 msgid "Markdown Settings"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:318
+#: inc/ImportExport/Controller.php:321
 msgid "Post types that are served as Markdown"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:326
+#: inc/ImportExport/Controller.php:329
 msgid "Sicherheits-Check Settings"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:327
+#: inc/ImportExport/Controller.php:330
 msgid "The sitemap entries that are intended (not the site profile)"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:358
+#: inc/ImportExport/Controller.php:361
 #: inc/SocialMediaAccounts/HelpTab.php:62
 #: inc/SocialMediaAccounts/HelpTab.php:196
 #: inc/SocialMediaAccounts/PostType.php:90
@@ -4726,97 +4763,97 @@ msgstr ""
 msgid "Social Media Accounts"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:374
+#: inc/ImportExport/Controller.php:377
 msgid "You do not have permission to export settings."
 msgstr ""
 
-#: inc/ImportExport/Controller.php:386
+#: inc/ImportExport/Controller.php:389
 msgid "Please select at least one item to export."
 msgstr ""
 
-#: inc/ImportExport/Controller.php:589
-#: inc/ImportExport/Controller.php:637
+#: inc/ImportExport/Controller.php:592
+#: inc/ImportExport/Controller.php:640
 msgid "You do not have permission to import settings."
 msgstr ""
 
-#: inc/ImportExport/Controller.php:594
+#: inc/ImportExport/Controller.php:597
 msgid "No file uploaded or upload error."
 msgstr ""
 
-#: inc/ImportExport/Controller.php:610
+#: inc/ImportExport/Controller.php:613
 msgid "Invalid JSON file."
 msgstr ""
 
-#: inc/ImportExport/Controller.php:644
+#: inc/ImportExport/Controller.php:647
 msgid "Invalid import data."
 msgstr ""
 
-#: inc/ImportExport/Controller.php:657
+#: inc/ImportExport/Controller.php:660
 msgid "Please select at least one item to import."
 msgstr ""
 
-#: inc/ImportExport/Controller.php:710
+#: inc/ImportExport/Controller.php:713
 msgid "Invalid file type. Please upload a JSON file."
 msgstr ""
 
-#: inc/ImportExport/Controller.php:716
+#: inc/ImportExport/Controller.php:719
 msgid "Invalid file extension. Please upload a .json file."
 msgstr ""
 
-#: inc/ImportExport/Controller.php:732
+#: inc/ImportExport/Controller.php:735
 msgid "Invalid export file: missing version information."
 msgstr ""
 
 #. translators: 1: file version, 2: required version
-#: inc/ImportExport/Controller.php:741
+#: inc/ImportExport/Controller.php:744
 msgid "This export file (v%1$s) is incompatible. Please export again using v%2$s or later."
 msgstr ""
 
-#: inc/ImportExport/Controller.php:749
+#: inc/ImportExport/Controller.php:752
 msgid "Invalid export file: missing data section."
 msgstr ""
 
-#: inc/ImportExport/Controller.php:753
+#: inc/ImportExport/Controller.php:756
 msgid "Invalid export file: no settings or post type data found."
 msgstr ""
 
-#: inc/ImportExport/Controller.php:845
+#: inc/ImportExport/Controller.php:848
 msgid "%s imported successfully."
 msgstr ""
 
 #. translators: 1: group label, 2: number of fields imported
-#: inc/ImportExport/Controller.php:884
+#: inc/ImportExport/Controller.php:887
 msgid "%1$s: %2$d field(s) imported."
 msgstr ""
 
 #. translators: 1: group label, 2: number of options imported
-#: inc/ImportExport/Controller.php:905
+#: inc/ImportExport/Controller.php:908
 msgid "%1$s: %2$d options imported."
 msgstr ""
 
 #. translators: 1: group label, 2: error message
 #. translators: 1: post type label, 2: error message
-#: inc/ImportExport/Controller.php:916
-#: inc/ImportExport/Controller.php:1086
+#: inc/ImportExport/Controller.php:919
+#: inc/ImportExport/Controller.php:1089
 msgid "%1$s: Import failed - %2$s"
 msgstr ""
 
-#: inc/ImportExport/Controller.php:1025
+#: inc/ImportExport/Controller.php:1028
 msgid "Post type %s does not exist."
 msgstr ""
 
 #. translators: %d: number of items imported
-#: inc/ImportExport/Controller.php:1062
+#: inc/ImportExport/Controller.php:1065
 msgid "%d imported"
 msgstr ""
 
 #. translators: %d: number of items skipped
-#: inc/ImportExport/Controller.php:1066
+#: inc/ImportExport/Controller.php:1069
 msgid "%d skipped (already exist)"
 msgstr ""
 
 #. translators: %d: number of errors
-#: inc/ImportExport/Controller.php:1070
+#: inc/ImportExport/Controller.php:1073
 msgid "%d errors"
 msgstr ""
 
@@ -10330,6 +10367,33 @@ msgstr ""
 
 #: inc/SocialMediaAccounts/PostType.php:418
 msgid "No link"
+msgstr ""
+
+#: inc/ThemePreviewImage.php:71
+msgid "The preview image was changed meanwhile. Reload the page and try again."
+msgstr ""
+
+#: inc/ThemePreviewImage.php:143
+#: inc/ThemePreviewImage.php:209
+msgid "Invalid file type. Please use PNG, JPG or WebP."
+msgstr ""
+
+#: inc/ThemePreviewImage.php:144
+#: inc/ThemePreviewImage.php:202
+msgid "File too large. Maximum size is 2 MB."
+msgstr ""
+
+#: inc/ThemePreviewImage.php:152
+msgid "Choose Image"
+msgstr ""
+
+#: inc/ThemePreviewImage.php:160
+msgid "Remove image"
+msgstr ""
+
+#: inc/ThemePreviewImage.php:198
+#: inc/ThemePreviewImage.php:224
+msgid "The file could not be uploaded. Please try again."
 msgstr ""
 
 #: inc/ThemeSettingsOverview/Controller.php:32
