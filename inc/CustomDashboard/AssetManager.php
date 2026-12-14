@@ -97,11 +97,20 @@ class AssetManager
             self::enqueue_code_editor();
         }
 
+        // The logo fields' upload behaviour, shared with the theme preview image (assets/js/backend).
+        wp_enqueue_script(
+            'sfx-logo-upload',
+            get_stylesheet_directory_uri() . '/assets/js/backend/logo-upload.js',
+            ['jquery'],
+            (string) filemtime(get_stylesheet_directory() . '/assets/js/backend/logo-upload.js'),
+            true
+        );
+
         if (file_exists($js_file)) {
             wp_enqueue_script(
                 'sfx-custom-dashboard-admin',
                 get_stylesheet_directory_uri() . '/inc/CustomDashboard/assets/admin-script.js',
-                ['jquery', 'jquery-ui-core', 'jquery-ui-widget', 'jquery-ui-mouse', 'jquery-ui-sortable', 'media-editor'],
+                ['jquery', 'jquery-ui-core', 'jquery-ui-widget', 'jquery-ui-mouse', 'jquery-ui-sortable', 'media-editor', 'sfx-logo-upload'],
                 filemtime($js_file),
                 true
             );

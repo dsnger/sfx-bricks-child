@@ -121,16 +121,53 @@ class ThemePreviewImage
         }
     }
 
-    public static function render_field(): void
+    /**
+     * The agency-logo field's markup and behaviour (spec D17, assets/js/backend/logo-upload.js),
+     * plus `was` and the remove checkbox the server contract needs (D12). Without JavaScript the
+     * native file input and the checkbox stay visible and the buttons stay hidden.
+     *
+     * @param array<string, mixed> $args
+     */
+    public static function render_field(array $args = []): void
     {
+        $script = '/assets/js/backend/logo-upload.js';
+        wp_enqueue_script('sfx-logo-upload', get_stylesheet_directory_uri() . $script, ['jquery'], (string) filemtime(get_stylesheet_directory() . $script), true);
+
         $url = get_option(self::OPTION, '');
         $url = is_string($url) ? $url : '';
-        echo '<input type="hidden" name="' . esc_attr(self::OPTION) . '[was]" value="' . esc_attr($url) . '" />';
-        if (self::stem($url) !== null) {
-            echo '<p><img src="' . esc_url($url) . '" alt="" style="max-width:240px;height:auto;border:1px solid #dcdcde;" /></p>';
-            echo '<p><label><input type="checkbox" name="' . esc_attr(self::OPTION) . '[remove]" value="1" /> ' . esc_html__('Remove image', 'sfxtheme') . '</label></p>';
-        }
-        echo '<input type="file" id="' . esc_attr(self::OPTION) . '" name="' . esc_attr(self::FILE_FIELD) . '" accept="image/png,image/jpeg,image/webp" aria-describedby="' . esc_attr(self::OPTION . '-desc') . '" />';
+        $ours = self::stem($url) !== null;
+        $name = self::OPTION;
+        ?>
+        <div class="sfx-logo-upload"
+             data-max-size="<?php echo esc_attr((string) self::MAX_BYTES); ?>"
+             data-msg-type="<?php echo esc_attr__('Invalid file type. Please use PNG, JPG or WebP.', 'sfxtheme'); ?>"
+             data-msg-size="<?php echo esc_attr__('File too large. Maximum size is 2 MB.', 'sfxtheme'); ?>">
+            <input type="hidden" name="<?php echo esc_attr($name); ?>[was]" value="<?php echo esc_attr($url); ?>" />
+            <input type="file"
+                   id="<?php echo esc_attr($name); ?>"
+                   name="<?php echo esc_attr(self::FILE_FIELD); ?>"
+                   accept="image/png,image/jpeg,image/webp"
+                   class="sfx-logo-file-input sfx-logo-nojs" />
+            <button type="button" class="button sfx-upload-logo-button" data-sfx-js style="display: none;">
+                <?php esc_html_e('Choose Image', 'sfxtheme'); ?>
+            </button>
+            <button type="button" class="button sfx-remove-logo-button" data-sfx-js style="display: none;">
+                <?php esc_html_e('Remove', 'sfxtheme'); ?>
+            </button>
+            <?php if ($ours): ?>
+            <label class="sfx-logo-nojs" style="display: block; margin-top: 6px;">
+                <input type="checkbox" class="sfx-logo-remove" name="<?php echo esc_attr($name); ?>[remove]" value="1" />
+                <?php esc_html_e('Remove image', 'sfxtheme'); ?>
+            </label>
+            <?php endif; ?>
+            <div class="sfx-logo-preview" <?php echo $ours ? '' : 'style="display:none;"'; ?>>
+                <?php if ($ours): ?>
+                    <img src="<?php echo esc_url($url); ?>" alt="" style="max-width: 200px; max-height: 100px; margin-top: 10px; border: 1px solid #ddd; border-radius: 4px; padding: 5px; background: #f9f9f9;" />
+                <?php endif; ?>
+            </div>
+        </div>
+        <p class="description"><?php echo esc_html((string) ($args['description'] ?? '')); ?></p>
+        <?php
     }
 
     /**

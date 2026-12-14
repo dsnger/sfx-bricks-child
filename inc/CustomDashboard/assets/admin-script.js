@@ -675,70 +675,6 @@
     }
 
     /**
-     * Initialize logo uploader
-     */
-    function initLogoUploader() {
-        $(document).on('click', '.sfx-upload-logo-button', function(e) {
-            e.preventDefault();
-            var button = $(this);
-            var container = button.closest('.sfx-logo-upload');
-            var fileInput = container.find('.sfx-logo-file-input');
-            
-            // Trigger file input click
-            fileInput.click();
-        });
-
-        $(document).on('change', '.sfx-logo-file-input', function(e) {
-            var input = $(this);
-            var container = input.closest('.sfx-logo-upload');
-            var preview = container.find('.sfx-logo-preview');
-            var removeButton = container.find('.sfx-remove-logo-button');
-            var file = this.files[0];
-
-            if (file) {
-                // Validate file type
-                var validTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml', 'image/webp'];
-                if (validTypes.indexOf(file.type) === -1) {
-                    alert('Invalid file type. Please use PNG, JPG, SVG, or WebP.');
-                    input.val('');
-                    return;
-                }
-
-                // Validate file size (200KB)
-                if (file.size > 204800) {
-                    alert('File too large. Maximum size is 200KB.');
-                    input.val('');
-                    return;
-                }
-
-                // Show preview
-                var reader = new FileReader();
-                reader.onload = function(e) {
-                    preview.html('<img src="' + e.target.result + '" style="max-width: 200px; max-height: 100px; margin-top: 10px; border: 1px solid #ddd; border-radius: 4px; padding: 5px; background: #f9f9f9;" />');
-                    preview.show();
-                    removeButton.show();
-                };
-                reader.readAsDataURL(file);
-            }
-        });
-
-        $(document).on('click', '.sfx-remove-logo-button', function(e) {
-            e.preventDefault();
-
-            var button = $(this);
-            var container = button.closest('.sfx-logo-upload');
-            var hiddenInput = container.find('.sfx-logo-url');
-            var fileInput = container.find('.sfx-logo-file-input');
-            var preview = container.find('.sfx-logo-preview');
-
-            hiddenInput.val('');
-            fileInput.val('');
-            preview.html('').hide();
-            button.hide();
-        });
-    }
-
-    /**
      * Initialize sortable stats
      */
     function initStatsSortable() {
@@ -1285,7 +1221,6 @@
      */
     $(document).ready(function() {
         initSidebarToggleDependency();
-        initLogoUploader();
         initColorSelectPreview();
         initAddGroup();
         initRemoveGroup();

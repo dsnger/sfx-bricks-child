@@ -11737,3 +11737,7 @@ msgstr "Bild entfernen"
 #: inc/ThemePreviewImage.php
 msgid "The preview image was changed meanwhile. Reload the page and try again."
 msgstr "Das Vorschaubild wurde inzwischen geändert. Lade die Seite neu und versuche es noch einmal."
+
+#: inc/ThemePreviewImage.php
+msgid "Choose Image"
+msgstr "Bild auswählen"

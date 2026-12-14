@@ -353,6 +353,7 @@ class Settings
             self::$OPTION_NAME.'_preview_section',
             [
                 'id' => \SFX\ThemePreviewImage::OPTION,
+                'label_for' => \SFX\ThemePreviewImage::OPTION,
                 'description' => __('Replaces this theme\'s preview image under Appearance → Themes. PNG, JPG or WebP, max. 2 MB; 1200 × 900 pixels recommended. Used while this theme is active. Without an image, screenshot.png is shown as before.', 'sfxtheme'),
             ]
         );

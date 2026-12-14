@@ -36,6 +36,12 @@ $failures = 0;
 function __($text, $domain = null) { return $text; }
 function esc_html__($text, $domain = null) { return $text; }
 function esc_attr($text): string { return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8'); }
+function esc_attr__($text, $domain = null): string { return esc_attr($text); }
+function esc_html($text): string { return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8'); }
+function esc_html_e($text, $domain = null): void { echo esc_html($text); }
+function get_stylesheet_directory(): string { return dirname(__DIR__); }
+function get_stylesheet_directory_uri(): string { return 'https://site.example/wp-content/themes/x'; }
+function wp_enqueue_script(...$a): void { $GLOBALS['stub']['scripts'][] = $a[0]; }
 function esc_url($url): string { return htmlspecialchars((string) $url, ENT_QUOTES, 'UTF-8'); }
 function add_action(...$a): bool { return true; }
 function add_filter(...$a): bool { return true; }
@@ -192,9 +198,15 @@ assert_true(!file_exists($dir . '/' . $family[0]), 'AC-9: removed: file deleted'
 // The field: escaped, Remove only for an image of ours.
 $GLOBALS['stub']['option'] = $b;
 ob_start();
-ThemePreviewImage::render_field();
+ThemePreviewImage::render_field(['description' => 'Desc <b>']);
 $html = (string) ob_get_clean();
 assert_true(strpos($html, 'name="sfx_general_theme_preview_image[was]" value="' . $b . '"') !== false && strpos($html, '[remove]') !== false && strpos($html, 'name="sfx_general_theme_preview_image_file"') !== false, 'field posts was, remove and the file');
+assert_true(in_array('sfx-logo-upload', $GLOBALS['stub']['scripts'] ?? [], true), 'D17: the shared logo upload script is enqueued');
+assert_true((bool) preg_match('/class="sfx-logo-upload"\s+data-max-size="2097152"/', $html) && strpos($html, 'data-msg-type="Invalid file type. Please use PNG, JPG or WebP."') !== false, 'D17: logo markup with the preview limit and messages');
+assert_true(strpos($html, 'accept="image/png,image/jpeg,image/webp"') !== false && strpos($html, 'svg') === false, 'D17: no SVG in the browser either');
+assert_true((bool) preg_match('/sfx-upload-logo-button" data-sfx-js style="display: none;"/', $html) && (bool) preg_match('/sfx-remove-logo-button" data-sfx-js style="display: none;"/', $html), 'D17: buttons hidden until the script runs');
+assert_true((bool) preg_match('/class="sfx-logo-file-input sfx-logo-nojs"/', $html) && (bool) preg_match('/<label class="sfx-logo-nojs"[^>]*>\s*<input type="checkbox" class="sfx-logo-remove"/', $html), 'D17: without JS the native input and the remove checkbox remain');
+assert_true(strpos($html, '<p class="description">Desc &lt;b&gt;</p>') !== false, 'D17: description below the field, escaped');
 $GLOBALS['stub']['option'] = '"><script>x</script>';
 ob_start();
 ThemePreviewImage::render_field();

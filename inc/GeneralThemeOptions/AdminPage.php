@@ -630,6 +630,14 @@ class AdminPage
         echo '</div>';
       }
 
+      // The theme preview image is a table row like the Custom Dashboard's logo row (spec D17).
+      if ($section['id'] === Settings::$OPTION_NAME . '_preview_section') {
+        echo '<table class="form-table" role="presentation">';
+        do_settings_fields($page, $section['id']);
+        echo '</table></div>';
+        continue;
+      }
+
       echo '<div class="sfx-option-cards">';
       foreach ((array) ($wp_settings_fields[$page][$section['id']] ?? []) as $field) {
         $id = $field['args']['id'];
