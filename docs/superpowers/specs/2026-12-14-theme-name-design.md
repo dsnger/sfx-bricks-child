@@ -23,15 +23,19 @@ today.
    ("Theme-Vorschau"), above the existing preview image field, in the same form and saved with it.
    The tab's fields get their label above the field (the brief: "Beschriftung über dem Feld"); the
    preview image field moves to the same layout so the tab is consistent. The field's own markup is
-   unchanged.
+   unchanged. This supersedes the row-layout clause of `2026-12-14-dashboard-footer-design.md` D17
+   (label left in a table row) by the orchestrator's brief of 2026-12-14 relaying Daniel; D17's field
+   markup and behaviour stay.
 2. Empty (or only whitespace) → the name from `style.css` everywhere, exactly as today.
-3. A value → shown instead of the header name, while this theme is active (or previewed), in:
+3. A value → shown instead of the header name, while this theme is active, in:
    - **Appearance → Themes**: the theme card and the Theme Details overlay, through the filter
      `wp_prepare_themes_for_js` (as the preview image), this theme's entry only, key `name`.
    - **Customizer**: the "Active theme" panel title, through `customize_register` (priority 20, after
-     core's `register_controls` at 10), `$wp_customize->get_panel('themes')->title`, only when the
-     Customizer's theme is this theme. The Customizer's own theme list is built from
-     `wp_prepare_themes_for_js()` and so follows point 1.
+     core's `register_controls` at 10), `$wp_customize->get_panel('themes')->title`, only when
+     `$wp_customize->is_theme_active()` and the Customizer's theme is this theme; when the panel is
+     absent (a plugin removed it) nothing happens. The Customizer's own installed-theme list is built
+     from `wp_prepare_themes_for_js()` and so follows point 1. Previewing this theme in the Customizer
+     while another theme is active is not covered (the list's AJAX request loads the active theme).
 4. It does not depend on the Custom Dashboard module; it is registered with the preview image by
    General Theme Options.
 
@@ -41,51 +45,78 @@ today.
   Options group like `sfx_general_theme_preview_image`. Not inside `sfx_general_options`: that array
   holds only checkbox integers and its sanitizing is built for that.
 - **D2 Saving.** Sanitize callback: a non-string saves `''`; else `sanitize_text_field()`, then cut
-  to 100 characters (`mb_substr`). WordPress already unslashes in `options.php`. 100 is ample for a
-  name and keeps the card layout intact. The input also carries `maxlength="100"`.
-- **D3 Escaping.** Core prints `data.name` unescaped in `themes.php` (`{{{ data.name }}}`), because
-  its own value is `WP_Theme::display('Name')`, already sanitized. The filter therefore sets
-  `name` to `esc_html($value)`. The Customizer panel title is decoded by `WP_Customize_Panel::json()`
-  and printed escaped by its template (`{{ data.title }}`); it is also set to `esc_html($value)`, the
-  same form core passes (`display('Name')`), so `&` shows as `&`. The admin field prints the value with
-  `esc_attr`.
+  to 100 characters (`mb_substr`, Unicode code points), then trim Unicode whitespace (`\s` and
+  `\p{Z}`, so a lone U+00A0 counts as empty) — trimming after the cut keeps the result idempotent,
+  so the double sanitize WordPress runs when the option is new gives the same value. WordPress
+  already unslashes in `options.php`. 100 is ample for a name and keeps the card layout intact. The
+  input also carries `maxlength="100"`; the browser counts UTF-16 units, so a name with emoji may stop
+  a character earlier there — accepted, the server limit is the contract. Display uses the same
+  normalization, so a stored value that is empty after it shows the header name.
+- **D2a Concurrent saves.** Last write wins, as for every other field of this form: a stale open form
+  saved later posts its older name. Accepted; no original-value check (the preview image's `was`
+  check protects files, which a lost name does not need).
+- **D3 Escaping.** Core prints `data.name` unescaped in `themes.php` (`{{{ data.name }}}`, every
+  such place is element text, lines 868–1224 in 7.2), because its own value is
+  `WP_Theme::display('Name')`, already kses-filtered: `<`, `>`, `&` encoded, quotes left raw. The
+  filter sets `name` to the same form: `htmlspecialchars($value, ENT_NOQUOTES, 'UTF-8', false)`
+  (esc_html's no-double-encode, quotes raw). Safe in element text; and an apostrophe stays an
+  apostrophe for core's search, `wp.a11y.speak()` and the `{{ data.name }}` aria-labels, exactly as a
+  header name would. `&` behaves as for a header name with `&` (core's own limitation, inherited).
+  The Customizer panel title gets the same encoded form, which `WP_Customize_Panel::json()` decodes
+  and its template (`{{ data.title }}`) escapes. The admin field prints the value with `esc_attr`.
 - **D4 Scope of the filter.** Only the entry keyed `get_stylesheet()` (as the preview image), only
   when it is an array and the stored value is a non-empty string after `trim`. Other themes untouched.
 - **D5 Purge.** The key joins `DataPurge::OPTION_NAMES`.
 - **D6 Export.** Not exported: the name is per site by purpose (client branding); importing a
   settings bundle from another site must not carry that site's client name. Same as the preview image.
 - **D7 Updater.** `inc/GitHubThemeUpdater.php` reads `wp_get_theme()->get('Name')` (the header) for
-  its debug log, its status table and its notice text only; it compares versions and slugs, never the
-  name. `WP_Theme::get()` is not affected by the filters used here, so the updater is unaffected.
+  its debug log, its status table, its notice text and the `name` of its theme-information popup
+  (`theme_popup()`) only; it compares versions and slugs, never the name. Those keep the header name. `WP_Theme::get()` is not affected by the filters used here, so the updater is unaffected.
 - **D8 New class.** `SFX\ThemeName` in `inc/ThemeName.php`, a root service beside
   `ThemePreviewImage` (AGENTS.md § Dependency direction gets it added). Strings in `sfxtheme`,
   German in `languages/de_DE.po` / `.mo`.
 
 ## Limits (documented, not changed)
 
-These read the header through `WP_Theme` with no filter for the name, and stay as they are —
-overriding them would mean replacing WordPress internals:
+**No hook for the name** — these read the header through `WP_Theme` (`display()`/`get()` have no
+filter), and stay; changing them would mean replacing WordPress internals:
 
-- Dashboard → Updates (`update-core.php`) and update/upgrade screens and e-mails.
+- Dashboard → Updates (`update-core.php`) and the update/upgrade progress screens.
 - Theme File Editor (`theme-editor.php`).
-- Dashboard "At a Glance" ("WordPress x running … theme"): only the sentence's format string is
-  filterable (`update_right_now_text`), not the name; rewriting the sentence is not a clean hook.
-- Site Health → Info: left showing the real header name on purpose; it is diagnostic data.
 - Multisite network Themes list (`class-wp-ms-themes-list-table.php`).
+
+**Hook exists, deliberately left out** (the brief asks for places reachable with a *reasonable*
+official hook; these are not reasonable for a display name):
+
+- Dashboard "At a Glance" (`update_right_now_text`): filters only the sentence's format string; the
+  name is filled in afterwards with a capability-dependent link, so replacing it means rewriting the
+  whole sentence and its link logic.
+- Site Health → Info (`debug_information`): diagnostic data; it should show what is installed.
+- Automatic-update e-mails (`auto_plugin_theme_update_email`, `automatic_updates_debug_email`): the
+  name sits inside composed mail bodies; rewriting them is fragile, and they report what was updated.
+- REST `/wp/v2/themes` (`rest_prepare_theme`): API data stays the header's.
+- The updater's own surfaces (D7).
 
 ## Acceptance criteria
 
-- **AC-1** Empty or whitespace-only option → the themes filter returns the list unchanged.
-- **AC-2** A name → this theme's `name` is replaced, HTML-escaped (`<b>A & B</b>` →
-  `&lt;b&gt;A &amp; B&lt;/b&gt;`).
+- **AC-1** Empty, whitespace-only (including U+00A0) or non-string option → the themes filter
+  returns the list unchanged.
+- **AC-2** A name → this theme's `name` is replaced, encoded for element text (`<b>A & B</b>` →
+  `&lt;b&gt;A &amp; B&lt;/b&gt;`, `O'Reilly` stays `O'Reilly`, an existing `&lt;` is not
+  double-encoded).
 - **AC-3** Another theme's entry, and a list without this theme, stay unchanged.
-- **AC-4** Saving: tags stripped, whitespace trimmed, longer than 100 characters cut to 100, a
-  non-string saves `''`.
+- **AC-4** Saving: tags stripped, whitespace trimmed (also when character 100 is a space, and
+  U+00A0), longer than 100 characters cut to 100 (a supplementary-plane character counts as one),
+  a non-string saves `''`; sanitizing a sanitized value returns it unchanged.
 - **AC-5** `DataPurge::run()` deletes `sfx_general_theme_name`.
-- **AC-6** Customizer panel title replaced only for this theme and only with a non-empty name.
-- **AC-7** Real browser on the local site: the field in the Theme Preview tab (label above), the
-  Themes screen before/after, Theme Details after; evidence under `docs/superpowers/evidence/`.
-  After the run the local site's value is emptied again.
+- **AC-6** Customizer panel title replaced only for this active theme and only with a non-empty
+  name; an absent `themes` panel is a no-op, no error.
+- **AC-7** Real browser on the local site: the field in the Theme Preview tab (label above, both
+  fields), the Themes screen before/after, Theme Details after, the Customizer panel after;
+  evidence under `docs/superpowers/evidence/`. Before the first write the option's prior state
+  (absent or its value) is recorded; afterwards — also when a step fails — exactly that state is
+  restored and checked with `ddev wp option get`. The run is manual (no harness script), so the
+  restore is a written step that is done and recorded in the evidence file regardless of outcome.
 
 ## Sources and impact boundary
 
@@ -99,7 +130,8 @@ decodes the title), `wp-includes/customize/class-wp-customize-themes-panel.php` 
 `wp-admin/includes/update.php` (`update_right_now_message`). Theme code: `inc/ThemePreviewImage.php`,
 `inc/GeneralThemeOptions/{Controller,Settings,AdminPage}.php`, `inc/DataPurge.php`,
 `inc/ImportExport/Controller.php`, `inc/GitHubThemeUpdater.php`. Impact: those theme files, the new
-class, tests, languages, AGENTS.md, CHANGELOG.
+class, tests, languages, AGENTS.md, CHANGELOG, README.md (General Theme Options entry), and the
+superseded layout clause of `2026-12-14-dashboard-footer-design.md` D17 (noted there).
 
 ## Non-goals
 
