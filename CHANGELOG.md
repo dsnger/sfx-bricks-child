@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-14
+
 ### Added
 
 - General Theme Options → "Theme Preview": new field "Theme Name" changes the name this theme shows on this site, for sites built for clients. It replaces "Smilefx Bricks Child Theme" under Appearance → Themes (card and Theme Details, also the Customizer's theme list), in the Customizer's "Active theme" panel and in the Dashboard's "At a Glance" box, while this theme is active. Empty keeps the name from `style.css`, so nothing changes until a name is entered. Plain text up to 100 characters. Places that read `style.css` directly keep the original name: Dashboard → Updates, the Theme File Editor, the multisite network themes list, Site Health, update e-mails and the REST API; so does the theme updater. The name is not exported; the theme data purge deletes it. Both fields of the tab now have their label above the field.

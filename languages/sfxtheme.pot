@@ -2,14 +2,14 @@
 # This file is distributed under the same license as the Smilefx Bricks Child Theme theme.
 msgid ""
 msgstr ""
-"Project-Id-Version: Smilefx Bricks Child Theme 0.46.0\n"
+"Project-Id-Version: Smilefx Bricks Child Theme 0.47.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/sfx-bricks-child\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-14T12:57:21+00:00\n"
+"POT-Creation-Date: 2026-12-14T15:13:22+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: sfxtheme\n"
@@ -3139,184 +3139,184 @@ msgstr ""
 msgid "Not confirmed"
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:350
+#: inc/GeneralThemeOptions/AdminPage.php:353
 #: inc/ImportExport/Controller.php:183
 msgid "General Theme Options"
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:407
+#: inc/GeneralThemeOptions/AdminPage.php:410
 msgid "Nothing was deleted: the Sicherheits-Check was busy at that moment. Run the purge again."
 msgstr ""
 
 #. translators: 1: settings removed, 2: cached rows removed
-#: inc/GeneralThemeOptions/AdminPage.php:414
+#: inc/GeneralThemeOptions/AdminPage.php:417
 msgid "Theme data deleted: %1$d settings and %2$d cached rows."
 msgstr ""
 
 #. translators: %d: number of redirect tables (rules, 404 log) removed
-#: inc/GeneralThemeOptions/AdminPage.php:419
+#: inc/GeneralThemeOptions/AdminPage.php:422
 msgid "Redirect tables deleted: %d."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:422
+#: inc/GeneralThemeOptions/AdminPage.php:425
 msgid "The copyright and AI markings on your media were deleted as well."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:423
+#: inc/GeneralThemeOptions/AdminPage.php:426
 msgid "Your posts, pages and media, including the copyright and AI markings, were not touched."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:425
+#: inc/GeneralThemeOptions/AdminPage.php:428
 msgid "Redirect tables not deleted: another redirect change was in progress. Run the purge again to delete them."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:428
+#: inc/GeneralThemeOptions/AdminPage.php:431
 msgid "Some redirect tables could not be deleted because of a database error. Run the purge again."
 msgstr ""
 
 #. translators: %d: number of test files left in the uploads folder
-#: inc/GeneralThemeOptions/AdminPage.php:433
+#: inc/GeneralThemeOptions/AdminPage.php:436
 msgid "%d Sicherheits-Check test file(s) in the uploads folder could not be deleted; their record was kept so the purge can be run again once they are deletable."
 msgstr ""
 
 #. translators: %d: number of files
-#: inc/GeneralThemeOptions/AdminPage.php:440
+#: inc/GeneralThemeOptions/AdminPage.php:443
 msgid "%d file(s) in the Sicherheits-Check test folder were not created by a recorded test run; they were kept. Check them and delete them by hand."
 msgstr ""
 
 #. translators: %d: number of settings
-#: inc/GeneralThemeOptions/AdminPage.php:447
+#: inc/GeneralThemeOptions/AdminPage.php:450
 msgid "%d Sicherheits-Check setting(s) could not be deleted (the check was in use or the database refused). Run the purge again."
 msgstr ""
 
 #. translators: %d: number of scheduled tasks
-#: inc/GeneralThemeOptions/AdminPage.php:454
+#: inc/GeneralThemeOptions/AdminPage.php:457
 msgid "%d scheduled task(s) of the Sicherheits-Check could not be removed. Run the purge again."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:472
+#: inc/GeneralThemeOptions/AdminPage.php:475
 msgid "The theme's lines in the .htaccess were not removed: the .htaccess was being changed at that moment. Run the purge again."
 msgstr ""
 
 #. translators: %s: reason
-#: inc/GeneralThemeOptions/AdminPage.php:481
+#: inc/GeneralThemeOptions/AdminPage.php:484
 msgid "The theme's .htaccess block could not be removed: %s. Delete these lines by hand:"
 msgstr ""
 
 #. translators: %s: reason
-#: inc/GeneralThemeOptions/AdminPage.php:491
+#: inc/GeneralThemeOptions/AdminPage.php:494
 msgid "The theme's .htaccess block was removed, but: %s."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:499
-#: inc/GeneralThemeOptions/AdminPage.php:592
+#: inc/GeneralThemeOptions/AdminPage.php:502
+#: inc/GeneralThemeOptions/AdminPage.php:595
 msgid "Danger Zone"
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:502
+#: inc/GeneralThemeOptions/AdminPage.php:505
 msgid "Deletes every setting this theme stored, right now. There is no undo."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:506
+#: inc/GeneralThemeOptions/AdminPage.php:509
 msgid "Will be deleted:"
 msgstr ""
 
 #. translators: %d: number of stored settings found on this site
-#: inc/GeneralThemeOptions/AdminPage.php:510
+#: inc/GeneralThemeOptions/AdminPage.php:513
 msgid "all theme settings (%d found on this site) and the theme's cached data, on this site only."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:514
+#: inc/GeneralThemeOptions/AdminPage.php:517
 msgid "This includes every redirect rule and the 404 log."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:515
+#: inc/GeneralThemeOptions/AdminPage.php:518
 msgid "It also removes the structured-data settings, the per-page structured-data fields and the structured-data fields of your contact infos: area labels, structured opening hours and the organization and leave-out marks."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:516
+#: inc/GeneralThemeOptions/AdminPage.php:519
 msgid "It also removes the llms.txt intro text and the \"Leave out of llms.txt\" marks on your pages."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:517
+#: inc/GeneralThemeOptions/AdminPage.php:520
 msgid "This also deletes the GitHub access token for theme updates for all sites of the network."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:518
+#: inc/GeneralThemeOptions/AdminPage.php:521
 msgid "This also deletes the GitHub access token for theme updates."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:520
+#: inc/GeneralThemeOptions/AdminPage.php:523
 msgid "Will be kept:"
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:521
+#: inc/GeneralThemeOptions/AdminPage.php:524
 msgid "your content. Contact infos (apart from their structured-data fields named above), social accounts, custom scripts, posts, pages and media files all stay as they are — and so do the copyright notices on your media, unless you tick the box below."
 msgstr ""
 
 #. translators: %s: the exact phrase the user must type
-#: inc/GeneralThemeOptions/AdminPage.php:533
+#: inc/GeneralThemeOptions/AdminPage.php:536
 msgid "Type %s to enable the button:"
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:547
+#: inc/GeneralThemeOptions/AdminPage.php:550
 msgid "Also delete the copyright and AI markings stored on my media files. These were typed by an editor and may matter legally — they are kept unless you tick this."
 msgstr ""
 
-#: inc/GeneralThemeOptions/AdminPage.php:553
+#: inc/GeneralThemeOptions/AdminPage.php:556
 msgid "Delete all theme data now"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Controller.php:136
+#: inc/GeneralThemeOptions/Controller.php:137
 msgid "the .htaccess was being changed at that moment"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Controller.php:137
+#: inc/GeneralThemeOptions/Controller.php:138
 #: inc/SecurityHeader/StatusPanel.php:44
 msgid "the .htaccess is not writable"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Controller.php:138
+#: inc/GeneralThemeOptions/Controller.php:139
 #: inc/SecurityHeader/StatusPanel.php:56
 msgid "the .htaccess cannot be read"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Controller.php:139
+#: inc/GeneralThemeOptions/Controller.php:140
 msgid "on multisite the theme does not change server files"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Controller.php:140
+#: inc/GeneralThemeOptions/Controller.php:141
 msgid "its marker lines are damaged"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Controller.php:141
+#: inc/GeneralThemeOptions/Controller.php:142
 msgid "the site stopped answering without them, so they were put back"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Controller.php:142
+#: inc/GeneralThemeOptions/Controller.php:143
 msgid "the site stopped answering without them, and putting them back failed: check the .htaccess now"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Controller.php:143
+#: inc/GeneralThemeOptions/Controller.php:144
 msgid "writing the file failed and writing its previous content back failed too: restore it from a backup now"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Controller.php:144
+#: inc/GeneralThemeOptions/Controller.php:145
 msgid "writing the file failed; its previous content was written back"
 msgstr ""
 
 #. translators: %s: path
-#: inc/GeneralThemeOptions/Controller.php:159
+#: inc/GeneralThemeOptions/Controller.php:160
 msgid "%s cannot be read: open it on the server and delete the lines from \"# BEGIN SFX Security Headers\" to \"# END SFX Security Headers\"."
 msgstr ""
 
 #. translators: 1: path, 2: line numbers
-#: inc/GeneralThemeOptions/Controller.php:166
+#: inc/GeneralThemeOptions/Controller.php:167
 msgid "In %1$s, lines %2$s: delete the lines \"# BEGIN SFX Security Headers\", \"# END SFX Security Headers\" and those between them."
 msgstr ""
 
 #. translators: %s: reason
-#: inc/GeneralThemeOptions/Controller.php:184
+#: inc/GeneralThemeOptions/Controller.php:185
 msgid "Security Header is disabled, but its lines in the .htaccess could not be removed: %s. Delete these lines by hand:"
 msgstr ""
 
@@ -3470,55 +3470,63 @@ msgstr ""
 msgid "Style Modules"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:344
+#: inc/GeneralThemeOptions/Settings.php:348
 msgid "Theme Preview"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:350
+#: inc/GeneralThemeOptions/Settings.php:354
+msgid "Theme Name"
+msgstr ""
+
+#: inc/GeneralThemeOptions/Settings.php:361
+msgid "Replaces this theme's name under Appearance → Themes, in the Customizer and in At a Glance, while this theme is active. Leave empty to show the name from style.css."
+msgstr ""
+
+#: inc/GeneralThemeOptions/Settings.php:366
 msgid "Theme Preview Image"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:357
+#: inc/GeneralThemeOptions/Settings.php:373
 msgid "Replaces this theme's preview image under Appearance → Themes. PNG, JPG or WebP, max. 2 MB; 1200 × 900 pixels recommended. Used while this theme is active. Without an image, screenshot.png is shown as before."
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:364
+#: inc/GeneralThemeOptions/Settings.php:380
 msgid "Selectively enable or disable theme features."
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:369
+#: inc/GeneralThemeOptions/Settings.php:385
 msgid "Switch off the style modules you do not use to keep pages smaller."
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:370
+#: inc/GeneralThemeOptions/Settings.php:386
 msgid "To change how a module looks, set one of its variables (listed under \"CSS Variables\" in its card) in Core Framework or in your own CSS, for example --btn-radius: 999px for round buttons."
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:371
+#: inc/GeneralThemeOptions/Settings.php:387
 msgid "Use the \"Copy CSS\" button to copy the module source code before disabling it, allowing you to customize it in your own stylesheet."
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:389
-#: inc/GeneralThemeOptions/Settings.php:392
+#: inc/GeneralThemeOptions/Settings.php:405
+#: inc/GeneralThemeOptions/Settings.php:408
 msgid "Copy CSS"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:390
-#: inc/GeneralThemeOptions/Settings.php:411
+#: inc/GeneralThemeOptions/Settings.php:406
+#: inc/GeneralThemeOptions/Settings.php:427
 #: inc/PasswordProtected/AdminPage.php:159
 msgid "Copied!"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:391
+#: inc/GeneralThemeOptions/Settings.php:407
 msgid "Error"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:404
+#: inc/GeneralThemeOptions/Settings.php:420
 msgid "CSS Variables"
 msgstr ""
 
-#: inc/GeneralThemeOptions/Settings.php:410
-#: inc/GeneralThemeOptions/Settings.php:412
+#: inc/GeneralThemeOptions/Settings.php:426
+#: inc/GeneralThemeOptions/Settings.php:428
 #: inc/PasswordProtected/AdminPage.php:159
 #: inc/SiteCheck/AdminPage.php:218
 #: inc/SiteCheck/AdminPage.php:496
