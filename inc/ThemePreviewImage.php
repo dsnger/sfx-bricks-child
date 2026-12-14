@@ -37,7 +37,8 @@ class ThemePreviewImage
      */
     public static function replace_theme_screenshot($themes)
     {
-        $slug = basename(dirname(__DIR__));
+        // WordPress keys the list by stylesheet; this code runs only while this theme is active.
+        $slug = get_stylesheet();
         if (!is_array($themes) || !isset($themes[$slug]) || !is_array($themes[$slug])) {
             return $themes;
         }

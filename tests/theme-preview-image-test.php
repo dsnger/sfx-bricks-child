@@ -40,6 +40,7 @@ function esc_url($url): string { return htmlspecialchars((string) $url, ENT_QUOT
 function add_action(...$a): bool { return true; }
 function add_filter(...$a): bool { return true; }
 function get_option($name, $default = false) { return $GLOBALS['stub']['option']; }
+function get_stylesheet(): string { return 'sfx-bricks-child-live'; }
 function add_settings_error($setting, $code, $message): void { $GLOBALS['stub']['errors'][] = $code; }
 function wp_upload_dir(): array
 {
@@ -91,7 +92,8 @@ function new_request(): void
     $GLOBALS['stub']['handled'] = 0;
 }
 
-$slug = basename(dirname(__DIR__));
+// A stylesheet slug that differs from this checkout's folder name (symlinked installs).
+$slug = 'sfx-bricks-child-live';
 $up = 'https://site.example/wp-content/uploads';
 $a = $up . '/2026/12/theme-screenshot-100-aaaaaaaa.png';
 $b = $up . '/2026/12/theme-screenshot-200-bbbbbbbb.webp';
