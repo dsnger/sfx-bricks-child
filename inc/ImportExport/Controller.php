@@ -65,6 +65,9 @@ class Controller
             'dashboard_welcome_subtitle',
             'allow_sidebar_toggle',
             'sidebar_default_state',
+            'footer_enabled',
+            'footer_text',
+            'footer_url',
         ],
         'dashboard_sections' => [
             'show_updates_section',

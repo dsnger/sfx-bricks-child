@@ -348,8 +348,9 @@ class AdminPage
     ?>
     <div class="wrap sfx-theme-options">
       <h1><?php esc_html_e('General Theme Options', 'sfxtheme'); ?></h1>
+      <?php settings_errors(); ?>
       <?php self::render_tab_nav(); ?>
-      <form method="post" action="options.php" id="sfx-theme-options-form">
+      <form method="post" action="options.php" id="sfx-theme-options-form" enctype="multipart/form-data">
         <?php
         settings_fields(\SFX\GeneralThemeOptions\Settings::$OPTION_GROUP);
 
@@ -627,6 +628,14 @@ class AdminPage
         echo '<div class="description">';
         call_user_func($section['callback'], $section);
         echo '</div>';
+      }
+
+      // The theme preview image is a table row like the Custom Dashboard's logo row (spec D17).
+      if ($section['id'] === Settings::$OPTION_NAME . '_preview_section') {
+        echo '<table class="form-table" role="presentation">';
+        do_settings_fields($page, $section['id']);
+        echo '</table></div>';
+        continue;
       }
 
       echo '<div class="sfx-option-cards">';

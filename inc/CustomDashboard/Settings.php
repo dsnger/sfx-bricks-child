@@ -63,6 +63,9 @@ class Settings
                 'dashboard_welcome_subtitle',
                 'allow_sidebar_toggle',
                 'sidebar_default_state',
+                'footer_enabled',
+                'footer_text',
+                'footer_url',
             ],
             'sections' => [
                 'show_updates_section',
@@ -1053,6 +1056,27 @@ CSS;
                 ],
             ],
             [
+                'id' => 'footer_enabled',
+                'label' => __('Show Footer Line', 'sfxtheme'),
+                'description' => __('Show the line with the heart at the bottom of the dashboard.', 'sfxtheme'),
+                'type' => 'checkbox',
+                'default' => 1,
+            ],
+            [
+                'id' => 'footer_text',
+                'label' => __('Footer Text', 'sfxtheme'),
+                'description' => __('Leave empty for the default text "Made by smilefx.io".', 'sfxtheme'),
+                'type' => 'text',
+                'default' => '',
+            ],
+            [
+                'id' => 'footer_url',
+                'label' => __('Footer Link', 'sfxtheme'),
+                'description' => __('Full web address starting with https://. Leave empty: the default text links to smilefx.io, your own text shows without a link.', 'sfxtheme'),
+                'type' => 'url',
+                'default' => '',
+            ],
+            [
                 'id' => 'show_updates_section',
                 'label' => __('Show Pending Updates', 'sfxtheme'),
                 'description' => __('Display pending plugin, theme, and WordPress core updates with status indicator.', 'sfxtheme'),
@@ -1807,6 +1831,10 @@ $stats['orders'] = [
         switch ($type) {
             case 'checkbox':
                 $checked = !empty($value) ? 1 : 0;
+                if ($id === 'footer_enabled') {
+                    // Unticked posts 0; only a write that omits the key keeps the default (spec D6).
+                    echo '<input type="hidden" name="' . esc_attr(self::$option_name) . '[' . $id . ']" value="0" />';
+                }
                 ?>
                 <input type="checkbox" 
                        id="<?php echo $id; ?>" 
@@ -3020,7 +3048,8 @@ $stats['orders'] = [
             $default = $field['default'];
 
             if (!isset($input[$id])) {
-                $output[$id] = ($type === 'checkbox') ? 0 : $default;
+                // An absent footer_enabled is an import or an older form, not "off" (spec D6).
+                $output[$id] = ($type === 'checkbox' && $id !== 'footer_enabled') ? 0 : $default;
                 continue;
             }
 
@@ -3038,7 +3067,7 @@ $stats['orders'] = [
                     break;
 
                 case 'url':
-                    $output[$id] = esc_url_raw($input[$id]);
+                    $output[$id] = $id === 'footer_url' ? self::http_url($input[$id]) : esc_url_raw($input[$id]);
                     break;
 
                 case 'textarea':
@@ -3542,6 +3571,26 @@ $stats['orders'] = [
             $error_message
         );
         return false;
+    }
+
+    /**
+     * An absolute http(s) URL with a host, or '' (spec D3). Used for the
+     * footer link, at save and at output.
+     *
+     * @param mixed $value
+     * @return string
+     */
+    public static function http_url($value): string
+    {
+        if (!is_string($value) || trim($value) === '') {
+            return '';
+        }
+        $url = esc_url_raw(trim($value), ['http', 'https']);
+        $parts = wp_parse_url($url);
+        if (!is_array($parts) || empty($parts['host']) || !in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)) {
+            return '';
+        }
+        return $url;
     }
 
     /**

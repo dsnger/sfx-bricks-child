@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Custom Dashboard: the footer line "Made by smilefx.io" can be switched off, and its text and link changed, under Custom Dashboard → General ("Show Footer Line", "Footer Text", "Footer Link"). Empty fields keep today's line; your own text with an empty link shows without a link. Only full `http`/`https` addresses are used as the link. Sites that never touch the fields look exactly as before, also after saving another tab or importing an older export.
+- General Theme Options: new tab "Theme Preview" with "Theme Preview Image" replaces this theme's preview image under Appearance → Themes (grid, details and the Customizer's theme list). The image is uploaded into the uploads folder like the Custom Dashboard's agency logo (PNG, JPG or WebP, up to 2 MB; no media-library entry). `screenshot.png` stays untouched, so theme updates keep the setting, and without an image everything looks as before. It applies while this theme is active; the updates page, the multisite network themes list and the REST API still show `screenshot.png`. The field works like the Custom Dashboard's agency-logo field ("Choose Image" / "Remove", the same preview; the logo fields now share its script, which also restores the previous preview when a chosen file is refused); without JavaScript a plain file input and a "Remove image" checkbox do the same. Replacing or removing the image deletes the earlier file and the copies the Image Optimizer made of it, and so does the theme data purge. The image is not exported. The page now also shows WordPress' "Settings saved" and error notices.
+
 ## [0.45.4] - 2026-12-11
 
 ### Fixed

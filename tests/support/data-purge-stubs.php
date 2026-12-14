@@ -265,3 +265,4 @@ $GLOBALS['wpdb'] = new Test_WPDB();
 
 // PHP forbids a bracketed namespace block alongside non-namespaced code.
 require_once __DIR__ . '/site-check-purge-stub.php';
+require_once __DIR__ . '/theme-preview-purge-stubs.php';

@@ -501,6 +501,29 @@ if (!is_file($path)) {
 }
 chmod(dirname($path), 0755);
 
+// ----------------- Case 12: the theme preview image's files go with its option
+//
+// Spec 2026-12-14 D11 (owner ruling): purge deletes the uploaded preview image
+// and the Image Optimizer's copies, only that upload's family, only in uploads.
+
+$preview_dir = $GLOBALS['test_uploads_root'] . '/2026/12';
+mkdir($preview_dir, 0777, true);
+$preview_files = ['theme-screenshot-1-abcdEF12.webp', 'theme-screenshot-1-abcdEF12-300.webp', 'theme-screenshot-1-abcdEF12-150x150.webp'];
+$kept_files = ['theme-screenshot-2-zzzzzzzz.webp', 'dashboard-logo-1-abcdEF12.webp'];
+foreach (array_merge($preview_files, $kept_files) as $f) {
+    file_put_contents($preview_dir . '/' . $f, 'x');
+}
+test_reset();
+$GLOBALS['test_options'] = [\SFX\ThemePreviewImage::OPTION => 'https://site.example/wp-content/uploads/2026/12/theme-screenshot-1-abcdEF12.webp'];
+DataPurge::run();
+assert_true(!array_key_exists(\SFX\ThemePreviewImage::OPTION, $GLOBALS['test_options']), 'Case 12a: the preview image option is deleted');
+foreach ($preview_files as $f) {
+    assert_true(!file_exists($preview_dir . '/' . $f), "Case 12b: {$f} is deleted");
+}
+foreach ($kept_files as $f) {
+    assert_true(file_exists($preview_dir . '/' . $f), "Case 12c: {$f} stays");
+}
+
 // ------------------------------------------------------------- epilogue
 
 global $failures;
