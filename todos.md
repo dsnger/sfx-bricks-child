@@ -61,6 +61,11 @@ references an entry here must still be able to find it.
       `PICKER_LIMIT` 200); only more than 200 untitled posts of one type would hide some.
 
 ## Next
+- [ ] **Theme author test: align the esc_url double with core** (Gate B gbtaut5m quality pass 1, MINOR, accepted,
+      not repaired) — `tests/theme-author-test.php`'s `esc_url()` stub keeps `HTTP://` upper-case and turns an
+      existing `&amp;` into `&#038;#038;`; WordPress lower-cases the scheme (seen on 7.2:
+      `esc_url_raw('HTTP://A.example')` → `http://A.example`). Production is unaffected (`ThemeAuthor::sanitize_uri()`
+      checks `https?://` case-insensitively); fix the stub and expectation, add an `&amp;` case.
 - [ ] **Theme author: multisite network Themes list** (Gate A gataut3k spec pass 2, MINOR, accepted, not
       repaired) — the spec [2026-12-14-theme-author-design.md](docs/superpowers/specs/2026-12-14-theme-author-design.md)
       lists the network Themes list under "no hook", but WordPress 7.2 passes its author entry through
