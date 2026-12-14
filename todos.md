@@ -225,6 +225,12 @@ references an entry here must still be able to find it.
       it does delete). Decide whether purge removes them and move logo deletion onto the preview
       image's guarded, after-save path.
 
+- [ ] **Theme preview image: accepted limits (Gate A cycle gaprev5m, findings 4–6)** —
+      [spec](docs/superpowers/specs/2026-12-14-dashboard-footer-design.md) D16: a request over PHP's
+      `post_max_size` ends on core's `options.php` page without our message; a failed database write
+      after a successful upload leaves the new `theme-screenshot-*` files unreferenced; a file that
+      cannot be deleted stays without a report (purge result included). Revisit if a site reports one.
+
 ## Someday
 - [ ] **Sicherheits-Check placeholder rule: per-folder source encoding not seen** (Gate A
       cycle sl10ph7q pass 2, accepted limit decided by Daniel 2026-12-10). A `.user.ini`
