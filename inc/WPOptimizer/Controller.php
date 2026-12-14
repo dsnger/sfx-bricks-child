@@ -642,8 +642,8 @@ class Controller
 
     private function disable_jquery()
     {
-        // Only disable jQuery on frontend, never in admin or Bricks builder
-        if (!is_admin() && !(function_exists('\bricks_is_builder') ? \bricks_is_builder() : false)) {
+        // Only disable jQuery on frontend, never in admin, the Customizer preview (its scripts need jQuery) or Bricks builder
+        if (!is_admin() && !is_customize_preview() && !(function_exists('\bricks_is_builder') ? \bricks_is_builder() : false)) {
             add_action('wp_enqueue_scripts', function () {
                 // Double-check we're not in Bricks Builder context
                 if (function_exists('\bricks_is_builder') && \bricks_is_builder()) {

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- WP Optimizer → "Disable jQuery" no longer applies inside the Customizer preview. Its preview scripts need jQuery: with the option on, the live preview stayed at "Loading …", changes did not show, and every preview load wrote "dependencies that are not registered: jquery" notices to `debug.log`. The normal front end still loads without jQuery.
+
 ## [0.47.0] - 2026-12-14
 
 ### Added
