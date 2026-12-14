@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - General Theme Options → "Theme Preview": new fields "Theme Author" and "Author Link" below the theme name change who this theme names as its author on this site, for sites built for clients. They replace "Daniel Sänger (smilefx.io)" and its link to smilefx.io under Appearance → Themes (the card's "By …", Theme Details, also the Customizer's theme list), while this theme is active. Empty keeps the author and link from `style.css`, so nothing changes until a value is entered. An author name without a link is shown without a link; a link without a name links the original author name to it. The link takes only `https://` or `http://` addresses (a bare `example.com` becomes `https://example.com`). These keep the original author: Dashboard → Updates, the Theme File Editor, the multisite network themes list, Site Health, update e-mails, the REST API and the theme updater's details popup. The values are not exported; the theme data purge deletes them.
 
+### Fixed
+
+- WP Optimizer → "Disable jQuery" no longer applies inside the Customizer preview. Its preview scripts need jQuery: with the option on, the live preview stayed at "Loading …", changes did not show, and every preview load wrote "dependencies that are not registered: jquery" notices to `debug.log`. The normal front end still loads without jQuery.
+
 ## [0.47.0] - 2026-12-14
 
 ### Added
