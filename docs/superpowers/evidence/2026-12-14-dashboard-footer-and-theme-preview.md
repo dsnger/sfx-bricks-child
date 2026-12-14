@@ -19,22 +19,32 @@ restored afterwards; the footer values were set back to their defaults.
 | AC-2 off | toggle off, saved | option `footer_enabled 0`; dashboard has no `.sfx-dashboard-footer` | [off](2026-12-14-dashboard-footer-off.jpg) |
 | D6 | Brand tab saved afterwards | `footer_enabled` stays `0`, text kept | — |
 
-## Theme preview image
+## Theme preview image (on General Theme Options, after the amendment)
+
+The image moved from the Custom Dashboard to General Theme Options with its own option and the root
+service `inc/ThemePreviewImage.php` (spec amendment). This run is on that code; an earlier run at the
+old location is superseded.
 
 | Step | How | Observed | Screenshot |
 |---|---|---|---|
 | Before | Appearance → Themes | `screenshot.png` | [before](2026-12-14-theme-preview-before.jpg) |
-| Upload | Brand & Styling → Welcome Header, 1200×900 PNG via the field, saved | stored `…/uploads/2026/12/theme-screenshot-<time>-<rand>.webp` — the theme's Image Optimizer converted it and added `-150x150`, `-300`, `-600`, `-1200` copies | [settings](2026-12-14-theme-preview-settings.jpg) |
-| AC-8 grid | Appearance → Themes | our card shows the upload; Bricks and Ipsum unchanged | [after](2026-12-14-theme-preview-after.jpg) |
+| Field | General Theme Options, tab "Theme-Vorschau" | card in the page's style, label and description above the control; form `enctype=multipart/form-data` | — |
+| Upload (option not yet in the database) | 1200×900 PNG, "Änderungen speichern" | option `…/uploads/2026/12/theme-screenshot-<time>-<rand>.webp` (Image Optimizer converted it, copies `-150x150`, `-300`, `-600`, `-1200`); exactly one upload although WordPress sanitized twice; "Die Einstellungen wurden gespeichert." shown once; `sfx_general_options` unchanged | [settings](2026-12-14-theme-preview-settings.jpg) |
+| AC-8 grid | Appearance → Themes | our card shows the upload; Bricks and Ipsum keep their `screenshot.png`/`.jpg` | [after](2026-12-14-theme-preview-after.jpg) |
 | AC-8 details | theme details overlay | upload shown | [details](2026-12-14-theme-preview-details.jpg) |
-| AC-8 Customizer | installed-themes list | `sfx-bricks-child → …theme-screenshot-….webp`; `bricks → …/bricks/screenshot.png`; `ipsum → …/ipsum/screenshot.jpg` | — |
-| AC-9 replace | JPG uploaded over it | new file stored; the old file and all four copies deleted | — |
-| AC-9 remove | "Entfernen", saved | option `''`; no `theme-screenshot-*` file left; Themes grid back to `screenshot.png` | — |
-| debug.log | today's entries | no warning or error from this change | — |
+| D9 SVG | an SVG with a `<script>` chosen (no browser-side check any more) and saved | notice "Ungültiger Dateityp. Bitte verwende PNG, JPG oder WebP."; option and files unchanged; no SVG in uploads | — |
+| AC-9 remove | "Bild entfernen" ticked, saved | option `''`; no `theme-screenshot-*` file left | — |
+| Plain save | saved without a file | image kept | — |
+| AC-9 replace | JPG over an existing image | new upload stored; the old file and its four copies deleted | — |
+| Footer | dashboard with this code | default footer unchanged | — |
+| debug.log | entries of this run | nothing from this change | — |
 
-Not run live (unit tests only): purge (it would wipe the shared test site's settings), SVG and
-`unfiltered_upload` bypass (the browser's own type check stops an SVG before upload; the server-side
-refusal is pinned in `tests/custom-dashboard-theme-screenshot-test.php`), stale two-tab saves.
+Earlier run at the old location (Custom Dashboard, superseded code) also showed the Customizer's
+installed-themes list using the upload for this theme only; the filter is the same.
+
+Not run live (unit tests only): purge (it would wipe the shared test site's settings; pinned in
+`tests/data-purge-test.php` Case 12), the `unfiltered_upload` bypass and stale two-tab saves (pinned in
+`tests/theme-preview-image-test.php`).
 
 Real WordPress check of the URL rule (`wp eval-file`, WordPress 7.2): `javascript:`, `JaVaScRiPt:`,
 `ftp:` → `''`; `/contact`, `#top`, `?x=1`, `//evil.example` → kept by `esc_url_raw` but dropped by

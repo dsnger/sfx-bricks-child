@@ -333,6 +333,29 @@ class Settings
                 $field
             );
         }
+
+        // Theme preview image: its own option in this form (root service \SFX\ThemePreviewImage).
+        register_setting(self::$OPTION_GROUP, \SFX\ThemePreviewImage::OPTION, [
+            'type' => 'string',
+            'sanitize_callback' => [\SFX\ThemePreviewImage::class, 'sanitize'],
+        ]);
+        add_settings_section(
+            self::$OPTION_NAME.'_preview_section',
+            __('Theme Preview', 'sfxtheme'),
+            '__return_false',
+            self::$OPTION_GROUP
+        );
+        add_settings_field(
+            \SFX\ThemePreviewImage::OPTION,
+            __('Theme Preview Image', 'sfxtheme'),
+            [\SFX\ThemePreviewImage::class, 'render_field'],
+            self::$OPTION_GROUP,
+            self::$OPTION_NAME.'_preview_section',
+            [
+                'id' => \SFX\ThemePreviewImage::OPTION,
+                'description' => __('Replaces this theme\'s preview image under Appearance → Themes. PNG, JPG or WebP, max. 2 MB; 1200 × 900 pixels recommended. Used while this theme is active. Without an image, screenshot.png is shown as before.', 'sfxtheme'),
+            ]
+        );
     }
 
     public static function render_section(): void

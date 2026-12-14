@@ -88,6 +88,7 @@ class DataPurge
     private const OPTION_NAMES = [
         // General Theme Options
         'sfx_general_options',
+        'sfx_general_theme_preview_image', // its files go too, see run()
 
         // Custom Dashboard. The migration key never appears as a literal in
         // the code — Controller.php:455,481 builds it as
@@ -472,9 +473,13 @@ class DataPurge
 
         $options = $site_check['options'] + (!empty($htaccess['state_deleted']) ? 1 : 0) + (!empty($htaccess['busy_deleted']) ? 1 : 0);
 
+        $preview_image = get_option(\SFX\ThemePreviewImage::OPTION, '');
         foreach (self::OPTION_NAMES as $option) {
             if (delete_option($option)) {
                 $options++;
+                if ($option === \SFX\ThemePreviewImage::OPTION) {
+                    \SFX\ThemePreviewImage::delete_files($preview_image);
+                }
             }
         }
 

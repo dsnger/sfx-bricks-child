@@ -33,6 +33,7 @@ class Controller
     // Initialize components
     AdminPage::register();
     Settings::register();
+    \SFX\ThemePreviewImage::register();
 
     // Register hooks through consolidated system
     add_action('sfx_init_settings', [$this, 'handle_options']);

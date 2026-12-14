@@ -11706,26 +11706,34 @@ msgstr "Footer-Link"
 msgid "Full web address starting with https://. Leave empty: the default text links to smilefx.io, your own text shows without a link."
 msgstr "Vollständige Webadresse, beginnend mit https://. Leer lassen: Der Standardtext verlinkt auf smilefx.io, ein eigener Text erscheint ohne Link."
 
-#: inc/CustomDashboard/Settings.php
-msgid "Theme Preview Image"
-msgstr "Theme-Vorschaubild"
-
-#: inc/CustomDashboard/Settings.php
-msgid "Replaces this theme's preview image under Appearance → Themes. PNG, JPG or WebP, max. 2 MB; 1200 × 900 pixels recommended. Used while this theme is active, even when the custom dashboard is switched off."
-msgstr "Ersetzt das Vorschaubild dieses Themes unter Design → Themes. PNG, JPG oder WebP, max. 2 MB; empfohlen sind 1200 × 900 Pixel. Gilt, solange dieses Theme aktiv ist, auch wenn das Custom Dashboard ausgeschaltet ist."
-
-#: inc/CustomDashboard/Settings.php
-msgid "Choose Image"
-msgstr "Bild auswählen"
-
-#: inc/CustomDashboard/Settings.php
+#: inc/ThemePreviewImage.php
 msgid "The file could not be uploaded. Please try again."
 msgstr "Die Datei konnte nicht hochgeladen werden. Bitte versuche es erneut."
 
-#: inc/CustomDashboard/Settings.php
+#: inc/ThemePreviewImage.php
 msgid "File too large. Maximum size is 2 MB."
 msgstr "Datei zu groß. Maximale Größe ist 2 MB."
 
-#: inc/CustomDashboard/Settings.php
+#: inc/ThemePreviewImage.php
 msgid "Invalid file type. Please use PNG, JPG or WebP."
 msgstr "Ungültiger Dateityp. Bitte verwende PNG, JPG oder WebP."
+
+#: inc/GeneralThemeOptions/Settings.php
+msgid "Theme Preview"
+msgstr "Theme-Vorschau"
+
+#: inc/GeneralThemeOptions/Settings.php
+msgid "Theme Preview Image"
+msgstr "Theme-Vorschaubild"
+
+#: inc/GeneralThemeOptions/Settings.php
+msgid "Replaces this theme's preview image under Appearance → Themes. PNG, JPG or WebP, max. 2 MB; 1200 × 900 pixels recommended. Used while this theme is active. Without an image, screenshot.png is shown as before."
+msgstr "Ersetzt das Vorschaubild dieses Themes unter Design → Themes. PNG, JPG oder WebP, max. 2 MB; empfohlen sind 1200 × 900 Pixel. Gilt, solange dieses Theme aktiv ist. Ohne Bild erscheint wie bisher screenshot.png."
+
+#: inc/ThemePreviewImage.php
+msgid "Remove image"
+msgstr "Bild entfernen"
+
+#: inc/ThemePreviewImage.php
+msgid "The preview image was changed meanwhile. Reload the page and try again."
+msgstr "Das Vorschaubild wurde inzwischen geändert. Lade die Seite neu und versuche es noch einmal."

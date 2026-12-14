@@ -348,8 +348,9 @@ class AdminPage
     ?>
     <div class="wrap sfx-theme-options">
       <h1><?php esc_html_e('General Theme Options', 'sfxtheme'); ?></h1>
+      <?php settings_errors(); ?>
       <?php self::render_tab_nav(); ?>
-      <form method="post" action="options.php" id="sfx-theme-options-form">
+      <form method="post" action="options.php" id="sfx-theme-options-form" enctype="multipart/form-data">
         <?php
         settings_fields(\SFX\GeneralThemeOptions\Settings::$OPTION_GROUP);
 

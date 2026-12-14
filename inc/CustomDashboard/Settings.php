@@ -23,9 +23,6 @@ class Settings
      */
     public static string $option_name = 'sfx_custom_dashboard';
 
-    /** Upload limit for the theme preview image (spec D9). */
-    public const THEME_SCREENSHOT_MAX_BYTES = 2097152;
-
     /**
      * Default SVG icon for custom quicklinks (Heroicons link icon)
      */
@@ -46,10 +43,6 @@ class Settings
     {
         // Register settings through consolidated system
         add_action('sfx_init_admin_features', [self::class, 'register_settings']);
-        add_action('update_option_' . self::$option_name, [self::class, 'delete_replaced_theme_screenshot'], 10, 2);
-        // Purge (DataPurge) deletes this option; the preview file goes with it once the delete succeeded.
-        add_action('delete_option', [self::class, 'remember_theme_screenshot_before_delete']);
-        add_action('delete_option_' . self::$option_name, [self::class, 'delete_theme_screenshot_after_delete']);
     }
 
     /**
@@ -132,7 +125,6 @@ class Settings
                 'brand_header_bg_color',
                 'brand_header_text_color',
                 'brand_logo',
-                'brand_theme_screenshot',
                 'card_background_color',
                 'card_text_color',
                 'card_border_width',
@@ -162,7 +154,7 @@ class Settings
         return [
             'color_mode' => ['color_mode_default', 'allow_user_mode_switch'],
             'colors' => ['brand_primary_color', 'brand_secondary_color', 'brand_accent_color', 'brand_success_color', 'brand_warning_color', 'brand_error_color'],
-            'header' => ['brand_header_gradient', 'brand_header_gradient_start', 'brand_header_gradient_end', 'brand_header_bg_color', 'brand_header_text_color', 'brand_logo', 'brand_theme_screenshot'],
+            'header' => ['brand_header_gradient', 'brand_header_gradient_start', 'brand_header_gradient_end', 'brand_header_bg_color', 'brand_header_text_color', 'brand_logo'],
             'cards' => ['card_background_color', 'card_text_color', 'card_border_width', 'card_border_color', 'card_border_radius', 'card_shadow_enabled', 'card_hover_background_color', 'card_hover_text_color', 'card_hover_border_color', 'quicklinks_columns'],
             'general_style' => ['brand_border_radius', 'brand_border_width', 'brand_border_color', 'brand_shadow_enabled', 'brand_shadow_intensity', 'dashboard_gap', 'stats_columns'],
             'custom_css' => ['dashboard_custom_css'],
@@ -1384,17 +1376,6 @@ CSS;
                 'type' => 'logo_upload',
                 'default' => '',
             ],
-            [
-                'id' => 'brand_theme_screenshot',
-                'label' => __('Theme Preview Image', 'sfxtheme'),
-                'description' => __('Replaces this theme\'s preview image under Appearance → Themes. PNG, JPG or WebP, max. 2 MB; 1200 × 900 pixels recommended. Used while this theme is active, even when the custom dashboard is switched off.', 'sfxtheme'),
-                'type' => 'logo_upload',
-                'default' => '',
-                'accept' => 'image/png,image/jpeg,image/webp',
-                'max_bytes' => self::THEME_SCREENSHOT_MAX_BYTES,
-                'type_label' => 'PNG, JPG, WebP',
-                'button_label' => __('Choose Image', 'sfxtheme'),
-            ],
             // Card Styling Options
             [
                 'id' => 'card_background_color',
@@ -2098,18 +2079,11 @@ $stats['orders'] = [
                     <input type="file" 
                            id="<?php echo $id; ?>_file" 
                            name="<?php echo $id; ?>_file" 
-                           accept="<?php echo esc_attr($args['accept'] ?? 'image/png,image/jpeg,image/jpg,image/svg+xml,image/webp'); ?>"
-                           data-max-size="<?php echo esc_attr((string) ($args['max_bytes'] ?? 204800)); ?>"
-                           data-type-label="<?php echo esc_attr($args['type_label'] ?? 'PNG, JPG, SVG, or WebP'); ?>"
+                           accept="image/png,image/jpeg,image/jpg,image/svg+xml,image/webp"
                            class="sfx-logo-file-input"
                            style="display: none;" />
-                    <?php if ($id === 'brand_theme_screenshot'): ?>
-                    <input type="hidden"
-                           name="<?php echo esc_attr(self::$option_name); ?>[brand_theme_screenshot_was]"
-                           value="<?php echo esc_attr(is_string($value) ? $value : ''); ?>" />
-                    <?php endif; ?>
                     <button type="button" class="button sfx-upload-logo-button">
-                        <?php echo esc_html($args['button_label'] ?? __('Choose Logo', 'sfxtheme')); ?>
+                        <?php esc_html_e('Choose Logo', 'sfxtheme'); ?>
                     </button>
                     <button type="button" class="button sfx-remove-logo-button" <?php echo empty($value) ? 'style="display:none;"' : ''; ?>>
                         <?php esc_html_e('Remove', 'sfxtheme'); ?>
@@ -3073,11 +3047,6 @@ $stats['orders'] = [
             $type = $field['type'];
             $default = $field['default'];
 
-            if ($id === 'brand_theme_screenshot') {
-                $output[$id] = self::sanitize_theme_screenshot($input[$id] ?? null, $input['brand_theme_screenshot_was'] ?? null);
-                continue;
-            }
-
             if (!isset($input[$id])) {
                 // An absent footer_enabled is an import or an older form, not "off" (spec D6).
                 $output[$id] = ($type === 'checkbox' && $id !== 'footer_enabled') ? 0 : $default;
@@ -3546,35 +3515,20 @@ $stats['orders'] = [
      * @param string $file_key
      * @return string|false URL of uploaded file or false on failure
      */
-    private static function handle_logo_upload(
-        string $file_key,
-        int $max_bytes = 204800,
-        ?array $allowed_mimes = null,
-        string $prefix = 'dashboard-logo-',
-        bool $raster_only = false
-    ) {
-        if (!isset($_FILES[$file_key])) {
-            return false;
-        }
-        if ($_FILES[$file_key]['error'] !== UPLOAD_ERR_OK) {
-            add_settings_error(
-                self::$option_name,
-                'upload_failed',
-                __('The file could not be uploaded. Please try again.', 'sfxtheme')
-            );
+    private static function handle_logo_upload(string $file_key)
+    {
+        if (!isset($_FILES[$file_key]) || $_FILES[$file_key]['error'] !== UPLOAD_ERR_OK) {
             return false;
         }
 
         $file = $_FILES[$file_key];
         
-        // Validate file size before upload
-        if ($file['size'] > $max_bytes) {
+        // Validate file size (max 200KB) before upload
+        if ($file['size'] > 204800) {
             add_settings_error(
                 self::$option_name,
                 'file_too_large',
-                $max_bytes === 204800
-                    ? __('File too large. Maximum size is 200KB.', 'sfxtheme')
-                    : __('File too large. Maximum size is 2 MB.', 'sfxtheme')
+                __('File too large. Maximum size is 200KB.', 'sfxtheme')
             );
             return false;
         }
@@ -3585,7 +3539,7 @@ $stats['orders'] = [
         }
 
         // Define allowed mime types for logo upload
-        $allowed_mimes = $allowed_mimes ?? [
+        $allowed_mimes = [
             'png' => 'image/png',
             'jpg' => 'image/jpeg',
             'jpeg' => 'image/jpeg',
@@ -3593,27 +3547,12 @@ $stats['orders'] = [
             'webp' => 'image/webp',
         ];
 
-        // wp_handle_upload() skips its type check for unfiltered_upload users (spec D9).
-        if ($raster_only) {
-            $ext = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
-            $info = wp_getimagesize($file['tmp_name']);
-            $mime = is_array($info) ? ($info['mime'] ?? '') : '';
-            if (!isset($allowed_mimes[$ext]) || $allowed_mimes[$ext] !== $mime) {
-                add_settings_error(
-                    self::$option_name,
-                    'invalid_type',
-                    __('Invalid file type. Please use PNG, JPG or WebP.', 'sfxtheme')
-                );
-                return false;
-            }
-        }
-
         // WordPress upload overrides
         $upload_overrides = [
             'test_form' => false,
             'mimes' => $allowed_mimes,
-            'unique_filename_callback' => function ($dir, $name, $ext) use ($prefix) {
-                return $prefix . time() . '-' . wp_generate_password(8, false) . $ext;
+            'unique_filename_callback' => function ($dir, $name, $ext) {
+                return 'dashboard-logo-' . time() . '-' . wp_generate_password(8, false) . $ext;
             },
         ];
 
@@ -3636,7 +3575,7 @@ $stats['orders'] = [
 
     /**
      * An absolute http(s) URL with a host, or '' (spec D3). Used for the
-     * footer link and the theme preview image, at save and at output.
+     * footer link, at save and at output.
      *
      * @param mixed $value
      * @return string
@@ -3652,106 +3591,6 @@ $stats['orders'] = [
             return '';
         }
         return $url;
-    }
-
-    /**
-     * Saved value of the theme preview image (spec D12): only an upload or a
-     * removal from the field as it was rendered changes it; a stale form, an
-     * import or a malformed value keeps what is stored.
-     *
-     * @param mixed $posted
-     * @param mixed $was Stored value when the visible field was rendered.
-     * @return string
-     */
-    private static function sanitize_theme_screenshot($posted, $was): string
-    {
-        $options = get_option(self::$option_name, []);
-        $stored = is_array($options) && is_string($options['brand_theme_screenshot'] ?? null) ? $options['brand_theme_screenshot'] : '';
-
-        $file_key = 'brand_theme_screenshot_file';
-        if (isset($_FILES[$file_key]) && !empty($_FILES[$file_key]['name'])) {
-            $url = self::handle_logo_upload(
-                $file_key,
-                self::THEME_SCREENSHOT_MAX_BYTES,
-                ['png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp'],
-                'theme-screenshot-',
-                true
-            );
-            return $url ?: $stored;
-        }
-
-        if ($posted === '' && $was === $stored) {
-            return '';
-        }
-
-        return $stored;
-    }
-
-    /**
-     * After the option was written: delete the preview image it no longer
-     * names — only our own upload, only inside uploads (spec D10).
-     *
-     * @param mixed $old_value
-     * @param mixed $value
-     * @return void
-     */
-    public static function delete_replaced_theme_screenshot($old_value, $value): void
-    {
-        $old = is_array($old_value) && is_string($old_value['brand_theme_screenshot'] ?? null) ? $old_value['brand_theme_screenshot'] : '';
-        $new = is_array($value) && is_string($value['brand_theme_screenshot'] ?? null) ? $value['brand_theme_screenshot'] : '';
-        if ($old === '' || $old === $new) {
-            return;
-        }
-
-        $uploads = wp_upload_dir();
-        $base = rtrim((string) $uploads['baseurl'], '/') . '/';
-        if (strpos($old, $base) !== 0) {
-            return;
-        }
-        $relative = substr($old, strlen($base));
-        if (!preg_match('/^(theme-screenshot-[A-Za-z0-9-]+)\.[A-Za-z0-9]+$/', basename($relative), $m)) {
-            return;
-        }
-
-        if (!function_exists('wp_delete_file_from_directory')) {
-            require_once ABSPATH . 'wp-admin/includes/file.php';
-        }
-        // The Image Optimizer converts uploads and adds size copies (<stem>-300.webp,
-        // <stem>-150x150.webp): the stored file and its copies go together.
-        $dir = $uploads['basedir'] . '/' . dirname($relative);
-        $family = '/^' . preg_quote($m[1], '/') . '(-\d+(x\d+)?)?\.[A-Za-z0-9]+$/';
-        foreach ((array) glob($dir . '/' . $m[1] . '*') as $file) {
-            if (is_string($file) && preg_match($family, basename($file))) {
-                wp_delete_file_from_directory($file, $uploads['basedir']);
-            }
-        }
-    }
-
-    /** Option value read just before its deletion (purge). */
-    private static $option_before_delete = null;
-
-    /**
-     * @param string $option
-     * @return void
-     */
-    public static function remember_theme_screenshot_before_delete($option): void
-    {
-        if ($option === self::$option_name) {
-            self::$option_before_delete = get_option(self::$option_name, []);
-        }
-    }
-
-    /**
-     * Runs only after WordPress deleted the option: delete its preview file
-     * with the same guards as a replacement.
-     *
-     * @return void
-     */
-    public static function delete_theme_screenshot_after_delete(): void
-    {
-        $old = self::$option_before_delete;
-        self::$option_before_delete = null;
-        self::delete_replaced_theme_screenshot($old, []);
     }
 
     /**

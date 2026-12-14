@@ -221,8 +221,8 @@ references an entry here must still be able to find it.
       building the theme preview image ([spec](docs/superpowers/specs/2026-12-14-dashboard-footer-design.md)
       D10, D11): the logo fields' "Remove" only clears the URL, the uploaded `dashboard-logo-*` file
       stays; replacement deletes the old file from inside the sanitizer with a string-prefix check (no
-      realpath containment); `DataPurge` deletes the option but no logo file (the preview image's file
-      it does delete). Decide whether purge removes them and move logo deletion onto the preview
+      realpath containment); `DataPurge` deletes the option but no logo file (the theme preview image's
+      files it does delete, `inc/ThemePreviewImage.php`). Decide whether purge removes them and move logo deletion onto the preview
       image's guarded, after-save path.
 
 - [ ] **Theme preview image: accepted limits (Gate A cycle gaprev5m, findings 4–6)** —

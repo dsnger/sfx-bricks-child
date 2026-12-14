@@ -312,4 +312,5 @@ $GLOBALS['wpdb'] = new Test_Handler_WPDB();
 // The theme's own access gate lives in a sibling file: PHP forbids a bracketed
 // namespace block alongside non-namespaced code.
 require_once __DIR__ . '/data-purge-accesscontrol-stub.php';
+require_once __DIR__ . '/theme-preview-purge-stubs.php';
 require_once __DIR__ . '/site-check-purge-stub.php';
