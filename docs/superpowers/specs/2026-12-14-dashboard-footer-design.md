@@ -98,103 +98,116 @@ every path that does not post the key anew.
   prefix is never deleted; a failed upload, a stale form or an import keeps the stored image and its
   file; a non-raster file (e.g. SVG) is refused even for a user with `unfiltered_upload`; purge
   deletes the file after the option, with the same guards.
-- **AC-10** Screenshots: Appearance → Themes before/after and the theme-details view, real browser.
+- **AC-10** Screenshots: the General Theme Options field, Appearance → Themes before/after and the
+  theme-details view, real browser.
 
 ## Part 2 — theme preview image (added 2026-12-14 by the orchestrator, relaying Daniel)
 
 The child theme's preview (`screenshot.png`, shown under Appearance → Themes) must be replaceable
 per site, because sites are built for clients.
 
-**Field:** `brand_theme_screenshot`, in the Brand & Styling tab, sub-tab **Welcome Header**, right
-after the existing `brand_logo` field (the logo fields' home; the Contact tab's logo is hidden while
-the contact section is off). The id is added to **both** `Settings::get_brand_subtab_fields()['header']`
-(sub-tab rendering and preservation) and `Settings::get_tab_fields_map()['brand']` (preservation when
-another top-level tab saves); it is **not** added to `get_default_header_settings()` (the sub-tab's
-reset leaves it alone). Same UI as the logos: the existing `logo_upload` field type — hidden URL input,
-file input, choose/remove buttons, preview. Upload through `Settings::handle_logo_upload()`
-(`wp_handle_upload()` into uploads, no media-library attachment), parameterised (D9).
+**Changed 2026-12-14 — the preview image moves to General Theme Options.** Decided by Daniel,
+relayed by the orchestrator (msg_3b58562d4e9d, "Daniel direkt (14.12. 10:45)"): "Das
+Theme-Vorschaubild hat aber nichts mit dem Custom Dashboard zu tun und gehört in die allgemeinen
+Theme-Einstellungen: Seite „General Theme Options“ (inc/GeneralThemeOptions), eigene Option dort."
+Baseline: bf2bd29 (Gate A cycle dfoot7k2 closed). The footer part above is unchanged.
 
-**Effect:** `Controller` adds a `wp_prepare_themes_for_js` filter that sets `['screenshot'] = [$url]`
-on this theme's entry only — keyed by this theme's directory name — when the stored value passes the
-URL helper (D3's absolute http/https check, renamed to a neutral name since it serves both). That
-filter feeds Appearance → Themes (grid, details overlay, the no-JS active theme) and the
-Customizer's installed-themes list (`WP_Customize_Manager::handle_load_themes_request()`).
-`screenshot.png` is never touched, so a theme update keeps the setting.
+| Earlier condition | Fate | AC operation |
+|---|---|---|
+| Field `brand_theme_screenshot` in `sfx_custom_dashboard`, Brand & Styling → Welcome Header, both tab maps | dropped — per the decision: "gehört in die allgemeinen Theme-Einstellungen … eigene Option dort" | none |
+| Upload through `Settings::handle_logo_upload()` (parameterised), logo UI and `admin-script.js` | dropped — the CustomDashboard upload code stays as on `main`; replaced by the root service below ("Den Upload-/Lösch-Helper also als gemeinsamen Dienst unter inc/") | none |
+| Effect: `wp_prepare_themes_for_js` filter, this theme only, Customizer list | kept — now registered by the root service | none |
+| Boundary (active theme only; unfiltered core paths) | kept | none |
+| D8 independent of the dashboard switch | changed → General Theme Options has no activation option and is always loaded; the image does not depend on any dashboard setting | none |
+| D9 formats, 2 MB, server-side raster check | kept | none |
+| D10 deletion after the save, guards, converted copies | kept — the hook is `update_option_sfx_general_theme_preview_image` | none |
+| D11 purge deletes the file, no export | kept — `DataPurge` lists the new option and deletes the files through the root service ("DataPurge (inkl. Datei löschen), Export-Entscheidung wie vorher (nicht exportieren)") | none |
+| D12 posted value not trusted, `_was` rule | kept, reshaped for an own option (table below) | none |
+| AC-8, AC-9, AC-10 | kept; AC-10's settings screenshot is retaken on the new page | AC-10 reworded (settings page) |
 
-**Boundary (accepted):** the filter exists only while this theme's PHP runs, i.e. while it is the
-active theme (WordPress loads `functions.php` only for the active theme and its parent). With
-another theme active, this theme's card shows `screenshot.png` again. Core paths that call
-`WP_Theme::get_screenshot()` directly have no filter and also keep `screenshot.png`:
-`update-core.php`'s updates table, the multisite network themes list (`WP_Themes_List_Table`) and the
-REST themes endpoint.
+- **Added without an earlier condition:** D14 (root service), D15 (form without JavaScript) → per
+  the decision: "als gemeinsamen Dienst unter inc/ (Root-Service, in AGENTS.md § Architecture nachtragen)".
+- **Unaccounted:** none.
+- **Intervening changes:** the CustomDashboard implementation of the earlier Part 2 (commits
+  fc17a2f..ee77663) → reverted for the preview image; footer code kept.
+- **Scope boundary:** in: the root service, its field on General Theme Options, `DataPurge`,
+  `AGENTS.md` § Architecture; out: footer, logos, ImportExport catalogue (unchanged: not exported).
+- **Open questions:** none — the main page "Globale Theme-Einstellungen" has no fields
+  (`SFXBricksChildAdmin::render_theme_settings_page()` lists links only), so it is not used.
+- **Dependent artifacts:** CHANGELOG, README, evidence → updated in this change.
+- **Reviews already run:** Gate A cycle dfoot7k2 reviewed the CustomDashboard placement; the new
+  service and option are security-relevant, so a new Gate A cycle reviews this amendment.
 
-**Saving (D10, D12):** for `brand_theme_screenshot` the sanitizer does not trust the posted URL:
+**Option and field:** own option `sfx_general_theme_preview_image` (prefix of General Theme Options,
+`sfx_general_`), a string: the uploaded file's URL or `''`. Registered in the group
+`sfx_general_options` (same form, `options.php`, its nonce and `manage_options` check) with
+`ThemePreviewImage::sanitize()` as sanitize callback. A section "Theme Preview" with one field card on
+the General Theme Options page (a tab of its own, like the existing sections); the card shows label
+and description above the control, as every card there. The form gets
+`enctype="multipart/form-data"`.
+
+**Effect:** `ThemePreviewImage::register()`, called by the GeneralThemeOptions controller, adds the
+`wp_prepare_themes_for_js` filter: this theme's entry only (keyed by this theme's directory name) gets
+`['screenshot'] = [$url]` when the stored value is **our own upload**: a string that starts with this
+site's uploads base URL plus `/` and whose file name matches `theme-screenshot-[A-Za-z0-9-]+.<ext>`.
+Anything else leaves the entry unchanged. `screenshot.png` is never touched.
+
+**Boundary (accepted):** unchanged from before — only while this theme is active; `update-core.php`,
+the multisite network themes list and the REST themes endpoint keep `screenshot.png`.
+
+**Saving (D12):** the form posts `sfx_general_theme_preview_image[was]` (the stored value it was
+rendered with), `[remove]` (a checkbox "Remove image") and the file `sfx_general_theme_preview_image_file`.
 
 | Posted | Result |
 |---|---|
 | a file that uploads and validates | its URL |
 | a file that fails (upload error, size, type) | **stored value kept**, settings error shown |
-| no file, value `''` and `brand_theme_screenshot_was` equal to the stored value (Remove clicked in the field as rendered for the current image) | `''` |
-| no file, value `''` with `_was` missing, malformed or different (hidden copy on another tab, stale Remove) | **stored value kept** |
-| no file, value equal to the stored value | stored value |
-| no file, any other value (stale form, import, non-string) | **stored value kept** |
+| no file, `remove` = 1 and `was` equal to the stored value | `''` |
+| no file, anything else (`remove` with a stale `was`, unticked, a non-array value from an import or `update_option()`) | **stored value kept** |
 
-So a stale form or another tab can never put back a deleted URL, and an import cannot set the field.
+WordPress sanitizes twice when the option does not exist yet (`update_option()` → `add_option()`);
+the second call receives the first call's result, which is therefore accepted once more in the
+same request (no second upload).
 
-**Deleting the old file (D10):** on the `update_option_sfx_custom_dashboard` action — that is, only
-after WordPress has written the new option — when the old stored `brand_theme_screenshot` is a
-non-empty string that differs from the new one, the old file is deleted when, and only when: its URL
-starts with this site's uploads base URL followed by `/`, its file name starts with
-`theme-screenshot-`, and `wp_delete_file_from_directory($path, $uploads_basedir)` confirms by
-`realpath` that it lies inside uploads. Anything else is left alone. The logos' own deletion
-(`delete_logo()`, on replacement only) is unchanged.
+**Deleting (D10):** on `update_option_sfx_general_theme_preview_image` (after the write), when the
+old value is our own upload (rule above) and differs from the new one, its file family —
+`<stem>.<ext>` and the Image Optimizer's `<stem>-<w>[x<h>].<ext>` copies in the same folder — is
+deleted, each file through `wp_delete_file_from_directory($file, $uploads_basedir)` (realpath
+containment).
 
 **Decisions:**
 
-- **D8 — independent of the dashboard switch.** The CustomDashboard module has no activation
-  option (its feature config has none; `load_dependencies()` always loads it), so the filter is
-  registered whenever this theme is active; it does not depend on `enable_custom_dashboard`. The
-  field description says the image is used even when the custom dashboard is switched off, and only
-  while this theme is active.
+- **D8 — always on while the theme is active.** General Theme Options has no activation option
+  (its feature config sets none; `load_dependencies()` always loads it), so the filter is registered
+  whenever this theme is active. The field description says so.
 - **D9 — formats and size:** PNG, JPG, WebP; **no SVG** — WordPress' own screenshot lookup accepts
-  no SVG, and an uploaded SVG is a script-capable file; not tried in the grid. Limit **2 MB**: a
-  1200×900 PNG easily exceeds the logos' 200 KB. `handle_logo_upload()` takes the size limit, the
-  allowed types and the file-name prefix as parameters (logo calls keep 200 KB, their types,
-  `dashboard-logo-`); the screenshot uses `theme-screenshot-`. Because `wp_handle_upload()` skips its
-  type check for users with `unfiltered_upload`, the screenshot path additionally checks on the server,
-  before moving the file, that the extension is png/jpg/jpeg/webp and `wp_getimagesize()` of the
-  temporary file reports `image/png`, `image/jpeg` or `image/webp`. An upload that returns early
-  (PHP upload error) now adds a settings error too. The file input carries its accepted types and
-  limit as data attributes, which `admin-script.js` reads instead of its hard-coded logo values (logo
-  inputs keep today's values).
-- **D10 — removal and replacement delete the file**, after the save, with the guards above. Read in
-  the code: the logos delete the old file only on replacement, inside the sanitizer, with a string
-  prefix check; that is left as is (out of scope; noted in `todos.md`).
-- **D11 — purge deletes the file; no export.** Owner ruling, relayed by the orchestrator
-  2026-12-14 (Daniel asked directly): "Purge löscht die Vorschaubild-Datei mit (gleiche abgesicherte
-  Löschroutine, nur innerhalb uploads)". `DataPurge` deletes the option `sfx_custom_dashboard`; the
-  module hooks `delete_option` (reads the value just before) and `delete_option_sfx_custom_dashboard`
-  (runs only after the delete succeeded) and deletes the preview file with D10's guards. No new
-  module edge: `DataPurge` does not name the module, and the CustomDashboard module has no
-  activation option, so its hooks are loaded whenever purge runs (from General Theme Options, this
-  theme active). Read in the code: purge does not delete the logo files — pre-existing, stays a
-  `todos.md` row (owner: may stay). Export: **not exported** — an upload URL is site-local data
-  (AGENTS.md Don'ts: "secrets and site-local data stay out"); the importer cannot set it anyway (D12
-  table).
-- **D12 — the posted URL is not trusted** (table above). Only the visible field posts
-  `sfx_custom_dashboard[brand_theme_screenshot_was]`, the stored value it was rendered with; the
-  hidden copies other tabs and sub-tabs post do not, and the importer never does. Removal needs that
-  string to equal the current stored value. This rule closes the stale-form deletion path
-  and the non-string input for this field without changing the accepted D7 behaviour of the other
-  fields.
+  no SVG, and an uploaded SVG is a script-capable file. Limit **2 MB**. Because `wp_handle_upload()`
+  skips its type check for users with `unfiltered_upload`, the service checks on the server, before
+  moving the file, that the extension is png/jpg/jpeg/webp and `wp_getimagesize()` of the temporary
+  file reports the matching `image/png`, `image/jpeg` or `image/webp`. File name prefix
+  `theme-screenshot-`.
+- **D10 — removal and replacement delete the file family**, after the save, with the guards above.
+- **D11 — purge deletes the file; no export.** `DataPurge` lists `sfx_general_theme_preview_image`;
+  it reads the value before the options loop and, once that option's `delete_option()` succeeded,
+  calls `ThemePreviewImage::delete_files()` (root service to root service — no module edge). Not in
+  the ImportExport catalogue: an upload URL is site-local data (AGENTS.md Don'ts).
+- **D12 — the posted value is not trusted** (table above): a stale form, a hidden copy or an import
+  cannot set or clear the image.
 - **D13 — API sources.** Context7 `/websites/developer_wordpress_reference_functions` (current
   reference): `wp_delete_file_from_directory()` since 4.9.7 (realpath containment),
   `wp_prepare_themes_for_js` filter since 3.8, `wp_getimagesize()` since 5.7 — all within the
   theme's minimum WordPress 6.1 (`style.css`). Core source read on the local test site (WordPress 7.2):
-  `wp-admin/includes/theme.php` (`wp_prepare_themes_for_js`), `wp-includes/class-wp-customize-manager.php`,
+  `wp-admin/includes/theme.php`, `wp-includes/class-wp-customize-manager.php`,
   `wp-includes/class-wp-theme.php` (`get_screenshot()`), `wp-admin/includes/file.php`
-  (`unfiltered_upload` bypass). `esc_url`/`esc_url_raw` protocols parameter: long-standing, unchanged
-  since well before 6.1 (INFERRED from the reference's changelog).
+  (`unfiltered_upload` bypass), `wp-includes/option.php` (`update_option()` → `add_option()` on a
+  missing option, both sanitizing), `wp-admin/options.php` (every option of the group is updated from
+  `$_POST`, `null` when absent).
+- **D14 — root service `inc/ThemePreviewImage.php`** (`SFX\ThemePreviewImage`): option name,
+  sanitize, field rendering, upload, deletion, themes filter. Used by GeneralThemeOptions
+  (registration, settings field) and `DataPurge` (purge). `AGENTS.md` § Architecture lists it with
+  the other root services.
+- **D15 — no JavaScript:** a visible file input and a "Remove image" checkbox; every check runs on
+  the server and reports a translated settings error, so no untranslated browser message exists.
 
 ## Non-goals
 
