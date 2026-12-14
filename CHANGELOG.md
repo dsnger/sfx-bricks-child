@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-14
+
 ### Added
 
 - Custom Dashboard: the footer line "Made by smilefx.io" can be switched off, and its text and link changed, under Custom Dashboard → General ("Show Footer Line", "Footer Text", "Footer Link"). Empty fields keep today's line; your own text with an empty link shows without a link. Only full `http`/`https` addresses are used as the link. Sites that never touch the fields look exactly as before, also after saving another tab or importing an older export.
