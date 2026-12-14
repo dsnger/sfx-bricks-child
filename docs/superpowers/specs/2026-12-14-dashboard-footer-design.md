@@ -180,7 +180,8 @@ media-library attachment. Own option `sfx_general_theme_preview_image` (prefix o
 `sfx_general_options` (same form, `options.php`, its nonce and `manage_options` check) with
 `ThemePreviewImage::sanitize()` as sanitize callback. A section "Theme Preview" on the General Theme
 Options page (a tab of its own, like the existing sections), rendered as a `form-table` row like the
-logo row: label left, control, description below (D17). The form gets
+logo row: label left, control, description below (D17; the label-left layout is superseded by
+`2026-12-14-theme-name-design.md` Behaviour 1: label above the field). The form gets
 `enctype="multipart/form-data"`.
 
 **Effect:** `ThemePreviewImage::register()`, called by the GeneralThemeOptions controller, adds the

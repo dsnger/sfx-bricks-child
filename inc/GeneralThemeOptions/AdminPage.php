@@ -134,6 +134,9 @@ class AdminPage
       .sfx-theme-options.sfx-tabs-ready .sfx-tab-content > h2 {
         display: none;
       }
+      .sfx-theme-options .sfx-stacked-field {
+        margin: 0 0 24px;
+      }
       .sfx-theme-options .sfx-tab-content > div.description {
         color: #646970;
         margin: 0 0 20px;
@@ -630,11 +633,15 @@ class AdminPage
         echo '</div>';
       }
 
-      // The theme preview image is a table row like the Custom Dashboard's logo row (spec D17).
+      // Theme name and preview image: label above each field (spec 2026-12-14-theme-name-design.md, Behaviour 1).
       if ($section['id'] === Settings::$OPTION_NAME . '_preview_section') {
-        echo '<table class="form-table" role="presentation">';
-        do_settings_fields($page, $section['id']);
-        echo '</table></div>';
+        foreach ((array) ($wp_settings_fields[$page][$section['id']] ?? []) as $field) {
+          echo '<div class="sfx-stacked-field">';
+          printf('<p><label for="%s"><strong>%s</strong></label></p>', esc_attr($field['args']['label_for'] ?? ''), esc_html($field['title']));
+          call_user_func($field['callback'], $field['args']);
+          echo '</div>';
+        }
+        echo '</div>';
         continue;
       }
 

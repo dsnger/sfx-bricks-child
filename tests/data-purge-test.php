@@ -524,6 +524,13 @@ foreach ($kept_files as $f) {
     assert_true(file_exists($preview_dir . '/' . $f), "Case 12c: {$f} stays");
 }
 
+// ----------------- Case 13: the theme name option goes (spec 2026-12-14-theme-name-design.md AC-5)
+
+test_reset();
+$GLOBALS['test_options'] = ['sfx_general_theme_name' => 'Client Theme'];
+DataPurge::run();
+assert_true(!array_key_exists('sfx_general_theme_name', $GLOBALS['test_options']), 'Case 13: the theme name option is deleted');
+
 // ------------------------------------------------------------- epilogue
 
 global $failures;

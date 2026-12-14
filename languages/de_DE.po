@@ -11727,6 +11727,14 @@ msgid "Theme Preview Image"
 msgstr "Theme-Vorschaubild"
 
 #: inc/GeneralThemeOptions/Settings.php
+msgid "Theme Name"
+msgstr "Theme-Name"
+
+#: inc/GeneralThemeOptions/Settings.php
+msgid "Replaces this theme's name under Appearance → Themes, in the Customizer and in At a Glance, while this theme is active. Leave empty to show the name from style.css."
+msgstr "Ersetzt den Namen dieses Themes unter Design → Themes, im Customizer und in „Auf einen Blick“, solange dieses Theme aktiv ist. Leer lassen, um den Namen aus style.css anzuzeigen."
+
+#: inc/GeneralThemeOptions/Settings.php
 msgid "Replaces this theme's preview image under Appearance → Themes. PNG, JPG or WebP, max. 2 MB; 1200 × 900 pixels recommended. Used while this theme is active. Without an image, screenshot.png is shown as before."
 msgstr "Ersetzt das Vorschaubild dieses Themes unter Design → Themes. PNG, JPG oder WebP, max. 2 MB; empfohlen sind 1200 × 900 Pixel. Gilt, solange dieses Theme aktiv ist. Ohne Bild erscheint wie bisher screenshot.png."
 

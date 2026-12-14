@@ -89,6 +89,7 @@ class DataPurge
         // General Theme Options
         'sfx_general_options',
         'sfx_general_theme_preview_image', // its files go too, see run()
+        'sfx_general_theme_name',
 
         // Custom Dashboard. The migration key never appears as a literal in
         // the code — Controller.php:455,481 builds it as
