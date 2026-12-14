@@ -18,11 +18,20 @@
     var DEFAULT_TYPES = 'image/png,image/jpeg,image/jpg,image/svg+xml,image/webp';
     var IMG_STYLE = 'max-width: 200px; max-height: 100px; margin-top: 10px; border: 1px solid #ddd; border-radius: 4px; padding: 5px; background: #f9f9f9;';
 
-    // The state a refused or cancelled selection returns to: the preview at load, or empty after "Remove".
+    // The state a refused or cancelled selection returns to: the preview at load, or empty after
+    // "Remove" — with that removal still ticked, so what is shown is what gets saved.
     function restore(container) {
         var html = container.data('sfxState') || '';
         container.find('.sfx-logo-preview').html(html).toggle(html !== '');
         container.find('.sfx-remove-logo-button').toggle(html !== '');
+        container.find('.sfx-logo-remove').prop('checked', !!container.data('sfxRemoved'));
+    }
+
+    // Drop a pending selection: clear the input, ignore its read, show the remembered state.
+    function discard(container) {
+        container.data('sfxRead', (container.data('sfxRead') || 0) + 1);
+        container.find('.sfx-logo-file-input').val('');
+        restore(container);
     }
 
     $(function () {
@@ -47,27 +56,24 @@
         var preview = container.find('.sfx-logo-preview');
         var removeButton = container.find('.sfx-remove-logo-button');
         var file = this.files[0];
-        var read = (container.data('sfxRead') || 0) + 1;
-        container.data('sfxRead', read);
-
         if (!file) {
-            restore(container);
+            discard(container);
             return;
         }
+        var read = (container.data('sfxRead') || 0) + 1;
+        container.data('sfxRead', read);
 
         var validTypes = (input.attr('accept') || DEFAULT_TYPES).split(',');
         if (validTypes.indexOf(file.type) === -1) {
             alert(container.data('msgType') || 'Invalid file type. Please use PNG, JPG, SVG, or WebP.');
-            input.val('');
-            restore(container);
+            discard(container);
             return;
         }
 
         var maxSize = parseInt(container.data('maxSize'), 10) || 204800;
         if (file.size > maxSize) {
             alert(container.data('msgSize') || 'File too large. Maximum size is 200KB.');
-            input.val('');
-            restore(container);
+            discard(container);
             return;
         }
 
@@ -85,11 +91,17 @@
         reader.readAsDataURL(file);
     });
 
+    // A cancelled file dialog (browsers that keep the old selection fire "cancel" instead of "change").
+    $(document).on('cancel', '.sfx-logo-file-input', function () {
+        discard($(this).closest('.sfx-logo-upload'));
+    });
+
     $(document).on('click', '.sfx-remove-logo-button', function (e) {
         e.preventDefault();
         var container = $(this).closest('.sfx-logo-upload');
         container.data('sfxRead', (container.data('sfxRead') || 0) + 1);
         container.data('sfxState', '');
+        container.data('sfxRemoved', true);
         container.find('.sfx-logo-url').val('');
         container.find('.sfx-logo-remove').prop('checked', true);
         container.find('.sfx-logo-file-input').val('');
