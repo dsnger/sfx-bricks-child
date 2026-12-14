@@ -531,6 +531,14 @@ $GLOBALS['test_options'] = ['sfx_general_theme_name' => 'Client Theme'];
 DataPurge::run();
 assert_true(!array_key_exists('sfx_general_theme_name', $GLOBALS['test_options']), 'Case 13: the theme name option is deleted');
 
+// ----------------- Case 14: the theme author options go (spec 2026-12-14-theme-author-design.md AC-7)
+
+test_reset();
+$GLOBALS['test_options'] = ['sfx_general_theme_author' => 'Agentur', 'sfx_general_theme_author_uri' => 'https://agentur.example/'];
+DataPurge::run();
+assert_true(!array_key_exists('sfx_general_theme_author', $GLOBALS['test_options']), 'Case 14: the theme author option is deleted');
+assert_true(!array_key_exists('sfx_general_theme_author_uri', $GLOBALS['test_options']), 'Case 14: the author link option is deleted');
+
 // ------------------------------------------------------------- epilogue
 
 global $failures;

@@ -39,10 +39,11 @@ Bricks parent theme.
 - **Dependency direction** — modules depend on the theme bootstrap and on WordPress.
   Root-level shared services (`inc/AccessControl.php`, `inc/SFXBricksChildAdmin.php`,
   `inc/MetaFieldManager.php`, `inc/DataPurge.php`, `inc/TelNormalizer.php`, `inc/Challenge.php`,
-  `inc/HtaccessBlock.php`, `inc/PageCache.php`, `inc/HeaderDelivery.php`, `inc/ThemePreviewImage.php`, `inc/ThemeName.php`) are available to every module.
+  `inc/HtaccessBlock.php`, `inc/PageCache.php`, `inc/HeaderDelivery.php`, `inc/ThemePreviewImage.php`, `inc/ThemeName.php`, `inc/ThemeAuthor.php`) are available to every module.
   `ThemePreviewImage` holds the per-site theme preview image: General Theme Options registers its option
   and field, `DataPurge` deletes its option and files. `ThemeName` holds the per-site theme name the same
-  way: General Theme Options registers its option and field, `DataPurge` deletes the option.
+  way: General Theme Options registers its option and field, `DataPurge` deletes the option. `ThemeAuthor`
+  holds the per-site theme author name and link likewise (two options, both purged).
   General Theme Options (module disabled) and `DataPurge` remove the Security Header block from the
   root `.htaccess` through `HtaccessBlock` by its marker name (`DataPurge::remove_security_header_block()`),
   never through a SecurityHeader class.

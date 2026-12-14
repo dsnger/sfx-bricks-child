@@ -339,6 +339,14 @@ class Settings
             'type' => 'string',
             'sanitize_callback' => [\SFX\ThemeName::class, 'sanitize'],
         ]);
+        register_setting(self::$OPTION_GROUP, \SFX\ThemeAuthor::OPTION_NAME, [
+            'type' => 'string',
+            'sanitize_callback' => [\SFX\ThemeAuthor::class, 'sanitize_name'],
+        ]);
+        register_setting(self::$OPTION_GROUP, \SFX\ThemeAuthor::OPTION_URI, [
+            'type' => 'string',
+            'sanitize_callback' => [\SFX\ThemeAuthor::class, 'sanitize_uri'],
+        ]);
         register_setting(self::$OPTION_GROUP, \SFX\ThemePreviewImage::OPTION, [
             'type' => 'string',
             'sanitize_callback' => [\SFX\ThemePreviewImage::class, 'sanitize'],
@@ -359,6 +367,30 @@ class Settings
                 'id' => \SFX\ThemeName::OPTION,
                 'label_for' => \SFX\ThemeName::OPTION,
                 'description' => __('Replaces this theme\'s name under Appearance → Themes, in the Customizer and in At a Glance, while this theme is active. Leave empty to show the name from style.css.', 'sfxtheme'),
+            ]
+        );
+        add_settings_field(
+            \SFX\ThemeAuthor::OPTION_NAME,
+            __('Theme Author', 'sfxtheme'),
+            [\SFX\ThemeAuthor::class, 'render_name_field'],
+            self::$OPTION_GROUP,
+            self::$OPTION_NAME.'_preview_section',
+            [
+                'id' => \SFX\ThemeAuthor::OPTION_NAME,
+                'label_for' => \SFX\ThemeAuthor::OPTION_NAME,
+                'description' => __('Replaces this theme\'s author under Appearance → Themes while this theme is active. Without an author link it is shown without a link. Leave empty to show the author from style.css.', 'sfxtheme'),
+            ]
+        );
+        add_settings_field(
+            \SFX\ThemeAuthor::OPTION_URI,
+            __('Author Link', 'sfxtheme'),
+            [\SFX\ThemeAuthor::class, 'render_uri_field'],
+            self::$OPTION_GROUP,
+            self::$OPTION_NAME.'_preview_section',
+            [
+                'id' => \SFX\ThemeAuthor::OPTION_URI,
+                'label_for' => \SFX\ThemeAuthor::OPTION_URI,
+                'description' => __('Web address the author name links to, starting with https:// or http://. Without an author name, the author from style.css links here. Leave empty to keep the link from style.css, or no link when an author name is set.', 'sfxtheme'),
             ]
         );
         add_settings_field(
