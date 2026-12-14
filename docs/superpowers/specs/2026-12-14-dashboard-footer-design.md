@@ -134,7 +134,8 @@ REST themes endpoint.
 |---|---|
 | a file that uploads and validates | its URL |
 | a file that fails (upload error, size, type) | **stored value kept**, settings error shown |
-| no file, value `''` (Remove clicked) | `''` |
+| no file, value `''` and `brand_theme_screenshot_was` equal to the stored value (Remove clicked in the field as rendered for the current image) | `''` |
+| no file, value `''` with `_was` missing, malformed or different (hidden copy on another tab, stale Remove) | **stored value kept** |
 | no file, value equal to the stored value | stored value |
 | no file, any other value (stale form, import, non-string) | **stored value kept** |
 
@@ -180,7 +181,10 @@ starts with this site's uploads base URL followed by `/`, its file name starts w
   `todos.md` row (owner: may stay). Export: **not exported** — an upload URL is site-local data
   (AGENTS.md Don'ts: "secrets and site-local data stay out"); the importer cannot set it anyway (D12
   table).
-- **D12 — the posted URL is not trusted** (table above): this closes the stale-form deletion path
+- **D12 — the posted URL is not trusted** (table above). Only the visible field posts
+  `sfx_custom_dashboard[brand_theme_screenshot_was]`, the stored value it was rendered with; the
+  hidden copies other tabs and sub-tabs post do not, and the importer never does. Removal needs that
+  string to equal the current stored value. This rule closes the stale-form deletion path
   and the non-string input for this field without changing the accepted D7 behaviour of the other
   fields.
 - **D13 — API sources.** Context7 `/websites/developer_wordpress_reference_functions` (current
