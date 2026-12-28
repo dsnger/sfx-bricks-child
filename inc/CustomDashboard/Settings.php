@@ -276,9 +276,10 @@ class Settings
     public static function get_brand_colors(): array
     {
         $options = get_option(self::$option_name, []);
-        $primary = $options['brand_primary_color'] ?? '#667eea';
-        $secondary = $options['brand_secondary_color'] ?? '#764ba2';
-        $accent = $options['brand_accent_color'] ?? '#f093fb';
+        $defaults = self::get_default_brand_colors();
+        $primary = ($options['brand_primary_color'] ?? '') ?: $defaults['brand_primary_color'];
+        $secondary = ($options['brand_secondary_color'] ?? '') ?: $defaults['brand_secondary_color'];
+        $accent = ($options['brand_accent_color'] ?? '') ?: $defaults['brand_accent_color'];
         
         return [
             // Brand Colors (user-defined)
@@ -342,7 +343,7 @@ class Settings
     public static function get_default_header_settings(): array
     {
         return [
-            'brand_header_gradient' => 1,
+            'brand_header_gradient' => 0,
             'brand_header_gradient_start' => 'primary',
             'brand_header_gradient_end' => 'secondary',
             'brand_header_bg_color' => 'primary',
@@ -443,6 +444,12 @@ class Settings
 --success-foreground: <hsl>;       /* Text on success */
 --warning: <hsl values>;           /* Warning states */
 --warning-foreground: <hsl>;       /* Text on warning */
+
+/* The same colors as readable text on light or dark surfaces */
+--primary-text: <hsl>;             /* Links */
+--success-text: <hsl>;
+--warning-text: <hsl>;
+--destructive-text: <hsl>;
 
 /* ===== LEGACY VARIABLES ===== */
 --primary-color: hsl(var(--primary));
@@ -1259,21 +1266,21 @@ CSS;
             [
                 'id' => 'brand_primary_color',
                 'label' => __('Primary Brand Color', 'sfxtheme'),
-                'description' => __('Main brand color - all other colors will be auto-generated from this. Choose a color that represents your brand.', 'sfxtheme'),
+                'description' => __('Main brand color: header, buttons, links and icons. Background, border and muted text tones are derived from it. As link text it is darkened or lightened until it is readable.', 'sfxtheme'),
                 'type' => 'color',
                 'default' => '#00DBD0',
             ],
             [
                 'id' => 'brand_secondary_color',
                 'label' => __('Secondary Brand Color', 'sfxtheme'),
-                'description' => __('Secondary brand color for hover states and highlights.', 'sfxtheme'),
+                'description' => __('Secondary brand color: background of the quick action cards and end of the header gradient.', 'sfxtheme'),
                 'type' => 'color',
                 'default' => '#138680',
             ],
             [
                 'id' => 'brand_accent_color',
                 'label' => __('Accent Color', 'sfxtheme'),
-                'description' => __('Accent color for special elements.', 'sfxtheme'),
+                'description' => __('Accent color: highlighted row in the form submissions list.', 'sfxtheme'),
                 'type' => 'color',
                 'default' => '#FF8624',
             ],
@@ -1339,7 +1346,7 @@ CSS;
                 'label' => __('Header Background Gradient', 'sfxtheme'),
                 'description' => __('Enable gradient background for the header.', 'sfxtheme'),
                 'type' => 'checkbox',
-                'default' => 1,
+                'default' => 0,
             ],
             [
                 'id' => 'brand_header_gradient_start',
@@ -1365,7 +1372,7 @@ CSS;
             [
                 'id' => 'brand_header_text_color',
                 'label' => __('Header Text Color', 'sfxtheme'),
-                'description' => __('Text color for the welcome header section.', 'sfxtheme'),
+                'description' => __('Text color for the welcome header section. "Primary Foreground" and "Secondary Foreground" are black or white, whichever is readable on the chosen background.', 'sfxtheme'),
                 'type' => 'brand_color_select',
                 'default' => 'primary-foreground',
             ],
@@ -1387,7 +1394,7 @@ CSS;
             [
                 'id' => 'card_text_color',
                 'label' => __('Card Text Color', 'sfxtheme'),
-                'description' => __('Text color for quick action cards.', 'sfxtheme'),
+                'description' => __('Text color for quick action cards. "Primary Foreground" and "Secondary Foreground" are black or white, whichever is readable on the chosen background.', 'sfxtheme'),
                 'type' => 'brand_color_select',
                 'default' => 'secondary-foreground',
             ],
@@ -1430,7 +1437,7 @@ CSS;
             [
                 'id' => 'card_hover_text_color',
                 'label' => __('Hover Text Color', 'sfxtheme'),
-                'description' => __('Text color when hovering over cards.', 'sfxtheme'),
+                'description' => __('Text color when hovering over cards. "Primary Foreground" and "Secondary Foreground" are black or white, whichever is readable on the chosen background.', 'sfxtheme'),
                 'type' => 'brand_color_select',
                 'default' => 'primary-foreground',
             ],

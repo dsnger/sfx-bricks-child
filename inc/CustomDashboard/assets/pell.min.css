@@ -73,7 +73,6 @@
 .pell-content:empty:before {
     content: attr(data-placeholder);
     color: hsl(var(--muted-foreground));
-    opacity: 0.6;
     pointer-events: none;
 }
 
@@ -90,7 +89,7 @@
 }
 
 .pell-content a {
-    color: hsl(var(--primary));
+    color: hsl(var(--primary-text));
     text-decoration: underline;
 }
 
