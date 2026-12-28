@@ -79,6 +79,11 @@ class AssetManager
                 [],
                 filemtime($css_file)
             );
+            // The previews beside the color selects show the automatic colors of the light mode.
+            wp_add_inline_style(
+                'sfx-custom-dashboard-admin',
+                ".sfx-color-select-wrapper {\n" . ColorUtils::paletteToCss(self::build_palettes(self::get_style_options())['light']) . '}'
+            );
         }
 
         // jQuery UI for sortable (all required dependencies)
@@ -321,6 +326,88 @@ class AssetManager
     }
 
     /**
+     * Get the saved options, with the defaults of the settings page for every styling value that is missing or empty
+     *
+     * @return array<string, mixed>
+     */
+    private static function get_style_options(): array
+    {
+        $saved = array_filter((array) get_option(Settings::$option_name, []), static fn($value): bool => $value !== null && $value !== '');
+
+        return $saved
+            + Settings::get_default_brand_colors()
+            + Settings::get_default_header_settings()
+            + Settings::get_default_card_settings()
+            + Settings::get_default_layout_settings();
+    }
+
+    /**
+     * Generate the light and dark palette from the options
+     *
+     * @param array<string, mixed> $options From get_style_options()
+     * @return array{light: array<string, array{h: float, s: float, l: float}>, dark: array<string, array{h: float, s: float, l: float}>}
+     */
+    private static function build_palettes(array $options): array
+    {
+        $status_colors = [
+            'success' => $options['brand_success_color'],
+            'warning' => $options['brand_warning_color'],
+            'error' => $options['brand_error_color'],
+        ];
+        // User-picked secondary/accent actually drive --secondary / --accent
+        $brand_overrides = [
+            'secondary' => $options['brand_secondary_color'],
+            'accent' => $options['brand_accent_color'],
+        ];
+        $border = self::resolve_color($options['brand_border_color'], Settings::get_brand_colors(), 'hsl(var(--border))');
+
+        $palettes = [];
+        foreach (['light', 'dark'] as $mode) {
+            $palette = ColorUtils::generatePalette($options['brand_primary_color'], $mode, $status_colors, $brand_overrides);
+            $palette['border'] = $palette['input'] = self::to_hsl($border, $palette);
+            $palettes[$mode] = $palette;
+        }
+
+        return $palettes;
+    }
+
+    /**
+     * Get the HSL values behind a color from resolve_color()
+     *
+     * @param string $value Hex color or hsl(var(--name))
+     * @param array<string, array{h: float, s: float, l: float}> $palette Palette of the color mode
+     * @return array{h: float, s: float, l: float}
+     */
+    private static function to_hsl(string $value, array $palette): array
+    {
+        return str_starts_with($value, 'hsl(') ? $palette[substr($value, strlen('hsl(var(--'), -2)] : ColorUtils::hexToHsl($value);
+    }
+
+    /**
+     * Resolve a text color pick for the surfaces it stands on
+     *
+     * "Primary Foreground" and "Secondary Foreground" mean black or white, whichever is readable there.
+     * Any other pick is the user's own color and stays.
+     *
+     * @param string $color_key The color key from settings
+     * @param array<string, array<string, mixed>> $brand_colors The brand colors array
+     * @param array<int, string> $surfaces Surface colors as resolve_color() returns them
+     * @param array<string, array{h: float, s: float, l: float}> $palette Palette of the color mode
+     * @return string CSS color value
+     */
+    private static function resolve_text_color(string $color_key, array $brand_colors, array $surfaces, array $palette): string
+    {
+        if (isset($brand_colors[$color_key]) && !in_array($color_key, ['primary-foreground', 'secondary-foreground'], true)) {
+            return self::resolve_color($color_key, $brand_colors);
+        }
+
+        return ColorUtils::getReadableForeground(array_map(static function (string $surface) use ($palette): string {
+            $hsl = self::to_hsl($surface, $palette);
+            return ColorUtils::hslToHex($hsl['h'], $hsl['s'], $hsl['l']);
+        }, $surfaces));
+    }
+
+    /**
      * Adapt a resolved color value for dark-mode use.
      *
      * Semantic CSS-variable strings (e.g. "hsl(var(--secondary))") pass
@@ -350,7 +437,7 @@ class AssetManager
      */
     private static function inject_brand_styles(): void
     {
-        $options = get_option(Settings::$option_name, []);
+        $options = self::get_style_options();
         
         // Generate cache key from relevant options
         $cache_keys = [
@@ -385,7 +472,7 @@ class AssetManager
             'widgets_columns',
         ];
         
-        $cache_data = ['__v' => 2];
+        $cache_data = ['__v' => 3];
         foreach ($cache_keys as $key) {
             $cache_data[$key] = $options[$key] ?? '';
         }
@@ -398,51 +485,23 @@ class AssetManager
             return;
         }
         
-        $defaults = Settings::get_default_brand_colors();
-        $primary = $options['brand_primary_color'] ?? $defaults['brand_primary_color'];
-        $secondary = $options['brand_secondary_color'] ?? $defaults['brand_secondary_color'];
-        $accent = $options['brand_accent_color'] ?? $defaults['brand_accent_color'];
-        $radius = $options['brand_border_radius'] ?? 8;
-        $border_width = $options['brand_border_width'] ?? 0;
+        $primary = $options['brand_primary_color'];
+        $secondary = $options['brand_secondary_color'];
+        $accent = $options['brand_accent_color'];
+        $radius = $options['brand_border_radius'];
+        $border_width = $options['brand_border_width'];
         $shadow_enabled = !empty($options['brand_shadow_enabled']);
-        $shadow_intensity = absint($options['brand_shadow_intensity'] ?? 1);
-        
-        // Get custom status colors
-        $statusColors = [
-            'success' => $options['brand_success_color'] ?? $defaults['brand_success_color'],
-            'warning' => $options['brand_warning_color'] ?? $defaults['brand_warning_color'],
-            'error' => $options['brand_error_color'] ?? $defaults['brand_error_color'],
-        ];
-        
-        // Apply user-picked secondary/accent so they actually drive --secondary / --accent
-        $brand_overrides = [
-            'secondary' => $secondary,
-            'accent' => $accent,
-        ];
+        $shadow_intensity = absint($options['brand_shadow_intensity']);
 
-        // Generate semantic color palettes with custom status colors
-        $light_palette = ColorUtils::generatePalette($primary, 'light', $statusColors, $brand_overrides);
-        $dark_palette = ColorUtils::generatePalette($primary, 'dark', $statusColors, $brand_overrides);
-
-        // If brand_border_color resolves to a hex, override --border / --input
-        // in both palettes so the picker actually changes border colors.
-        $brand_colors_for_border = Settings::get_brand_colors();
-        $border_resolved = self::resolve_color($options['brand_border_color'] ?? 'border', $brand_colors_for_border, '');
-        if ($border_resolved !== '' && $border_resolved[0] === '#') {
-            $border_hsl = ColorUtils::hexToHsl($border_resolved);
-            $light_palette['border'] = $border_hsl;
-            $light_palette['input'] = $border_hsl;
-            $dark_palette['border'] = $border_hsl;
-            $dark_palette['input'] = $border_hsl;
-        }
+        ['light' => $light_palette, 'dark' => $dark_palette] = self::build_palettes($options);
 
         // Color map for brand color selections
         $brand_colors = Settings::get_brand_colors();
         
         $header_gradient = !empty($options['brand_header_gradient']);
-        $header_gradient_start_key = $options['brand_header_gradient_start'] ?? 'primary';
-        $header_gradient_end_key = $options['brand_header_gradient_end'] ?? 'secondary';
-        $header_bg_key = $options['brand_header_bg_color'] ?? 'primary';
+        $header_gradient_start_key = $options['brand_header_gradient_start'];
+        $header_gradient_end_key = $options['brand_header_gradient_end'];
+        $header_bg_key = $options['brand_header_bg_color'];
         
         $gradient_start = self::resolve_color($header_gradient_start_key, $brand_colors, $primary);
         $gradient_end = self::resolve_color($header_gradient_end_key, $brand_colors, $secondary);
@@ -465,24 +524,21 @@ class AssetManager
             : $header_bg_solid_dark;
 
         // Card styling options
-        $card_border_width = $options['card_border_width'] ?? 2;
-        $card_radius = $options['card_border_radius'] ?? 8;
+        $card_border_width = $options['card_border_width'];
+        $card_radius = $options['card_border_radius'];
         $card_shadow_enabled = !empty($options['card_shadow_enabled']);
         
         // Resolve color settings from admin options
-        $header_text_color = self::resolve_color($options['brand_header_text_color'] ?? 'primary-foreground', $brand_colors, 'hsl(var(--primary-foreground))');
-        $border_color = self::resolve_color($options['brand_border_color'] ?? 'border', $brand_colors, 'hsl(var(--border))');
-        $card_bg_color = self::resolve_color($options['card_background_color'] ?? 'secondary-color', $brand_colors, 'hsl(var(--secondary))');
-        $card_text_color = self::resolve_color($options['card_text_color'] ?? 'secondary-foreground', $brand_colors, 'hsl(var(--secondary-foreground))');
-        $card_border_color = self::resolve_color($options['card_border_color'] ?? 'border', $brand_colors, 'hsl(var(--border))');
-        $card_hover_bg = self::resolve_color($options['card_hover_background_color'] ?? 'primary', $brand_colors, 'hsl(var(--primary))');
-        $card_hover_text = self::resolve_color($options['card_hover_text_color'] ?? 'primary-foreground', $brand_colors, 'hsl(var(--primary-foreground))');
-        $card_hover_border = self::resolve_color($options['card_hover_border_color'] ?? 'primary', $brand_colors, 'hsl(var(--primary))');
+        $border_color = self::resolve_color($options['brand_border_color'], $brand_colors, 'hsl(var(--border))');
+        $card_bg_color = self::resolve_color($options['card_background_color'], $brand_colors, 'hsl(var(--secondary))');
+        $card_border_color = self::resolve_color($options['card_border_color'], $brand_colors, 'hsl(var(--border))');
+        $card_hover_bg = self::resolve_color($options['card_hover_background_color'], $brand_colors, 'hsl(var(--primary))');
+        $card_hover_border = self::resolve_color($options['card_hover_border_color'], $brand_colors, 'hsl(var(--primary))');
         
         // Column and gap settings
-        $dashboard_gap = max(10, min(50, absint($options['dashboard_gap'] ?? 15)));
-        $stats_columns = max(2, min(6, absint($options['stats_columns'] ?? 4)));
-        $quicklinks_columns = max(2, min(6, absint($options['quicklinks_columns'] ?? 4)));
+        $dashboard_gap = max(10, min(50, absint($options['dashboard_gap'])));
+        $stats_columns = max(2, min(6, absint($options['stats_columns'])));
+        $quicklinks_columns = max(2, min(6, absint($options['quicklinks_columns'])));
         $widgets_columns = max(1, min(4, absint($options['widgets_columns'] ?? 3)));
 
         // Build shared variables array
@@ -492,14 +548,11 @@ class AssetManager
             'radius' => $radius,
             'border_width' => $border_width,
             'border_color' => $border_color,
-            'header_text_color' => $header_text_color,
             'card_border_width' => $card_border_width,
             'card_radius' => $card_radius,
             'card_bg_color' => $card_bg_color,
-            'card_text_color' => $card_text_color,
             'card_border_color' => $card_border_color,
             'card_hover_bg' => $card_hover_bg,
-            'card_hover_text' => $card_hover_text,
             'card_hover_border' => $card_hover_border,
         ];
 
@@ -508,6 +561,15 @@ class AssetManager
         
         // Dark mode specific
         $dark_vars = self::build_mode_vars($dark_palette, $shadow_enabled, $shadow_intensity, $header_bg_dark, $card_shadow_enabled, 'dark');
+
+        // Text colors depend on the surface of the mode
+        $text_vars = static fn(array $palette, array $header_surfaces): array => [
+            'header_text_color' => self::resolve_text_color($options['brand_header_text_color'], $brand_colors, $header_surfaces, $palette),
+            'card_text_color' => self::resolve_text_color($options['card_text_color'], $brand_colors, [$card_bg_color], $palette),
+            'card_hover_text' => self::resolve_text_color($options['card_hover_text_color'], $brand_colors, [$card_hover_bg], $palette),
+        ];
+        $light_vars += $text_vars($light_palette, $header_gradient ? [$gradient_start, $gradient_end] : [$header_bg_solid]);
+        $dark_vars += $text_vars($dark_palette, $header_gradient ? [$gradient_start_dark, $gradient_end_dark] : [$header_bg_solid_dark]);
 
         // Generate CSS
         $light_css_block = self::generate_css_vars_block($light_vars, $shared_vars);
@@ -676,15 +738,15 @@ body.index-php:has([data-theme=\"dark\"]) #wpcontent,
   --box-shadow: var(--sfx-shadow);
   --header-shadow: var(--sfx-header-shadow);
   --header-bg-color: var(--sfx-header-bg);
-  --header-text-color: {$shared_vars['header_text_color']};
+  --header-text-color: {$mode_vars['header_text_color']};
   --card-bg-color: {$shared_vars['card_bg_color']};
-  --card-text-color: {$shared_vars['card_text_color']};
+  --card-text-color: {$mode_vars['card_text_color']};
   --card-border-width: var(--sfx-card-border-width);
   --card-border-color: {$shared_vars['card_border_color']};
   --card-border-radius: var(--sfx-card-radius);
   --card-shadow: var(--sfx-card-shadow);
   --card-hover-bg: {$shared_vars['card_hover_bg']};
-  --card-hover-text: {$shared_vars['card_hover_text']};
+  --card-hover-text: {$mode_vars['card_hover_text']};
   --card-hover-border: {$shared_vars['card_hover_border']};";
     }
 }

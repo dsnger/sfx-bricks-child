@@ -13,6 +13,12 @@ namespace SFX\CustomDashboard;
  */
 class ColorUtils
 {
+    /** White text stays on brand colors from this contrast ratio (owner decision, 2026-12-28) */
+    private const BRAND_CONTRAST = 3.0;
+
+    /** Text on status colors always reaches this contrast ratio (WCAG AA) */
+    private const STATUS_CONTRAST = 4.5;
+
     /**
      * Convert hex color to HSL values
      *
@@ -144,25 +150,70 @@ class ColorUtils
     }
 
     /**
-     * Determine if a color is light or dark
+     * Lowest contrast ratio (WCAG, 1 to 21) of a text color over the given surfaces
      *
-     * @param string $hex Hex color code
-     * @return bool True if light, false if dark
+     * @param string $hex Text hex color
+     * @param array<int, string> $surfaces Surface hex colors
      */
-    private static function isLightColor(string $hex): bool
+    private static function lowestContrast(string $hex, array $surfaces): float
     {
-        return self::getLuminance($hex) > 0.5;
+        $text = self::getLuminance($hex);
+        return min(array_map(static function (string $surface) use ($text): float {
+            $luminance = self::getLuminance($surface);
+            return (max($text, $luminance) + 0.05) / (min($text, $luminance) + 0.05);
+        }, $surfaces));
     }
 
     /**
-     * Get contrasting foreground color (black or white)
+     * Get the readable text color (black or white) for the surfaces it stands on
      *
-     * @param string $hex Background hex color
-     * @return string Contrasting foreground hex color
+     * White stays while it reaches $keepWhiteFrom on every surface; otherwise the one with the higher contrast wins.
+     *
+     * @param array<int, string> $surfaces Surface hex colors, several for a gradient
+     * @param float $keepWhiteFrom Contrast ratio from which white stays
+     * @return string Foreground hex color
      */
-    private static function getContrastingForeground(string $hex): string
+    public static function getReadableForeground(array $surfaces, float $keepWhiteFrom = self::BRAND_CONTRAST): string
     {
-        return self::isLightColor($hex) ? '#000000' : '#ffffff';
+        $white = self::lowestContrast('#ffffff', $surfaces);
+        return $white >= $keepWhiteFrom || $white >= self::lowestContrast('#000000', $surfaces) ? '#ffffff' : '#000000';
+    }
+
+    /**
+     * Shift a color's lightness until it is readable as text on the given surfaces
+     *
+     * @param array{h: float, s: float, l: float} $hsl
+     * @param array<int, string> $surfaces Surface hex colors, all light or all dark
+     * @return array{h: float, s: float, l: float}
+     */
+    private static function getReadableText(array $hsl, array $surfaces): array
+    {
+        $step = self::getReadableForeground($surfaces) === '#ffffff' ? 1 : -1;
+        for ($l = $hsl['l']; $l >= 0 && $l <= 100; $l += $step) {
+            $hsl['l'] = $l;
+            // 4.6 instead of 4.5: reserve for rounding in the browser.
+            if (self::lowestContrast(self::hslToHex($hsl['h'], $hsl['s'], $l), $surfaces) >= 4.6) {
+                break;
+            }
+        }
+        return $hsl;
+    }
+
+    /**
+     * Mix a color into a surface, like a CSS background with that opacity
+     *
+     * @param string $hex Six-digit hex color
+     * @param string $surface Six-digit hex color below it
+     * @param float $alpha Opacity (0-1)
+     * @return string Hex color
+     */
+    private static function tint(string $hex, string $surface, float $alpha): string
+    {
+        $mixed = '#';
+        foreach ([1, 3, 5] as $i) {
+            $mixed .= sprintf('%02x', (int) round(hexdec(substr($hex, $i, 2)) * $alpha + hexdec(substr($surface, $i, 2)) * (1 - $alpha)));
+        }
+        return $mixed;
     }
 
     /**
@@ -221,13 +272,9 @@ class ColorUtils
                 
                 // Primary (brand color, slightly adjusted for dark mode)
                 'primary' => ['h' => $primary['h'], 's' => min($primary['s'], 85), 'l' => max($primary['l'], 55)],
-                'primary-foreground' => self::hexToHsl(self::getContrastingForeground(
-                    self::hslToHex($primary['h'], min($primary['s'], 85), max($primary['l'], 55))
-                )),
                 
                 // Secondary (muted version of primary)
                 'secondary' => ['h' => $baseHue, 's' => $baseSat + 5, 'l' => 18],
-                'secondary-foreground' => ['h' => $baseHue, 's' => 5, 'l' => 90],
                 
                 // Muted colors
                 'muted' => ['h' => $baseHue, 's' => $baseSat, 'l' => 18],
@@ -235,11 +282,9 @@ class ColorUtils
                 
                 // Accent
                 'accent' => ['h' => $baseHue, 's' => $baseSat + 5, 'l' => 18],
-                'accent-foreground' => ['h' => $baseHue, 's' => 5, 'l' => 95],
                 
                 // Destructive (error color)
                 'destructive' => $errorHsl,
-                'destructive-foreground' => ['h' => 0, 's' => 0, 'l' => 98],
                 
                 // Border and input
                 'border' => ['h' => $baseHue, 's' => $baseSat, 'l' => 20],
@@ -255,17 +300,9 @@ class ColorUtils
                 
                 // Status colors
                 'success' => $successHsl,
-                'success-foreground' => self::hexToHsl(self::getContrastingForeground(
-                    self::hslToHex($successHsl['h'], $successHsl['s'], $successHsl['l'])
-                )),
                 'warning' => $warningHsl,
-                'warning-foreground' => self::hexToHsl(self::getContrastingForeground(
-                    self::hslToHex($warningHsl['h'], $warningHsl['s'], $warningHsl['l'])
-                )),
                 'error' => $errorHsl,
-                'error-foreground' => ['h' => 0, 's' => 0, 'l' => 98],
                 'info' => ['h' => 199, 's' => 89, 'l' => 48],
-                'info-foreground' => ['h' => 0, 's' => 0, 'l' => 98],
             ];
         } else {
             // Light mode palette
@@ -284,11 +321,9 @@ class ColorUtils
                 
                 // Primary (brand color)
                 'primary' => $primary,
-                'primary-foreground' => self::hexToHsl(self::getContrastingForeground($primaryHex)),
                 
                 // Secondary
                 'secondary' => ['h' => $baseHue, 's' => $baseSat + 10, 'l' => 96],
-                'secondary-foreground' => ['h' => $baseHue, 's' => 50, 'l' => 15],
                 
                 // Muted colors
                 'muted' => ['h' => $baseHue, 's' => $baseSat + 10, 'l' => 96],
@@ -296,11 +331,9 @@ class ColorUtils
                 
                 // Accent
                 'accent' => ['h' => $baseHue, 's' => $baseSat + 10, 'l' => 96],
-                'accent-foreground' => ['h' => $baseHue, 's' => 50, 'l' => 15],
                 
                 // Destructive (error color)
                 'destructive' => $errorHsl,
-                'destructive-foreground' => ['h' => 0, 's' => 0, 'l' => 98],
                 
                 // Border and input
                 'border' => ['h' => $baseHue, 's' => $baseSat + 5, 'l' => 90],
@@ -316,17 +349,9 @@ class ColorUtils
                 
                 // Status colors
                 'success' => $successHsl,
-                'success-foreground' => self::hexToHsl(self::getContrastingForeground(
-                    self::hslToHex($successHsl['h'], $successHsl['s'], $successHsl['l'])
-                )),
                 'warning' => $warningHsl,
-                'warning-foreground' => self::hexToHsl(self::getContrastingForeground(
-                    self::hslToHex($warningHsl['h'], $warningHsl['s'], $warningHsl['l'])
-                )),
                 'error' => $errorHsl,
-                'error-foreground' => ['h' => 0, 's' => 0, 'l' => 98],
                 'info' => ['h' => 199, 's' => 89, 'l' => 48],
-                'info-foreground' => ['h' => 0, 's' => 0, 'l' => 98],
             ];
         }
 
@@ -346,10 +371,31 @@ class ColorUtils
                 $hsl['l'] = max(15, min($hsl['l'], 25));
             }
             $palette[$key] = $hsl;
-            $palette[$key . '-foreground'] = self::hexToHsl(self::getContrastingForeground(
-                self::hslToHex($hsl['h'], $hsl['s'], $hsl['l'])
-            ));
         }
+
+        $hex = static fn(string $name): string => self::hslToHex($palette[$name]['h'], $palette[$name]['s'], $palette[$name]['l']);
+
+        // Text on the filled colors.
+        foreach (['primary', 'secondary', 'accent', 'success', 'warning', 'destructive', 'error', 'info'] as $name) {
+            $keep_white_from = in_array($name, ['primary', 'secondary', 'accent'], true) ? self::BRAND_CONTRAST : self::STATUS_CONTRAST;
+            $palette[$name . '-foreground'] = self::hexToHsl(self::getReadableForeground([$hex($name)], $keep_white_from));
+        }
+
+        // The same colors as text: on the card, on the muted surface and on their own tints. 0.325 is the
+        // deepest one in dashboard-style.css (a 25 % tint on a 10 % tinted box).
+        foreach (['primary', 'success', 'warning', 'destructive'] as $name) {
+            $palette[$name . '-text'] = self::getReadableText($palette[$name], [
+                $hex('card'),
+                self::tint($hex($name), $hex('card'), 0.325),
+                self::tint($hex($name), $hex('muted'), 0.1),
+                $hex('muted'),
+            ]);
+        }
+        $palette['muted-foreground'] = self::getReadableText($palette['muted-foreground'], [
+            $hex('card'),
+            $hex('muted'),
+            self::tint($hex('primary'), $hex('card'), 0.1),
+        ]);
 
         return $palette;
     }

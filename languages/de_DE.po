@@ -1567,28 +1567,24 @@ msgid "Primary Brand Color"
 msgstr "Primäre Markenfarbe"
 
 #: inc/CustomDashboard/Settings.php:1238
-msgid ""
-"Main brand color - all other colors will be auto-generated from this. Choose "
-"a color that represents your brand."
-msgstr ""
-"Haupt-Markenfarbe - alle anderen Farben werden daraus generiert. Wähle eine "
-"Farbe, die deine Marke repräsentiert."
+msgid "Main brand color: header, buttons, links and icons. Background, border and muted text tones are derived from it. As link text it is darkened or lightened until it is readable."
+msgstr "Hauptmarkenfarbe: Header, Buttons, Links und Icons. Hintergrund-, Rahmen- und gedämpfte Texttöne werden daraus abgeleitet. Als Linktext wird sie so weit abgedunkelt oder aufgehellt, bis sie lesbar ist."
 
 #: inc/CustomDashboard/Settings.php:1244
 msgid "Secondary Brand Color"
 msgstr "Sekundäre Markenfarbe"
 
 #: inc/CustomDashboard/Settings.php:1245
-msgid "Secondary brand color for hover states and highlights."
-msgstr "Sekundäre Markenfarbe für Hover-Zustände und Hervorhebungen."
+msgid "Secondary brand color: background of the quick action cards and end of the header gradient."
+msgstr "Sekundäre Markenfarbe: Hintergrund der Schnellaktions-Karten und Ende des Header-Verlaufs."
 
 #: inc/CustomDashboard/Settings.php:1251
 msgid "Accent Color"
 msgstr "Akzentfarbe"
 
 #: inc/CustomDashboard/Settings.php:1252
-msgid "Accent color for special elements."
-msgstr "Akzentfarbe für besondere Elemente."
+msgid "Accent color: highlighted row in the form submissions list."
+msgstr "Akzentfarbe: hervorgehobene Zeile in der Liste der Formular-Einsendungen."
 
 #: inc/CustomDashboard/Settings.php:1259
 msgid "Success Color"
@@ -1699,8 +1695,8 @@ msgid "Header Text Color"
 msgstr "Header-Textfarbe"
 
 #: inc/CustomDashboard/Settings.php:1344
-msgid "Text color for the welcome header section."
-msgstr "Textfarbe für den Willkommens-Header-Bereich."
+msgid "Text color for the welcome header section. \"Primary Foreground\" and \"Secondary Foreground\" are black or white, whichever is readable on the chosen background."
+msgstr "Textfarbe für den Willkommens-Header-Bereich. „Primär-Vordergrund“ und „Sekundär-Vordergrund“ sind Schwarz oder Weiß, je nachdem, was auf dem gewählten Hintergrund lesbar ist."
 
 #: inc/CustomDashboard/Settings.php:1351
 msgid ""
@@ -1726,8 +1722,8 @@ msgid "Card Text Color"
 msgstr "Karten-Textfarbe"
 
 #: inc/CustomDashboard/Settings.php:1366
-msgid "Text color for quick action cards."
-msgstr "Textfarbe für Schnellaktions-Karten."
+msgid "Text color for quick action cards. \"Primary Foreground\" and \"Secondary Foreground\" are black or white, whichever is readable on the chosen background."
+msgstr "Textfarbe für Schnellaktions-Karten. „Primär-Vordergrund“ und „Sekundär-Vordergrund“ sind Schwarz oder Weiß, je nachdem, was auf dem gewählten Hintergrund lesbar ist."
 
 #: inc/CustomDashboard/Settings.php:1372
 msgid "Card Border Width"
@@ -1774,8 +1770,8 @@ msgid "Hover Text Color"
 msgstr "Hover-Textfarbe"
 
 #: inc/CustomDashboard/Settings.php:1409
-msgid "Text color when hovering over cards."
-msgstr "Textfarbe beim Überfahren von Karten."
+msgid "Text color when hovering over cards. \"Primary Foreground\" and \"Secondary Foreground\" are black or white, whichever is readable on the chosen background."
+msgstr "Textfarbe beim Überfahren von Karten. „Primär-Vordergrund“ und „Sekundär-Vordergrund“ sind Schwarz oder Weiß, je nachdem, was auf dem gewählten Hintergrund lesbar ist."
 
 #: inc/CustomDashboard/Settings.php:1415
 msgid "Hover Border Color"

@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Custom Dashboard: the default header is the solid primary color; the gradient is off by default and stays available under Brand & Styling → Welcome Header. Sites that saved their dashboard settings keep what is stored there.
+- Custom Dashboard: links, the update line and the status badges use a darkened (light mode) or lightened (dark mode) variant of the brand and status colors, so they reach a contrast of 4.5:1. Surfaces, buttons and icons keep the original color. New CSS variables for "Additional CSS": `--primary-text`, `--success-text`, `--warning-text`, `--destructive-text`.
+- Custom Dashboard: "Primary Foreground" and "Secondary Foreground" as header, card or card-hover text now mean black or white, whichever is readable on the chosen background (both ends of a gradient, light and dark mode). On sites with a medium-light brand color (white below 3:1, for example orange, sky blue or light green) this text can change from white to black. Other text color picks are not touched.
+
+### Fixed
+
+- Custom Dashboard: "View Details" (Site Health) had white text on the orange or green button (2.2:1); it is black now (at least 4.5:1 in every state, light and dark). The tip card's white text on a nearly white background is readable again.
+- Custom Dashboard: links and buttons no longer turn blue on keyboard focus, which was unreadable in dark mode.
+- Custom Dashboard settings: the color preview beside the color selects is visible, "Border Color" also works with the automatic colors, and settings that were never saved give the same colors on the dashboard as the settings page shows.
+
 ## [0.48.0] - 2026-12-14
 
 ### Added
