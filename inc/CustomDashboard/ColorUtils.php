@@ -381,15 +381,16 @@ class ColorUtils
             $palette[$name . '-foreground'] = self::hexToHsl(self::getReadableForeground([$hex($name)], $keep_white_from));
         }
 
-        // The same colors as text: on the card, on the muted surface and on their own tints. 0.325 is the
-        // deepest one in dashboard-style.css (a 25 % tint on a 10 % tinted box).
+        // The same colors as text: on the card, on the muted surface, and on the tinted badges and boxes of
+        // dashboard-style.css: at most a 25 % tint of the color itself on a 10 % box of it or of a status color.
         foreach (['primary', 'success', 'warning', 'destructive'] as $name) {
-            $palette[$name . '-text'] = self::getReadableText($palette[$name], [
-                $hex('card'),
-                self::tint($hex($name), $hex('card'), 0.325),
-                self::tint($hex($name), $hex('muted'), 0.1),
-                $hex('muted'),
-            ]);
+            $surfaces = [$hex('card'), $hex('muted'), self::tint($hex($name), $hex('muted'), 0.1)];
+            foreach ([$name, 'success', 'warning', 'destructive'] as $box) {
+                $box_color = self::tint($hex($box), $hex('card'), 0.1);
+                $surfaces[] = $box_color;
+                $surfaces[] = self::tint($hex($name), $box_color, 0.25);
+            }
+            $palette[$name . '-text'] = self::getReadableText($palette[$name], $surfaces);
         }
         $palette['muted-foreground'] = self::getReadableText($palette['muted-foreground'], [
             $hex('card'),

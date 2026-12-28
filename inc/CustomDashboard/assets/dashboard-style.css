@@ -302,7 +302,7 @@ body.index-php.folded.sfx-sidebar-collapsed #wpfooter {
 
 .sfx-health-action:hover,
 .sfx-health-action:focus {
-    filter: brightness(0.9);
+    transform: translateY(-1px);
     color: hsl(var(--success-foreground));
 }
 
@@ -511,7 +511,8 @@ body.index-php.folded.sfx-sidebar-collapsed #wpfooter {
     color: hsl(var(--foreground));
 }
 
-.sfx-updates-action-muted:hover {
+.sfx-updates-action-muted:hover,
+.sfx-updates-action-muted:focus {
     color: hsl(var(--foreground));
 }
 

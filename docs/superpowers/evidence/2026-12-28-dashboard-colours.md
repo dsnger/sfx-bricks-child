@@ -31,9 +31,15 @@ setting of the site was changed.
 - Form submissions list, section button, role badges, statistics label, widget button and note placeholder are not
   shown on this site; they were measured as sample markup with the real stylesheet: all text at 4.5:1 or more, except
   the section button's hover on a navy palette in dark mode (4.36:1, a brand colour, D1).
+- Measured the same way after the first review pass: links in the note editor 6.38:1 light, 12.7:1 dark (default
+  turquoise was 1.75:1); "Contact Admin" for users without update rights on focus 11.04:1 light, 9.62:1 dark; plugin
+  badge in the red box of a pending WordPress update, on hover 4.69:1 light, 5.35:1 dark.
+- The status button has no brightness filter on hover any more (it lifts by one pixel), so its contrast is the same
+  in every state.
 - Cache: the dashboard was opened with 0.48.0 (old CSS, cached), then the theme copy was updated. The next page
   load delivered the new CSS.
-- Settings page: the ten colour previews measured 0×17 px before and 30×30 px after, automatic colours included.
+- Settings page: the ten colour previews measured 0×17 px before and 30×30 px after, automatic colours included. The previews of
+  the automatic text picks show the light-mode result for the saved background, like the dashboard.
 
 Screenshots: [before, light](2026-12-28-dashboard-colours-before-light.jpg) ·
 [after, light](2026-12-28-dashboard-colours-after-light.jpg) ·

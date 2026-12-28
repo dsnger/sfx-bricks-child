@@ -79,11 +79,7 @@ class AssetManager
                 [],
                 filemtime($css_file)
             );
-            // The previews beside the color selects show the automatic colors of the light mode.
-            wp_add_inline_style(
-                'sfx-custom-dashboard-admin',
-                ".sfx-color-select-wrapper {\n" . ColorUtils::paletteToCss(self::build_palettes(self::get_style_options())['light']) . '}'
-            );
+            wp_add_inline_style('sfx-custom-dashboard-admin', self::get_preview_css());
         }
 
         // jQuery UI for sortable (all required dependencies)
@@ -384,27 +380,63 @@ class AssetManager
     }
 
     /**
-     * Resolve a text color pick for the surfaces it stands on
+     * Get the surfaces the three text color picks stand on
      *
-     * "Primary Foreground" and "Secondary Foreground" mean black or white, whichever is readable there.
-     * Any other pick is the user's own color and stays.
+     * In dark mode the header darkens hex picks; the cards use them unchanged.
      *
-     * @param string $color_key The color key from settings
-     * @param array<string, array<string, mixed>> $brand_colors The brand colors array
-     * @param array<int, string> $surfaces Surface colors as resolve_color() returns them
-     * @param array<string, array{h: float, s: float, l: float}> $palette Palette of the color mode
-     * @return string CSS color value
+     * @param array<string, mixed> $options From get_style_options()
+     * @param bool $is_dark
+     * @return array<string, array<int, string>> Text color field => colors as resolve_color() returns them, two for a gradient
      */
-    private static function resolve_text_color(string $color_key, array $brand_colors, array $surfaces, array $palette): string
+    private static function get_text_surfaces(array $options, bool $is_dark): array
     {
-        if (isset($brand_colors[$color_key]) && !in_array($color_key, ['primary-foreground', 'secondary-foreground'], true)) {
-            return self::resolve_color($color_key, $brand_colors);
-        }
+        $brand_colors = Settings::get_brand_colors();
+        $header = !empty($options['brand_header_gradient'])
+            ? [
+                self::resolve_color($options['brand_header_gradient_start'], $brand_colors, $options['brand_primary_color']),
+                self::resolve_color($options['brand_header_gradient_end'], $brand_colors, $options['brand_secondary_color']),
+            ]
+            : [self::resolve_color($options['brand_header_bg_color'], $brand_colors, $options['brand_primary_color'])];
 
+        return [
+            'brand_header_text_color' => $is_dark ? array_map([self::class, 'adapt_for_dark_mode'], $header) : $header,
+            'card_text_color' => [self::resolve_color($options['card_background_color'], $brand_colors, 'hsl(var(--secondary))')],
+            'card_hover_text_color' => [self::resolve_color($options['card_hover_background_color'], $brand_colors, 'hsl(var(--primary))')],
+        ];
+    }
+
+    /**
+     * Get black or white, whichever is readable on the surfaces
+     *
+     * @param array<int, string> $surfaces From get_text_surfaces()
+     * @param array<string, array{h: float, s: float, l: float}> $palette Palette of the color mode
+     * @return string Hex color
+     */
+    private static function get_automatic_text_color(array $surfaces, array $palette): string
+    {
         return ColorUtils::getReadableForeground(array_map(static function (string $surface) use ($palette): string {
             $hsl = self::to_hsl($surface, $palette);
             return ColorUtils::hslToHex($hsl['h'], $hsl['s'], $hsl['l']);
         }, $surfaces));
+    }
+
+    /**
+     * Get the CSS for the previews beside the color selects on the settings page: the light mode of the saved settings
+     *
+     * @return string
+     */
+    private static function get_preview_css(): string
+    {
+        $options = self::get_style_options();
+        $palette = self::build_palettes($options)['light'];
+        $css = ".sfx-color-select-wrapper {\n" . ColorUtils::paletteToCss($palette) . "}\n";
+
+        foreach (self::get_text_surfaces($options, false) as $field => $surfaces) {
+            $text = ColorUtils::hslToCssValue(ColorUtils::hexToHsl(self::get_automatic_text_color($surfaces, $palette)));
+            $css .= ".sfx-color-select-wrapper:has(#{$field}) { --primary-foreground: {$text}; --secondary-foreground: {$text}; }\n";
+        }
+
+        return $css;
     }
 
     /**
@@ -485,7 +517,6 @@ class AssetManager
             return;
         }
         
-        $primary = $options['brand_primary_color'];
         $secondary = $options['brand_secondary_color'];
         $accent = $options['brand_accent_color'];
         $radius = $options['brand_border_radius'];
@@ -498,30 +529,12 @@ class AssetManager
         // Color map for brand color selections
         $brand_colors = Settings::get_brand_colors();
         
-        $header_gradient = !empty($options['brand_header_gradient']);
-        $header_gradient_start_key = $options['brand_header_gradient_start'];
-        $header_gradient_end_key = $options['brand_header_gradient_end'];
-        $header_bg_key = $options['brand_header_bg_color'];
-        
-        $gradient_start = self::resolve_color($header_gradient_start_key, $brand_colors, $primary);
-        $gradient_end = self::resolve_color($header_gradient_end_key, $brand_colors, $secondary);
-        $header_bg_solid = self::resolve_color($header_bg_key, $brand_colors, $primary);
-        
-        // Generate header backgrounds (gradient or solid).
-        // Dark-mode reuses the same user picks: semantic CSS-var picks
-        // (e.g. hsl(var(--secondary))) auto-adapt; hex picks are darkened
-        // via adapt_for_dark_mode() so they remain readable in dark mode.
-        $header_bg_light = $header_gradient
-            ? "linear-gradient(135deg, {$gradient_start} 0%, {$gradient_end} 100%)"
-            : $header_bg_solid;
-
-        $gradient_start_dark = self::adapt_for_dark_mode($gradient_start);
-        $gradient_end_dark   = self::adapt_for_dark_mode($gradient_end);
-        $header_bg_solid_dark = self::adapt_for_dark_mode($header_bg_solid);
-
-        $header_bg_dark = $header_gradient
-            ? "linear-gradient(135deg, {$gradient_start_dark} 0%, {$gradient_end_dark} 100%)"
-            : $header_bg_solid_dark;
+        // Header background: solid, or a gradient when there are two surfaces
+        $light_surfaces = self::get_text_surfaces($options, false);
+        $dark_surfaces = self::get_text_surfaces($options, true);
+        $header_bg = static fn(array $colors): string => isset($colors[1])
+            ? "linear-gradient(135deg, {$colors[0]} 0%, {$colors[1]} 100%)"
+            : $colors[0];
 
         // Card styling options
         $card_border_width = $options['card_border_width'];
@@ -530,9 +543,9 @@ class AssetManager
         
         // Resolve color settings from admin options
         $border_color = self::resolve_color($options['brand_border_color'], $brand_colors, 'hsl(var(--border))');
-        $card_bg_color = self::resolve_color($options['card_background_color'], $brand_colors, 'hsl(var(--secondary))');
+        $card_bg_color = $light_surfaces['card_text_color'][0];
         $card_border_color = self::resolve_color($options['card_border_color'], $brand_colors, 'hsl(var(--border))');
-        $card_hover_bg = self::resolve_color($options['card_hover_background_color'], $brand_colors, 'hsl(var(--primary))');
+        $card_hover_bg = $light_surfaces['card_hover_text_color'][0];
         $card_hover_border = self::resolve_color($options['card_hover_border_color'], $brand_colors, 'hsl(var(--primary))');
         
         // Column and gap settings
@@ -557,19 +570,22 @@ class AssetManager
         ];
 
         // Light mode specific
-        $light_vars = self::build_mode_vars($light_palette, $shadow_enabled, $shadow_intensity, $header_bg_light, $card_shadow_enabled, 'light');
+        $light_vars = self::build_mode_vars($light_palette, $shadow_enabled, $shadow_intensity, $header_bg($light_surfaces['brand_header_text_color']), $card_shadow_enabled, 'light');
         
         // Dark mode specific
-        $dark_vars = self::build_mode_vars($dark_palette, $shadow_enabled, $shadow_intensity, $header_bg_dark, $card_shadow_enabled, 'dark');
+        $dark_vars = self::build_mode_vars($dark_palette, $shadow_enabled, $shadow_intensity, $header_bg($dark_surfaces['brand_header_text_color']), $card_shadow_enabled, 'dark');
 
-        // Text colors depend on the surface of the mode
-        $text_vars = static fn(array $palette, array $header_surfaces): array => [
-            'header_text_color' => self::resolve_text_color($options['brand_header_text_color'], $brand_colors, $header_surfaces, $palette),
-            'card_text_color' => self::resolve_text_color($options['card_text_color'], $brand_colors, [$card_bg_color], $palette),
-            'card_hover_text' => self::resolve_text_color($options['card_hover_text_color'], $brand_colors, [$card_hover_bg], $palette),
-        ];
-        $light_vars += $text_vars($light_palette, $header_gradient ? [$gradient_start, $gradient_end] : [$header_bg_solid]);
-        $dark_vars += $text_vars($dark_palette, $header_gradient ? [$gradient_start_dark, $gradient_end_dark] : [$header_bg_solid_dark]);
+        // "Primary Foreground" and "Secondary Foreground" mean black or white, whichever is readable on the
+        // surface of the mode. Any other text pick is the user's own color and stays.
+        $text_color = static function (string $field, array $surfaces, array $palette) use ($options, $brand_colors): string {
+            return in_array($options[$field], ['primary-foreground', 'secondary-foreground'], true) || !isset($brand_colors[$options[$field]])
+                ? self::get_automatic_text_color($surfaces[$field], $palette)
+                : self::resolve_color($options[$field], $brand_colors);
+        };
+        foreach (['header_text_color' => 'brand_header_text_color', 'card_text_color' => 'card_text_color', 'card_hover_text' => 'card_hover_text_color'] as $var => $field) {
+            $light_vars[$var] = $text_color($field, $light_surfaces, $light_palette);
+            $dark_vars[$var] = $text_color($field, $dark_surfaces, $dark_palette);
+        }
 
         // Generate CSS
         $light_css_block = self::generate_css_vars_block($light_vars, $shared_vars);

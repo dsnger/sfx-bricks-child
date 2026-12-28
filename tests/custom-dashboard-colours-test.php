@@ -130,19 +130,23 @@ check(rgb($v['warning-foreground'], $v) == BLACK, 'text on warning #ea580c is bl
 
 // AC-5: the text variants and the muted text, over colours from black to white, on every surface they stand on.
 $hexes = ['#000000', '#ffffff', '#808080', '#00dbd0', '#138680', '#f59e0b', '#22c55e', '#ef4444', '#1e3a8a', '#fde047', '#ec4899', '#0000ff'];
-foreach ($hexes as $hex) {
-    $css = brand_css(['brand_primary_color' => $hex, 'brand_success_color' => $hex, 'brand_warning_color' => $hex, 'brand_error_color' => $hex]);
+foreach ($hexes as $i => $hex) {
+    // The other status colours are the next ones in the list, so that boxes and badges mix.
+    $css = brand_css(['brand_primary_color' => $hex, 'brand_success_color' => $hexes[($i + 5) % 12], 'brand_warning_color' => $hex, 'brand_error_color' => $hexes[($i + 7) % 12]]);
     foreach (['light', 'dark'] as $mode) {
         $v = vars($css, $mode);
         [$card, $muted, $primary] = [rgb($v['card'], $v), rgb($v['muted'], $v), rgb($v['primary'], $v)];
         foreach (['primary', 'success', 'warning', 'destructive'] as $name) {
             $color = rgb($v[$name], $v);
             $text = rgb($v["$name-text"] ?? $v[$name], $v);
-            // The deepest tint in the stylesheet: 25 % (badge on hover) on a 10 % box.
-            $surfaces = ['card' => $card, 'tint' => tint($color, tint($color, $card, 0.10), 0.25), 'muted' => $muted, 'tint on muted' => tint($color, $muted, 0.10)];
+            $surfaces = ['card' => $card, 'muted' => $muted, 'tint on muted' => tint($color, $muted, 0.10)];
+            // A badge (at most a 25 % tint, on hover) stands in a 10 % box of its own or of another status colour.
+            foreach ([$name, 'success', 'warning', 'destructive'] as $box) {
+                $surfaces["badge in the $box box"] = tint($color, tint(rgb($v[$box], $v), $card, 0.10), 0.25);
+            }
             foreach ($surfaces as $where => $surface) {
                 $ratio = contrast($text, $surface);
-                check($ratio >= 4.5, sprintf('%s: %s-text of %s on %s is %.2f', $mode, $name, $hex, $where, $ratio));
+                check($ratio >= 4.5, sprintf('%s: %s-text (list colour %s) on %s is %.2f', $mode, $name, $hex, $where, $ratio));
             }
         }
         foreach (['card' => $card, 'muted' => $muted, 'primary tint' => tint($primary, $card, 0.10)] as $where => $surface) {
@@ -189,6 +193,7 @@ check(vars(brand_css(['brand_primary_color' => '1e3a8a']), 'light')['header-text
 
 // AC-7: settings never saved (or saved empty) look like the defaults the settings page shows; no gradient.
 $never = brand_css(['enable_custom_dashboard' => 1]);
+check(strlen($never) > 1000, 'CSS is delivered');
 check($never === brand_css($saved), 'never-saved settings give the CSS of the saved defaults');
 check($never === brand_css(['brand_primary_color' => '', 'brand_secondary_color' => null]), 'empty colour values fall back to the defaults');
 check(vars($never, 'light')['sfx-header-bg'] === '#00DBD0', 'default header is the solid primary colour');
@@ -201,14 +206,43 @@ foreach (Settings::get_fields() as $field) {
 $v = vars(brand_css(['brand_border_color' => 'muted-foreground']), 'dark');
 check($v['border'] === $v['muted-foreground'] && $v['input'] === $v['muted-foreground'], 'an automatic colour works as border colour');
 
-// Guard: a raw brand or status colour is a surface or icon colour; as text colour it needs its -text variant.
-$sheet = file_get_contents(__DIR__ . '/../inc/CustomDashboard/assets/dashboard-style.css');
-preg_match_all('/([^{}]+)\{([^{}]*)\}/', preg_replace('#/\*.*?\*/#s', '', $sheet), $rules, PREG_SET_ORDER);
-check(count($rules) > 200, 'the stylesheet was read');
-foreach ($rules as [, $selector, $body]) {
-    if (preg_match('/(?<![-\w])color:\s*hsl\(var\(--(primary|success|warning|destructive|ring|accent)\b(?!-)/', $body) && !preg_match('/icon/', $selector)) {
-        check(false, 'raw brand or status colour as text colour: ' . trim(preg_replace('/\s+/', ' ', $selector)));
+// AC-8: an automatic text pick is previewed on the settings page as the dashboard shows it.
+foreach ([
+    'brand_header_text_color' => [['brand_header_bg_color' => 'black'], 'header-text-color'],
+    'card_text_color' => [['card_background_color' => 'white'], 'card-text-color'],
+    'card_hover_text_color' => [['card_hover_background_color' => 'black'], 'card-hover-text'],
+] as $field => [$options, $name]) {
+    $v = vars(brand_css($options + $defaults), 'light');
+    $m = new ReflectionMethod(AssetManager::class, 'get_preview_css');
+    if (PHP_VERSION_ID < 80100) {
+        $m->setAccessible(true);
     }
+    $found = preg_match("/:has\\(#{$field}\\) \\{ --primary-foreground: ([^;]+); --secondary-foreground: ([^;]+);/", $m->invoke(null), $preview);
+    check($found === 1 && rgb($preview[1], []) == rgb($v[$name], $v) && $preview[1] === $preview[2], "preview of $field shows the dashboard's text colour");
+}
+
+// Guard: a raw brand or status colour is a surface or icon colour; as text colour it needs its -text variant.
+// A muted button keeps its own text colour on focus too, and no filter changes a status button's contrast.
+$rules = [];
+foreach (['dashboard-style.css', 'pell.min.css'] as $file) {
+    $sheet = preg_replace('#/\*.*?\*/#s', '', file_get_contents(__DIR__ . "/../inc/CustomDashboard/assets/$file"));
+    preg_match_all('/([^{}]+)\{([^{}]*)\}/', $sheet, $found, PREG_SET_ORDER);
+    check(count($found) > 20, "$file was read");
+    $rules = array_merge($rules, $found);
+}
+$focus = [];
+foreach ($rules as [, $selector, $body]) {
+    $selector = trim(preg_replace('/\s+/', ' ', $selector));
+    if (preg_match('/(?<![-\w])color:\s*hsl\(var\(--(primary|success|warning|destructive|ring|accent)\b(?!-)/', $body) && !str_contains($selector, 'icon')) {
+        check(false, "raw brand or status colour as text colour: $selector");
+    }
+    check(!str_contains($selector, 'sfx-health-action') || !preg_match('/filter|opacity/', $body), "contrast changed on a status button: $selector");
+    if (str_contains($body, 'color: hsl(var(--foreground))')) {
+        array_push($focus, ...explode(', ', $selector));
+    }
+}
+foreach (['.sfx-health-action-muted:focus', '.sfx-updates-action-muted:focus'] as $selector) {
+    check(in_array($selector, $focus, true), "$selector keeps the muted button's text colour");
 }
 
 echo $failures === 0 ? "PASS: custom dashboard colours\n" : "{$failures} check(s) failed\n";
