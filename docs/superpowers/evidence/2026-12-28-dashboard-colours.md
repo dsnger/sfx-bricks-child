@@ -45,3 +45,6 @@ Screenshots: [before, light](2026-12-28-dashboard-colours-before-light.jpg) ·
 [after, light](2026-12-28-dashboard-colours-after-light.jpg) ·
 [after, dark](2026-12-28-dashboard-colours-after-dark.jpg) ·
 [settings, after](2026-12-28-dashboard-colours-settings-after.jpg)
+
+The dashboard shots show the site's settings, "after" with the new default header (gradient off). Phone number and
+address in the contact box are covered or replaced by sample data.

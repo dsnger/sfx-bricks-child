@@ -61,6 +61,11 @@ references an entry here must still be able to find it.
       `PICKER_LIMIT` 200); only more than 200 untitled posts of one type would hide some.
 
 ## Next
+- [ ] **Custom Dashboard settings: switch covers the start of its label** (seen 2026-12-28 while measuring colours,
+      older than that change) — e.g. Brand & Styling → Welcome Header → gradient, and the card shadow switch: the
+      first letters of the text beside the switch are hidden behind it; see
+      [the screenshot](docs/superpowers/evidence/2026-12-28-dashboard-colours-settings-after.jpg). Give the text the
+      switch's width as distance in `inc/CustomDashboard/assets/admin-style.css`.
 - [ ] **Theme author test: align the esc_url double with core** (Gate B gbtaut5m quality pass 1, MINOR, accepted,
       not repaired) — `tests/theme-author-test.php`'s `esc_url()` stub keeps `HTTP://` upper-case and turns an
       existing `&amp;` into `&#038;#038;`; WordPress lower-cases the scheme (seen on 7.2:
