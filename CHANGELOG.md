@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Custom Dashboard: "View Details" (Site Health) had white text on the orange or green button (2.2:1); it is black now (at least 4.5:1 in every state, light and dark). The tip card's white text on a nearly white background is readable again.
 - Custom Dashboard: links and buttons no longer turn blue on keyboard focus, which was unreadable in dark mode.
 - Custom Dashboard settings: the color preview beside the color selects is visible, "Border Color" also works with the automatic colors, and settings that were never saved give the same colors on the dashboard as the settings page shows.
+- Theme settings pages: the on/off switches no longer cover the start of the text beside them for a moment while the page loads.
 
 ## [0.48.0] - 2026-12-14
 
