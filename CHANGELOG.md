@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-29
+
 ### Changed
 
 - Custom Dashboard: the default header is the solid primary color; the gradient is off by default and stays available under Brand & Styling → Welcome Header. Sites that saved their dashboard settings keep what is stored there.
