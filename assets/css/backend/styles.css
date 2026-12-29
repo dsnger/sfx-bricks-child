@@ -622,7 +622,7 @@ input[type="checkbox"].sfx-toggle:checked:before {
     margin: 0;
     background-color: #ffffff;
 }
-input[type="checkbox"].sfx-toggle,
+/* Not the input itself: its width would grow from 16px on page load and the switch would cover the text beside it. */
 input[type="checkbox"].sfx-toggle:before,
 input[type="checkbox"].sfx-toggle:after,
 input[type="checkbox"].sfx-toggle:checked:before,
